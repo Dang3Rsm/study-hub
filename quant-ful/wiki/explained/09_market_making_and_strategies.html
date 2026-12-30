@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>09 · Market making and strategies</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="08_options_from_insurance_to_black_scholes.html">08</a> | next: <a href="10_backtesting_why_it_lies.html">10</a> | reference: <a href="../microstructure_and_strategies.html">microstructure_and_strategies.html</a> | notebooks: <a href="../../python/notebooks/07_market_microstructure.ipynb">07</a>, <a href="../../python/notebooks/08_stat_arb_pairs_trading.ipynb">08</a>, <a href="../../python/notebooks/09_market_making_avellaneda_stoikov.ipynb">09</a></p>
+<hr>
+<h1>09 · Market making and strategies: where trading profit comes from</h1>
+<p><i>Read time: about 60 minutes. Prerequisites: pages 01 and 07.</i></p>
+
+<h2>The question this page answers</h2>
+<p>Markets are full of smart, well-funded people. If prices are roughly random walks (page 07), how does anyone make money consistently? The honest answer:
+<b>you get paid for providing a service or taking a risk others don't want, or for being faster or better informed</b>. Every strategy fits one of those.</p>
+
+<h2>1. Where does the money come from? Four sources</h2>
+<table border="1" cellpadding="4">
+<tr><th>Source</th><th>Who pays you, and why they're willing</th><th>Strategy family</th></tr>
+<tr><td><b>Providing liquidity</b></td><td>people who want to trade <i>now</i> pay the spread for immediacy</td><td>market making</td></tr>
+<tr><td><b>Fixing mispricings</b></td><td>the same thing priced differently in two places; you buy cheap and sell dear until they match</td><td>arbitrage, stat arb</td></tr>
+<tr><td><b>Better information or analysis</b></td><td>those who traded at a price that didn't yet reflect information you processed</td><td>alpha signals, momentum, news</td></tr>
+<tr><td><b>Bearing risk</b></td><td>people who want to get rid of a risk (insurance buyers, hedgers) pay a premium</td><td>option selling, carry, risk premia</td></tr>
+</table>
+<p>If you can't say which of these your strategy earns from, it's probably noise that showed up in a backtest (page 10).</p>
+
+<h2>2. Market making, played slowly</h2>
+<p>You quote INFY at <b>bid 99.95 / ask 100.05</b>, 100 shares each side. Fair value is 100.00.</p>
+<h3>Scenario A: random customers (the good case)</h3>
+<p>A pension fund rebalancing sells 100 to you at 99.95. Later a retail investor buys 100 from you at 100.05. You're back to zero shares and earned 0.10 × 100 = ₹10.
+Do this thousands of times a day and it adds up. These counterparties weren't trading because they knew the price would move; they had their own reasons. This is "<b>uninformed flow</b>", and it's the market maker's food.</p>
+
+<h3>Scenario B: an informed trader (adverse selection)</h3>
+<p>A trader has just seen that the NIFTY future jumped (and INFY usually follows). They buy 100 from you at 100.05. A moment later INFY's fair value is 100.30. You're short 100 shares that are now worth 100.30:
+you lost 0.25 × 100 = ₹25, wiping out 2.5 good round trips.</p>
+<p>This is <b>adverse selection</b>: <b>the trades you get are disproportionately the ones you didn't want</b>. When your quote is stale, it gets hit by exactly those people who know it's stale.
+It's the same as the used-car market: a seller is most eager to sell you the car they know is bad.</p>
+
+<p><b>Pause and predict:</b> if 80% of your fills are uninformed (+₹5 each, half the spread) and 20% are informed (−₹25 each), what's your average P&amp;L per fill?</p>
+<p>0.8 × 5 + 0.2 × (−25) = 4 − 5 = <b>−₹1 per fill</b>. You lose money even though most trades are winners. To survive you must widen the spread (but then fewer uninformed customers trade with you),
+or detect informed flow and get out of the way faster. <b>That's the entire game of market making, and the reason latency matters</b> (page 06): being fast lets you update quotes before the informed trader hits them.</p>
+
+<h2>3. The market maker's three controls</h2>
+<ol>
+<li><b>Where is fair value?</b> Not simply the mid. Use the order book imbalance (lots of bids and few asks means value is a bit higher), the <b>microprice</b> (mid weighted by the size on each side), related instruments (the index future), and recent trades.</li>
+<li><b>How wide to quote?</b> Wider means more profit per trade and fewer trades, plus protection from adverse selection. Spreads widen when volatility is high (more risk of being stale) and narrow when competition is fierce.</li>
+<li><b>Inventory: skew the quotes.</b> If you've bought 500 shares, you're exposed to a price fall. So you lower both your bid and ask a little: you're now less likely to buy more and more likely to sell. Your quotes act like a spring pulling inventory back to zero.</li>
+</ol>
+<p>The <b>Avellaneda-Stoikov model</b> turns this into formulas: a <i>reservation price</i> = mid − (inventory × risk aversion × σ² × time left), and an optimal spread that grows with volatility and risk aversion.
+You don't need to memorise them; you need to understand that <b>the quote centre shifts against your inventory and the width grows with risk</b>.
+<a href="../../python/notebooks/09_market_making_avellaneda_stoikov.ipynb">Notebook 09</a> simulates it and compares it with naive symmetric quoting.</p>
+
+<h2>4. Arbitrage and statistical arbitrage</h2>
+<h3>Pure arbitrage</h3>
+<p>The same thing at two prices simultaneously: RELIANCE at 2500.00 on NSE and 2500.50 on BSE. Buy on NSE, sell on BSE, earn ₹0.50 minus costs, with no risk. Or the
+future vs the stock plus interest (cash-and-carry), or ETF vs its basket, or put-call parity (page 08 §6). These close in microseconds, because everyone sees them. So it's a pure speed game, and profits per trade are tiny.</p>
+<h3>Statistical arbitrage (stat arb)</h3>
+<p>Two things that <i>usually</i> move together, like HDFC Bank and ICICI Bank. Their price ratio wanders but tends to come back (mean reversion, page 07 §7).
+When the spread is unusually wide (say 2 standard deviations), buy the cheap one and sell the expensive one, then unwind when the spread returns to normal.</p>
+<ul>
+<li>It's "statistical" because it can fail: the relationship can break (one bank has a scandal) and the spread keeps widening. Hence stop-losses and diversification across many pairs.</li>
+<li>It's market-neutral: you're long one and short the other, so a market-wide crash affects both legs roughly equally.</li>
+<li>See <a href="../../python/notebooks/08_stat_arb_pairs_trading.ipynb">notebook 08</a>: hedge ratio by regression, z-score of the spread, entry/exit rules.</li>
+</ul>
+
+<h2>5. Directional signals: momentum and mean reversion</h2>
+<ul>
+<li><b>Momentum</b>: things that went up recently tend to keep going up for a while (weeks to months). Why might that persist? Information spreads slowly; investors under-react then herd.</li>
+<li><b>Short-term reversal</b>: over minutes to days, big moves partly reverse. Why? Often the move was caused by someone urgently trading a large size (a liquidity shock), not new information, so the price bounces back afterwards. The reversal is the market maker's reward for absorbing it.</li>
+<li>These coexist at different time scales. A signal's <b>horizon</b> (how long the edge lasts) decides how fast the system must be and how much trading cost it can afford.</li>
+</ul>
+
+<h2>6. Costs: the silent strategy killer</h2>
+<p>A signal that predicts a 0.05% move is worthless if a round trip costs 0.06%. Costs include:</p>
+<ul>
+<li><b>Spread</b>: crossing it costs half the spread each way.</li>
+<li><b>Fees and taxes</b>: exchange fees, brokerage, and in India STT (securities transaction tax), stamp duty and GST.</li>
+<li><b>Market impact</b>: your own order moves the price (page 01 §4), growing roughly with √(order size / daily volume).</li>
+<li><b>Slippage</b>: the price moves between deciding and executing.</li>
+</ul>
+<p>The faster a strategy trades, the more these dominate. Many beautiful backtests die here (page 10).</p>
+
+<h2>7. Measuring a strategy</h2>
+<ul>
+<li><b>P&amp;L</b> (profit and loss), split into realised (closed trades) and unrealised (open positions marked at current prices).</li>
+<li><b>Sharpe ratio</b>: annualised mean return ÷ σ. A measure of consistency (page 07 §3). HFT market making can have very high Sharpe (many small, independent bets); slow strategies often have Sharpe 0.5–1.5.</li>
+<li><b>Maximum drawdown</b>: the largest peak-to-trough fall. It's how much pain you must survive before recovery.</li>
+<li><b>Turnover and capacity</b>: how much it trades, and how much money it can handle before its own impact eats the edge.</li>
+</ul>
+
+<h2>Common confusions</h2>
+<ul>
+<li><b>"Market makers win because they trade against dumb retail."</b> They win on <i>average</i> across all flow, and lose on informed flow. Their real edge is managing adverse selection and inventory well.</li>
+<li><b>"A high win rate means a good strategy."</b> No: see the adverse-selection maths. What matters is the average P&amp;L per trade, including the rare big losses.</li>
+<li><b>"Arbitrage is risk-free."</b> Pure arbitrage nearly is (execution risk remains: one leg fills, the other doesn't). Stat arb is not.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>Define adverse selection in one sentence, with an example from market making.
+<details><summary>answer</summary>The tendency to get filled mostly when the fill is bad for you, because better-informed traders pick off stale quotes; e.g. your ask gets lifted right before the price jumps.</details></li>
+<li>You're long 1000 shares as a market maker. How do you adjust your quotes, and why?
+<details><summary>answer</summary>Shift both bid and ask down (skew). That makes you less likely to buy more and more likely to sell, pulling inventory back to zero and reducing exposure to a price drop.</details></li>
+<li>Why is stat arb not risk-free?
+<details><summary>answer</summary>The historical relationship can break (structural change, company-specific news), so the spread may keep diverging rather than revert.</details></li>
+<li>Uninformed fills earn +₹3 each, informed fills lose ₹20. What fraction can be informed before you break even?
+<details><summary>answer</summary>3(1 − f) = 20f gives f = 3/23 ≈ 13%.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>Run notebooks <a href="../../python/notebooks/07_market_microstructure.ipynb">07</a>, <a href="../../python/notebooks/08_stat_arb_pairs_trading.ipynb">08</a> and <a href="../../python/notebooks/09_market_making_avellaneda_stoikov.ipynb">09</a>. In 09, increase the fraction of informed traders and watch P&amp;L turn negative.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

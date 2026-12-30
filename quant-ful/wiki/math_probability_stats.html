@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Math, Probability &amp; Statistics</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | <a href="../index.html">Root index</a> | Notebooks: <a href="../python/notebooks/">python/notebooks</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/07_probability_and_statistics_intuition.html">explained/07 probability and statistics intuition</a>. This page is the short reference to revise from afterwards.</p>
+<h1>Math, Probability &amp; Statistics: formula sheet and roadmap</h1>
+<p>Quant dev interviews test less maths than researcher interviews, but probability puzzles, expected values and basic statistics are near-universal.
+Notebooks <a href="../python/notebooks/01_probability_puzzles.ipynb">01</a>–<a href="../python/notebooks/04_stochastic_processes.ipynb">04</a> and <a href="../python/notebooks/11_numerical_methods.ipynb">11</a> cover this page with runnable code.</p>
+
+<h2>Beginner: probability</h2>
+<ul>
+<li>Sample space, events, axioms. P(A∪B) = P(A)+P(B)−P(A∩B).</li>
+<li>Conditional probability P(A|B) = P(A∩B)/P(B). Independence. <b>Bayes</b>: P(A|B) = P(B|A)P(A)/P(B).</li>
+<li>Law of total probability; law of total expectation E[X] = E[E[X|Y]] (the basis of first-step analysis).</li>
+<li>Counting: permutations n!/(n−k)!, combinations C(n,k), stars and bars C(n+k−1, k−1), inclusion–exclusion, derangements ≈ n!/e.</li>
+<li><b>Linearity of expectation</b> (no independence needed): the most powerful puzzle tool.</li>
+<li>Variance: Var(X) = E[X²] − E[X]²; Var(aX+bY) = a²Var X + b²Var Y + 2ab Cov(X,Y).</li>
+</ul>
+
+<h2>Distributions to know cold</h2>
+<table border="1" cellpadding="4">
+<tr><th>Distribution</th><th>Mean</th><th>Variance</th><th>Where it appears</th></tr>
+<tr><td>Bernoulli(p)</td><td>p</td><td>p(1−p)</td><td>one coin flip, fill or no fill</td></tr>
+<tr><td>Binomial(n,p)</td><td>np</td><td>np(1−p)</td><td>number of up-ticks; binomial tree</td></tr>
+<tr><td>Geometric(p) (trials until first success)</td><td>1/p</td><td>(1−p)/p²</td><td>rolls until a 6</td></tr>
+<tr><td>Poisson(λ)</td><td>λ</td><td>λ</td><td>order arrivals per second</td></tr>
+<tr><td>Exponential(λ)</td><td>1/λ</td><td>1/λ²</td><td>inter-arrival times; memoryless</td></tr>
+<tr><td>Uniform(a,b)</td><td>(a+b)/2</td><td>(b−a)²/12</td><td>random numbers; order statistics</td></tr>
+<tr><td>Normal(μ,σ²)</td><td>μ</td><td>σ²</td><td>CLT, log-returns (approximately)</td></tr>
+<tr><td>Lognormal</td><td>e^{μ+σ²/2}</td><td>(e^{σ²}−1)e^{2μ+σ²}</td><td>GBM prices</td></tr>
+<tr><td>Student-t(ν)</td><td>0</td><td>ν/(ν−2)</td><td>fat-tailed returns</td></tr>
+</table>
+<p>Useful facts: the sum of independent normals is normal; the min of independent exponentials is exponential with rate λ1+λ2; E[max of n U(0,1)] = n/(n+1);
+for X ≥ 0, E[X] = ∫P(X&gt;x)dx.</p>
+
+<h2>Intermediate: statistics</h2>
+<ul>
+<li>Estimators: bias, variance, MSE, consistency. Sample variance uses n−1 (Bessel's correction).</li>
+<li>Law of large numbers; <b>central limit theorem</b>; standard error σ/√n.</li>
+<li>Hypothesis testing: null, p-value, type I/II errors, power, t-test, chi-square; <b>multiple testing</b> (Bonferroni, Benjamini–Hochberg).</li>
+<li>Confidence intervals; bootstrap.</li>
+<li>Maximum likelihood estimation (MLE); method of moments.</li>
+<li><b>Linear regression</b>: β = (XᵀX)⁻¹Xᵀy, R², residual diagnostics, multicollinearity, heteroskedasticity (White/Newey–West SEs), omitted variable bias. Ridge/Lasso regularisation.</li>
+<li>Correlation (Pearson vs Spearman rank) vs causation; spurious regression with non-stationary series.</li>
+</ul>
+
+<h2>Advanced: stochastic calculus and time series</h2>
+<ul>
+<li>Markov chains: transition matrix, stationary distribution, absorbing states (gambler's ruin), first-step analysis.</li>
+<li>Martingales; optional stopping theorem (fair game at a stopping time).</li>
+<li>Brownian motion; quadratic variation [W]_t = t; <b>Itô's lemma</b> df = f_t dt + f_x dX + ½ f_xx (dX)².</li>
+<li>GBM S_T = S_0 exp((μ−σ²/2)T + σW_T); risk-neutral pricing; Girsanov; Feynman–Kac (PDE ↔ expectation).</li>
+<li>Time series: stationarity, ACF/PACF, AR/MA/ARMA, unit roots (ADF), cointegration, GARCH, Kalman filter.</li>
+<li>Linear algebra: eigen-decomposition, PCA, SVD, Cholesky, positive definiteness, condition number, least squares by QR.</li>
+<li>Optimisation: convexity, gradient descent, Newton, Lagrange multipliers (mean-variance), KKT conditions, quadratic programming.</li>
+<li>Numerical methods: root finding, interpolation, quadrature, finite differences (explicit, implicit, Crank–Nicolson), Monte Carlo and variance reduction, quasi-MC.</li>
+</ul>
+
+<h2>Mental maths (tested at market-making firms: Optiver, IMC, SIG, Flow Traders)</h2>
+<p>Fast multiplication, fractions to decimals (1/7 = 0.142857, 1/8 = 0.125, ...), percentages, squares up to 30, quick estimation.
+Drill with <a href="../interview/mental_math_drill.py">interview/mental_math_drill.py</a> daily for 10 minutes. Target: 80 questions in 8 minutes (the Optiver-style test).</p>
+<p>Books: <i>A Practical Guide to Quantitative Finance Interviews</i> (Xinfeng Zhou, the "green book"), <i>Heard on the Street</i> (Crack),
+<i>Fifty Challenging Problems in Probability</i> (Mosteller), <i>Probability and Statistics for Engineers</i> or Blitzstein &amp; Hwang's <i>Introduction to Probability</i> (free online, with Stat 110 lectures),
+<i>Stochastic Calculus for Finance I &amp; II</i> (Shreve).</p>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

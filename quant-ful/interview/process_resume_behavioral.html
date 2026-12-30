@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Interview Process, Resume &amp; Behavioural</title></head>
+<body>
+<p><a href="index.html">Interview hub</a> | <a href="../index.html">Root index</a></p>
+<hr>
+<h1>Process, resume, applications &amp; behavioural rounds</h1>
+
+<h2>Typical quant developer process</h2>
+<ol>
+<li><b>Online assessment (OA)</b>: 60–120 min on HackerRank/Codility. 2–3 coding problems, sometimes maths/probability MCQs, sometimes C++ or OS MCQs. Market-making firms may add a mental maths test (e.g. 80 questions in 8 minutes) and sequence or numerical reasoning tests.</li>
+<li><b>Technical phone/video screens (1–2)</b>: live coding in C++ (data structures, sometimes "implement X from scratch"), C++ language questions, OS and concurrency fundamentals, a probability question or two.</li>
+<li><b>Final rounds / superday (3–5 interviews)</b>: harder coding, low-level C++ and systems depth, a design problem (order book, feed handler, cache, trading system), discussion of your projects (expect deep drilling), behavioural / team fit.</li>
+<li><b>Offer</b>: for new grads in India, often from campus placement (top IITs, IIITs, BITS, NITs) or off-campus via careers pages, referrals and coding contests.</li>
+</ol>
+
+<h2>What they evaluate</h2>
+<ul>
+<li>Coding fluency and correctness under time pressure (clean C++, edge cases, tests).</li>
+<li>Depth: do you know what your code does at the machine level?</li>
+<li>Problem-solving communication: think out loud, take hints well.</li>
+<li>Curiosity and ownership: projects you built because you wanted to, with measurements.</li>
+<li>Integrity and calm under pressure: never bluff. Say "I don't know, but here's how I'd find out" or reason from first principles.</li>
+</ul>
+
+<h2>Resume (one page)</h2>
+<ul>
+<li>Order: Education (CGPA if strong, relevant courses: OS, DSA, Computer Architecture, Networks, Probability), Experience/Internships, <b>Projects</b>, Achievements (competitive programming ratings, contest ranks, olympiads, JEE rank if notable), Skills.</li>
+<li>Each project bullet: <i>what you built + technique + measured result</i>. Example: "Built a C++20 limit order book (price-time priority, IOC/FOK) with object pools and an intrusive FIFO; 40 ns p50 / 491 ns p99.9 per operation; differential-tested against a reference implementation over 300k random operations."</li>
+<li>Only list what you can defend for 20 minutes of deep questioning. Interviewers <b>will</b> ask "why not X?" and "what was the hardest bug?".</li>
+<li>Link GitHub with clean READMEs (architecture, how to build, benchmark tables).</li>
+<li>Competitive programming (Codeforces 1600+/1900+, CodeChef 4–5★) is a strong signal for Indian quant/HFT firms.</li>
+</ul>
+
+<h2>Where to apply (research current openings yourself; this list is not exhaustive)</h2>
+<ul>
+<li><b>HFT/prop with India offices</b>: Tower Research Capital, Graviton Research Capital, Quadeye, AlphaGrep, NK Securities, iRage, APT Portfolio, Optiver (Mumbai), Squarepoint, Jump-type global firms hiring remotely or internationally.</li>
+<li><b>Funds / quant asset managers</b>: WorldQuant, Millennium, D. E. Shaw (India), Two Sigma (international), Qube, Capital Fund Management.</li>
+<li><b>Banks (strats / quant dev / electronic trading)</b>: Goldman Sachs, Morgan Stanley, JPMorgan, Deutsche Bank, Barclays, Nomura, Citi, Societe Generale. Good entry points that build strong fundamentals.</li>
+<li><b>Exchanges and market infrastructure</b>: NSE, BSE, NSE Clearing, Bloomberg, LSEG/Refinitiv, trading platform vendors.</li>
+<li><b>International</b>: Jane Street, Citadel / Citadel Securities, HRT, Jump, IMC, Optiver, SIG, DRW, Five Rings, Akuna, Virtu (mostly via international hiring or after experience).</li>
+<li>Channels: campus placement, careers pages (internship postings often open July–October), LinkedIn referrals (a short, specific message: who you are + project link + role), firm-run contests and hackathons, internships, then conversion to a pre-placement offer (PPO).</li>
+</ul>
+
+<h2>Behavioural questions (prepare STAR stories: Situation, Task, Action, Result)</h2>
+<ul>
+<li>Why quant / trading? Why this firm? (Specific: their tech talks, the problems they solve, the team structure.)</li>
+<li>Tell me about the hardest bug you've fixed. (Have one from these projects, e.g. the order book cache-miss story or the backtester position-sizing bug.)</li>
+<li>Tell me about a time you disagreed with a teammate / failed / had to learn something fast.</li>
+<li>Walk me through your best project end to end. What would you do differently?</li>
+<li>How do you test your code? How do you know it's fast?</li>
+<li>Questions to ask them: what does a new grad's first 6 months look like? How is latency measured and owned? How do devs and traders interact? What's the code review / testing culture?</li>
+</ul>
+
+<h2>During the interview</h2>
+<ol>
+<li>Clarify the problem and constraints. Give examples.</li>
+<li>State the brute force + complexity. Then optimise, explaining trade-offs.</li>
+<li>Code cleanly (good names, helper functions), narrate briefly.</li>
+<li>Test with your own cases, including edge cases. Fix bugs calmly.</li>
+<li>Discuss follow-ups: streaming, concurrency, memory, latency.</li>
+</ol>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tools: Linux, Shell, Git, Build, Debug</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | <a href="../index.html">Root index</a> | See also: <a href="../cpp/09_tooling/README.md">cpp/09_tooling</a></p>
+<hr>
+<h1>Tools of the trade</h1>
+
+<h2>Linux command line (daily use)</h2>
+<table border="1" cellpadding="4">
+<tr><th>Task</th><th>Commands</th></tr>
+<tr><td>Navigate and inspect files</td><td>ls -la, cd, pwd, find . -name '*.cpp', tree, du -sh, df -h, file, stat</td></tr>
+<tr><td>Read and search</td><td>less, head/tail -f, grep -rn, ripgrep (rg), wc -l</td></tr>
+<tr><td>Text processing</td><td>awk '{s+=$3} END {print s}', sed -n '10,20p', cut -d, -f2, sort | uniq -c | sort -rn, xargs, tr, paste, join, jq</td></tr>
+<tr><td>Processes</td><td>ps aux, top/htop, pgrep, kill -9, nice/renice, taskset -c 2 ./prog, chrt -f 50, nohup, &amp;, jobs, fg</td></tr>
+<tr><td>System info</td><td>lscpu, lstopo (hwloc), numactl -H, free -h, vmstat 1, iostat, mpstat -P ALL 1, uname -a, dmesg, cat /proc/interrupts, /proc/cpuinfo</td></tr>
+<tr><td>Network</td><td>ip addr, ss -tulpn, netstat -s, tcpdump -i eth0 -w f.pcap, ethtool -S eth0, ping, traceroute, nc, curl</td></tr>
+<tr><td>Performance</td><td>perf stat/record/report/top/c2c/sched, strace -c, ltrace, valgrind, time ./prog, /usr/bin/time -v</td></tr>
+<tr><td>Remote</td><td>ssh, scp, rsync -avz, tmux (sessions survive disconnects)</td></tr>
+<tr><td>Permissions</td><td>chmod, chown, sudo, umask, setcap</td></tr>
+</table>
+<p>Bash scripting: variables, quoting, <code>set -euo pipefail</code>, loops, functions, exit codes, <code>$(...)</code>, here-docs, cron. Practise by writing a script that runs all the lesson binaries and greps their timings.</p>
+
+<h2>Git</h2>
+<ul>
+<li>Basics: init, clone, status, add -p, commit, log --oneline --graph, diff, branch, switch, merge, rebase, stash, tag.</li>
+<li>Collaboration: remote, fetch, pull --rebase, push, pull requests and code review etiquette.</li>
+<li>Repair: reset (soft/mixed/hard), revert, reflog (your safety net), cherry-pick, bisect (find the commit that broke the build or performance).</li>
+<li>Exercise: <code>git init</code> this folder, commit after each week of study, and push to GitHub. Your green squares and project READMEs are part of your resume.</li>
+</ul>
+
+<h2>Build and test</h2>
+<ul>
+<li>Make: see <a href="../cpp/Makefile">cpp/Makefile</a>. CMake: see <a href="../projects/01_order_book/CMakeLists.txt">order book CMakeLists</a>. Learn targets, include directories, build types, ctest.</li>
+<li>Testing: GoogleTest or Catch2 (C++), pytest (Python). Property-based and differential testing (our order book's 300k-op fuzz).</li>
+<li>Benchmarking: Google Benchmark; avoid dead-code elimination (<code>DoNotOptimize</code>); warm-up; pin; report percentiles.</li>
+<li>CI: GitHub Actions running build + tests + sanitizers on every push.</li>
+</ul>
+
+<h2>Debugging and profiling</h2>
+<p>gdb (breakpoints, watchpoints, backtraces, core dumps, attach), sanitizers, valgrind, perf, flame graphs, godbolt. Details in <a href="../cpp/09_tooling/README.md">cpp/09_tooling/README.md</a>.</p>
+
+<h2>Editors and environment</h2>
+<p>VS Code or CLion with clangd (go to definition, inline errors), clang-format, clang-tidy, a vim or emacs basic level (you will SSH into servers), Jupyter Lab for research.</p>
+
+<h2>Other languages and tools you will meet</h2>
+<ul>
+<li><b>Python</b>: numpy, pandas, scipy, numba, Cython, pybind11 (C++ bindings), polars.</li>
+<li><b>kdb+/q</b>: tick databases at banks and funds. Worth a weekend of exploration (a free personal edition exists).</li>
+<li><b>OCaml</b> (Jane Street), <b>Rust</b> (growing in trading infrastructure), <b>Java</b> (some low-latency shops: LMAX, Chronicle), <b>Verilog/VHDL</b> (FPGA teams).</li>
+<li><b>SQL</b>: joins, window functions, as-of joins. Always tested somewhere.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>06 · Low latency: tick to trade</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="05_os_and_networking_for_trading.html">05</a> | next: <a href="07_probability_and_statistics_intuition.html">07</a> | reference: <a href="../low_latency.html">low_latency.html</a> | code: <a href="../../cpp/08_low_latency/">cpp/08_low_latency</a>, <a href="../../projects/04_tick_to_trade_pipeline/README.md">project 04</a></p>
+<hr>
+<h1>06 · Low latency: following one packet through a trading system</h1>
+<p><i>Read time: about 50 minutes. Prerequisites: pages 01–05. This page ties them all together.</i></p>
+
+<h2>The question this page answers</h2>
+<p>"Tick-to-trade latency" is the time from <b>a market data packet arriving</b> (the tick) to <b>your order leaving</b> (the trade). Firms obsess over it.
+Instead of listing tricks, we'll follow one packet through the machine from page 00 and ask at each step: <i>what could make this slow, and what do we do about it?</i>
+Every trick then has an obvious reason to exist.</p>
+
+<h2>0. First, what are we actually measuring?</h2>
+<p>Suppose your system reacts in 2 µs on average. Is that good? You can't tell, because <b>the average hides the problem</b>. Imagine 99 reactions take 1 µs and one takes 100 µs:
+the average is about 2 µs, but that one slow reaction may be <i>exactly</i> the moment the market moved (busy moments are when slow things happen: big bursts, cache misses, queues filling).
+That's when you get picked off.</p>
+<p>So latency is reported as a <b>distribution</b>: p50 (median), p99 (99% are faster than this), p99.9, and the maximum. Engineers say "<b>the tail is what kills you</b>".
+A system with p50 = 1.5 µs and p99 = 2 µs is usually better than one with p50 = 1 µs and p99 = 50 µs. Consistency (low <b>jitter</b>) is worth more than a fast median.</p>
+<p>How do you measure nanoseconds? With the CPU's timestamp counter (<code>rdtsc</code>), which costs ~7 ns to read, recording values into a pre-allocated histogram (never a log line in the hot path).
+See <a href="../../cpp/08_low_latency/03_timing_rdtsc_histogram.cpp">cpp/08/03</a>.</p>
+
+<h2>1. The journey, with a latency budget</h2>
+<p>Here's a plausible budget for a good software system with kernel bypass (numbers are illustrative orders of magnitude):</p>
+<table border="1" cellpadding="4">
+<tr><th>#</th><th>Stage</th><th>Typical time</th><th>What could make it slow</th><th>The fix (and which page explains why)</th></tr>
+<tr><td>1</td><td>Packet on wire → in memory</td><td>~300–800 ns</td><td>kernel stack, interrupts, wake-ups, copies</td><td>kernel bypass, spin-polling the NIC ring (05 §5)</td></tr>
+<tr><td>2</td><td>Decode the message</td><td>~20–50 ns</td><td>parsing text, copying, allocating strings, virtual dispatch on message type</td><td>binary protocol read in place via packed structs; <code>switch</code> on type (03 §5)</td></tr>
+<tr><td>3</td><td>Update the order book</td><td>~20–100 ns</td><td>tree maps, linked lists, hash maps that miss cache, allocations</td><td>arrays indexed by price, pooled orders, hot data compact (01 §8, 02 §3–4)</td></tr>
+<tr><td>4</td><td>Strategy decides</td><td>~50–300 ns</td><td>heavy maths, branches, floating point, cold code</td><td>precompute at startup, fixed-point integers, branch-friendly code, warm-up (02, 05 §3)</td></tr>
+<tr><td>5</td><td>Risk checks</td><td>~10–50 ns</td><td>locks shared with other threads, lookups in big structures</td><td>per-thread state, simple integer comparisons</td></tr>
+<tr><td>6</td><td>Encode and send the order</td><td>~300–800 ns</td><td>formatting text, system call, Nagle, copies</td><td>pre-built message templates (only patch price/qty), bypass send, TCP_NODELAY (05 §6)</td></tr>
+<tr><td>Between stages</td><td>Hand-off between threads</td><td>~50–100 ns</td><td>mutex queues, false sharing, sleeping threads</td><td>SPSC ring buffers, spinning consumers, pinned cores (04 §6–7)</td></tr>
+</table>
+<p>Notice the shape: <b>the logic itself (stages 2–5) is a small part</b>. Most of the time goes to moving data in and out, and to anything that waits.
+That's why the advice "make your algorithm faster" is less useful here than "remove everything that waits".</p>
+
+<h2>2. The principles behind every trick</h2>
+<p>Every low-latency technique you'll meet is one of these five ideas in disguise:</p>
+<ol>
+<li><b>Never wait for anyone.</b> No locks, no system calls, no sleeping, no I/O in the hot path. Spin instead. (Logging is done by copying a few bytes into a ring buffer that another thread writes to disk.)</li>
+<li><b>Never do now what you can do earlier.</b> Allocate, pre-fault, compute tables, build message templates and warm caches before the market opens. The hot path only does what truly depends on this packet.</li>
+<li><b>Keep the hot data small and close.</b> Compact structs, integers, arrays; the hot working set should fit in L1/L2. Separate rarely-used fields (cold) from always-used ones (hot).</li>
+<li><b>Make the common case predictable.</b> Branches that almost always go one way; no virtual calls in the loop; the same code path every time.</li>
+<li><b>Measure the tail, not the average.</b> Histograms, p99/p99.9, and tests under burst load.</li>
+</ol>
+
+<h2>3. Hot path vs cold path</h2>
+<p>A <b>hot path</b> is code that runs for every market data message and decides whether to trade. Everything else (configuration, logging to disk, end-of-day reports, error recovery) is
+<b>cold path</b>. Good systems separate the two physically: different functions (cold ones marked <code>[[gnu::cold]]</code> / <code>[[unlikely]]</code> so the compiler moves them away), different threads, and sometimes different processes.
+In the hot path you are strict; in the cold path you write normal, readable code. Knowing which is which is half of the skill. See <a href="../../cpp/08_low_latency/04_hot_path_techniques.cpp">cpp/08/04</a>.</p>
+
+<h2>4. "Warm-up" and why the first trade of the day is slow</h2>
+<p>When markets are quiet, your hot path doesn't run, and meanwhile the OS and other code fill the caches with other things. The branch predictor forgets.
+When the next packet arrives, everything is cold, and that's the moment that matters (something just happened!). Firms therefore keep the path warm by
+<b>sending fake messages through it continuously</b> (and discarding the result at the very last step), so caches and predictors stay primed.
+It sounds absurd, but it measurably improves the tail.</p>
+
+<h2>5. Correctness is part of latency</h2>
+<p>Fast and wrong is worse than slow. A trading system that sends a wrong order at 1 µs can lose more in a second than it earns in a year (the Knight Capital incident in 2012 lost about $440 million in 45 minutes due to a deployment error).
+So fast systems are built with:</p>
+<ul>
+<li><b>Risk checks in the hot path</b> (max order size, max position, price bands relative to the current market, order-rate limits), kept cheap but never skipped.</li>
+<li><b>Kill switches</b>: one command cancels all orders and stops trading.</li>
+<li><b>Determinism</b>: the same input sequence gives the same output, so you can replay a day's market data and reproduce a bug exactly. That's another reason to avoid hidden state, threads racing, and wall-clock time inside logic.</li>
+</ul>
+
+<h2>6. Walking through project 04</h2>
+<p>Open <a href="../../projects/04_tick_to_trade_pipeline/README.md">project 04</a>. It's a miniature of the table in §1:</p>
+<pre>
+[feed thread] --SPSC--> [strategy thread] --SPSC--> [gateway thread]
+ generates ticks         updates book, decides       risk check, "sends"
+ stamps rdtsc            stamps rdtsc               records latency histogram
+</pre>
+<p>Read it with this page beside you and label each line with the principle it uses. Then try to make it slower on purpose (add a mutex, a <code>std::string</code>, a <code>new</code>) and watch the histogram's tail grow.
+Breaking things deliberately is the fastest way to build intuition.</p>
+
+<h2>Common confusions</h2>
+<ul>
+<li><b>"Low latency = high throughput."</b> Different goals. Throughput is messages per second; latency is time per message. Batching improves throughput and hurts latency. Trading cares about latency for each message.</li>
+<li><b>"Just use a faster language."</b> C++ only gives you control. A careless C++ program (allocations, locks, maps) is slower than careful Java. The techniques matter more than the language.</li>
+<li><b>"Optimise everything."</b> Only the hot path. Optimising cold code wastes effort and makes it harder to read.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>Why report p99 instead of the mean?
+<details><summary>answer</summary>The mean hides rare slow events, and these tend to happen during busy, important moments. p99/p99.9 describe how bad the slow cases are, which is where money is lost.</details></li>
+<li>Name the five principles of low latency.
+<details><summary>answer</summary>Never wait; do work ahead of time; keep hot data small and close; make the common case predictable; measure the tail.</details></li>
+<li>Why would a firm send fake messages through its own system?
+<details><summary>answer</summary>To keep caches, the TLB and branch predictors warm, so a real message arriving after a quiet period doesn't pay cold-start costs.</details></li>
+<li>Where is the biggest part of tick-to-trade time usually spent in a software system?
+<details><summary>answer</summary>Getting data in from the NIC and orders out to it (I/O and network stack), and hand-offs between stages, rather than the strategy logic itself.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>Run <a href="../../cpp/08_low_latency/">cpp/08_low_latency</a> 03 and 04, then project 04. Write your p50/p99 into <a href="../../experiments/README.md">the experiment log</a>.</li>
+<li>Read the reference sheet <a href="../low_latency.html">low_latency.html</a>; it should now read like a summary.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>01 · Complexity and Big-O from zero</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="00_big_picture.html">00</a> | next: <a href="02_recursion_and_trees.html">02</a> | reference: <a href="../dsa.html">dsa.html</a> (complexity sheet in <a href="../../dsa/README.md">dsa/README.md</a>)</p>
+<hr>
+<h1>01 · Complexity and Big-O from zero</h1>
+<p><i>Read time: about 45 minutes. Prerequisites: loops and arrays in any language.</i></p>
+
+<h2>The question this page answers</h2>
+<p>An interviewer says "can you do better?" What does "better" mean, and how do you know <i>before</i> writing code whether an idea is fast enough?
+Big-O is a way to predict how a program's running time grows as the input grows, without running it.</p>
+
+<h2>1. Count the work, not the seconds</h2>
+<p>Seconds depend on the machine, the language and the day. So instead we count <b>basic steps</b> (a comparison, an addition, an array access) as a function of the input size <b>n</b>.</p>
+<p><b>Story:</b> you're looking for your friend's name in a class register of n students.</p>
+<ul>
+<li><b>Unsorted register</b>: you check names one by one. Worst case, n checks. Double the class, double the work. That's <b>O(n)</b>, "linear".</li>
+<li><b>Sorted register</b>: open the middle; if your friend's name comes later alphabetically, throw away the first half. Repeat. Each check halves what's left.
+For 1000 students: 1000 → 500 → 250 → ... → 1, about 10 checks. For a million: about 20. That's <b>O(log n)</b>: doubling the class adds just <b>one</b> more check.</li>
+<li><b>Checking whether any two students share a birthday</b> by comparing every pair: n×(n−1)/2 comparisons. Double the class and the work goes ×4. That's <b>O(n²)</b>, "quadratic".</li>
+<li><b>Using a hash set</b> instead: walk through once, and for each student ask "have I seen this birthday?" in about one step. That's <b>O(n)</b> total, trading memory for time.</li>
+</ul>
+
+<h2>2. What "O" means, and why we drop constants</h2>
+<p>If an algorithm does 3n + 10 steps, we say O(n). Why throw away the 3 and the 10?</p>
+<ul>
+<li>When n is large, the term that grows fastest dominates everything. For n = 1,000,000: 3n + 10 ≈ 3,000,010, and the "+10" is irrelevant.</li>
+<li>Constants depend on the machine and on how we count a "step"; the <b>shape of growth</b> doesn't.</li>
+<li>Big-O answers: "if the input gets 10× bigger, roughly how much slower does this get?" O(n): 10×. O(n²): 100×. O(log n): a little. O(1): no change.</li>
+</ul>
+<p>Formally, O(f(n)) means "grows no faster than f(n), up to a constant factor, for large n". It's an upper bound, usually quoted for the <b>worst case</b>.</p>
+
+<h2>3. Why log n keeps appearing</h2>
+<p>log₂ n is "how many times can I halve n before reaching 1?" (or equivalently, "how many doublings from 1 reach n?"). It appears whenever each step <b>throws away a constant fraction</b> of the problem:</p>
+<ul>
+<li>binary search (half the range each time)</li>
+<li>a balanced tree's height (each level doubles the number of nodes, so n nodes fit in log n levels)</li>
+<li>a heap's push and pop (they move along one root-to-leaf path)</li>
+<li>merge sort's levels (split in half log n times; each level does n work in total, so O(n log n))</li>
+</ul>
+<p>log₂ of a million is about 20; of a billion, about 30. <b>log n is almost a constant in practice</b>, which is why O(log n) operations are considered very fast.</p>
+
+<h2>4. The most useful table in interviews: n tells you the target</h2>
+<p>A typical judge (or interviewer's expectation) allows roughly <b>10<sup>8</sup> simple steps per second</b>. So the constraints on n reveal what complexity is expected:</p>
+<table border="1" cellpadding="4">
+<tr><th>n up to</th><th>Affordable complexity</th><th>Typical technique</th></tr>
+<tr><td>~10</td><td>O(n!)</td><td>try all permutations (backtracking)</td></tr>
+<tr><td>~20</td><td>O(2<sup>n</sup>)</td><td>all subsets, bitmask DP</td></tr>
+<tr><td>~500</td><td>O(n³)</td><td>triple loop, interval DP, Floyd-Warshall</td></tr>
+<tr><td>~5,000</td><td>O(n²)</td><td>double loop, 2D DP</td></tr>
+<tr><td>~10<sup>6</sup></td><td>O(n log n) or O(n)</td><td>sorting, heaps, hashing, two pointers, sliding window</td></tr>
+<tr><td>~10<sup>9</sup> or more</td><td>O(log n) or O(1)</td><td>binary search, maths formula</td></tr>
+</table>
+<p><b>Pause and predict:</b> n = 10<sup>5</sup> and your idea is two nested loops. Will it pass?</p>
+<p>n² = 10<sup>10</sup> steps, about 100 seconds. No. You need O(n log n) or better, so think: sort? hash map? two pointers? This reasoning, said aloud, is exactly what interviewers want to hear before you code.</p>
+
+<h2>5. Reading complexity off code</h2>
+<pre>
+for i in range(n):            # n times
+    for j in range(n):        #   n times each → n² total
+        ...
+
+for i in range(n):            # n times
+    for j in range(i, n):     #   n, n−1, ..., 1 → n(n+1)/2 → still O(n²)
+        ...
+
+i = n
+while i > 1:                  # halving → O(log n)
+    i //= 2
+
+for i in range(n):            # n times
+    binary_search(arr, x)     #   log n each → O(n log n)
+</pre>
+<p>Rules: sequential blocks <b>add</b> (keep the biggest); nested loops <b>multiply</b>.</p>
+<h3>Hidden costs to watch for</h3>
+<ul>
+<li><code>s = s + c</code> on a string inside a loop: each concatenation may copy the whole string, giving O(n²). Use a list and <code>join</code> (Python) or <code>StringBuilder</code> (Java).</li>
+<li><code>x in list</code> is O(n); <code>x in set</code> is O(1) on average.</li>
+<li><code>list.pop(0)</code> in Python is O(n) (everything shifts); use <code>collections.deque</code>.</li>
+<li>Slicing <code>arr[1:]</code> copies: O(n) each time. In recursion, pass indices instead.</li>
+<li>Sorting is O(n log n), not free.</li>
+</ul>
+
+<h2>6. Space complexity</h2>
+<p>The same idea for memory: how much extra memory grows with n? A hash set of n items is O(n) space. Recursion uses the <b>call stack</b>: a recursion that goes n levels deep uses O(n) stack space even if it allocates nothing
+(page <a href="02_recursion_and_trees.html">02</a>). The usual trade-off: spend memory to save time (hash maps, memoisation, precomputed prefix sums).</p>
+
+<h2>7. Average, worst and amortised</h2>
+<ul>
+<li><b>Worst case</b>: the guarantee. Quicksort is O(n²) in the worst case (bad pivots every time).</li>
+<li><b>Average case</b>: typical inputs. Quicksort is O(n log n) on average; hash map lookups are O(1) on average but O(n) if everything collides.</li>
+<li><b>Amortised</b>: the average cost per operation over a long sequence, guaranteed. Example: a dynamic array (Python list, <code>vector</code>, <code>ArrayList</code>) doubles its capacity when full.
+A single append might copy everything (O(n)), but copies happen rarely: to reach n elements you copy 1 + 2 + 4 + ... + n/2 &lt; n elements <b>in total</b>. Spread over n appends, that's O(1) each.
+Like paying rent once a month: an occasional big payment, but a small cost per day.</li>
+</ul>
+
+<h2>Common confusions</h2>
+<ul>
+<li><b>"O(1) is always faster than O(n)."</b> For small n, not necessarily: a hash lookup with hashing and a cache miss can be slower than scanning 10 elements of an array. Big-O is about growth.</li>
+<li><b>"O(2n) is worse than O(n)."</b> They're the same class. Constants are dropped.</li>
+<li><b>"Two loops means O(n²)."</b> Only if they're nested. Two loops one after the other is O(n) + O(n) = O(n).</li>
+<li><b>"Two pointers moving in a while loop is O(n²)."</b> If each pointer only moves forward and at most n times, the total is O(n). Count total movements, not loop nesting.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>n = 2×10<sup>5</sup>. Is O(n log n) OK? O(n²)?
+<details><summary>answer</summary>n log n ≈ 2×10<sup>5</sup> × 18 ≈ 3.6×10<sup>6</sup>: fine. n² = 4×10<sup>10</sup>: far too slow.</details></li>
+<li>Why is appending to a dynamic array O(1) amortised when some appends copy the whole array?
+<details><summary>answer</summary>Capacity doubles, so copies happen at sizes 1, 2, 4, ..., totalling under 2n element copies across n appends: a constant per append on average.</details></li>
+<li>What's the complexity of finding whether an array has a pair summing to k, using a hash set?
+<details><summary>answer</summary>O(n) time on average, O(n) space: for each x, check whether k − x was seen, then add x.</details></li>
+<li>Recursive binary search: time and space?
+<details><summary>answer</summary>O(log n) time and O(log n) stack space (the iterative version uses O(1) space).</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>For each function in <a href="../../dsa/01_arrays_strings_matrix.cpp">dsa/01</a>, read the comment's stated complexity and check it by counting loops yourself.</li>
+<li>In <a href="../../python/notebooks/00_python_for_coding_interviews.ipynb">notebook 00</a>, look at the timing cells (list vs set, string concatenation).</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

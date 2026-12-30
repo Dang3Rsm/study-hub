@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cloud and Azure fundamentals</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | <a href="system_design.html">System design</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/10_system_design_one_to_millions.html">10 system design one to millions</a>. This page is the short reference to revise from afterwards.</p>
+<h1>Cloud &amp; Azure fundamentals</h1>
+<p>You will not be quizzed on Azure product trivia as a new grad, but cloud literacy helps in design rounds and team discussions.
+Product names change, so check current names in the official documentation. The free <b>AZ-900 (Azure Fundamentals)</b> learning path covers this page's material.</p>
+
+<h2>1. Cloud concepts</h2>
+<ul>
+<li><b>Service models:</b> IaaS (you manage the OS and above: VMs), PaaS (you manage the app and data: App Service, managed databases), SaaS (you just use it: Microsoft 365). Also FaaS/serverless (functions) and CaaS (containers).</li>
+<li><b>Deployment models:</b> public, private, hybrid, multi-cloud.</li>
+<li><b>Shared responsibility:</b> the provider secures the cloud itself; you secure what you put in it (identity, data, configuration).</li>
+<li>Elasticity, scalability, pay-as-you-go (opex vs capex), SLAs, regions, region pairs and <b>availability zones</b> (physically separate datacentres within a region).</li>
+<li>Infrastructure as code (ARM templates, Bicep, Terraform), immutable infrastructure, blue/green and canary deployments.</li>
+</ul>
+
+<h2>2. Azure service map (by category)</h2>
+<table border="1" cellpadding="4">
+<tr><th>Need</th><th>Azure service</th><th>Generic equivalent</th></tr>
+<tr><td>Virtual machines / scale sets</td><td>Azure Virtual Machines, VM Scale Sets</td><td>EC2, auto-scaling groups</td></tr>
+<tr><td>Web apps / APIs (PaaS)</td><td>App Service</td><td>Elastic Beanstalk, Heroku</td></tr>
+<tr><td>Serverless functions</td><td>Azure Functions</td><td>AWS Lambda</td></tr>
+<tr><td>Containers / Kubernetes</td><td>Azure Kubernetes Service (AKS), Container Apps, Container Instances</td><td>EKS/GKE, Cloud Run</td></tr>
+<tr><td>Object storage</td><td>Blob Storage (hot/cool/archive tiers)</td><td>S3</td></tr>
+<tr><td>Queues / messaging</td><td>Storage Queues, Service Bus (queues, topics), Event Hubs (streaming), Event Grid (events)</td><td>SQS/SNS, Kafka, EventBridge</td></tr>
+<tr><td>Relational DB</td><td>Azure SQL Database, Azure Database for PostgreSQL/MySQL</td><td>RDS</td></tr>
+<tr><td>Globally distributed NoSQL</td><td>Cosmos DB (multi-API; 5 consistency levels)</td><td>DynamoDB</td></tr>
+<tr><td>Cache</td><td>Azure Cache for Redis</td><td>ElastiCache</td></tr>
+<tr><td>Identity</td><td>Microsoft Entra ID (formerly Azure AD), managed identities</td><td>IAM, Okta</td></tr>
+<tr><td>Secrets</td><td>Key Vault</td><td>Secrets Manager / KMS</td></tr>
+<tr><td>Networking</td><td>VNet, NSG, Load Balancer (L4), Application Gateway (L7 + WAF), Front Door (global L7 + CDN), Traffic Manager (DNS)</td><td>VPC, ELB/ALB, CloudFront, Route 53</td></tr>
+<tr><td>Monitoring</td><td>Azure Monitor, Application Insights, Log Analytics (KQL)</td><td>CloudWatch, Datadog</td></tr>
+<tr><td>Data / analytics</td><td>Data Factory, Synapse, Fabric, Databricks, Data Lake Storage</td><td>Glue, Redshift, BigQuery</td></tr>
+<tr><td>AI</td><td>Azure AI services, Azure OpenAI / AI Foundry, Machine Learning</td><td>Bedrock, Vertex AI</td></tr>
+<tr><td>DevOps</td><td>Azure DevOps (Boards, Repos, Pipelines), GitHub + GitHub Actions</td><td>Jenkins, GitLab CI</td></tr>
+</table>
+
+<h2>3. Designing on the cloud</h2>
+<ul>
+<li>Spread across availability zones for high availability, and across regions for disaster recovery (RPO = how much data you can lose; RTO = how long you can be down).</li>
+<li>Prefer managed services (less ops) and stateless compute (autoscaling); store secrets in a vault; use managed identity instead of keys in code.</li>
+<li>Cost awareness: egress costs money, idle resources cost money, storage tiers.</li>
+<li>Well-Architected pillars: reliability, security, cost optimisation, operational excellence, performance efficiency.</li>
+</ul>
+
+<h2>4. Containers &amp; Kubernetes basics</h2>
+<ul>
+<li>Container image (layers) vs container (a running instance); a Dockerfile; registries.</li>
+<li>Kubernetes: pod (one or more containers), deployment (replicas, rolling updates), service (stable virtual IP and load balancing), ingress, ConfigMap/Secret, liveness and readiness probes, horizontal pod autoscaler, namespaces.</li>
+<li>VMs virtualise hardware; containers share the host kernel (namespaces and cgroups), so they're lighter and faster to start, with weaker isolation.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

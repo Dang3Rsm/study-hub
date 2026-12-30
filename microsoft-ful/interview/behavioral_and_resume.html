@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Behavioural rounds and resume</title></head>
+<body>
+<p><a href="index.html">Interview hub</a> | <a href="../wiki/microsoft_process.html">How Microsoft hires</a></p>
+<hr>
+<h1>Behavioural rounds &amp; resume</h1>
+
+<h2>1. STAR answers</h2>
+<p><b>S</b>ituation (1–2 sentences of context), <b>T</b>ask (your responsibility), <b>A</b>ction (what <i>you</i> did: use "I", give specifics, about 60% of the answer),
+<b>R</b>esult (quantified outcome), then <b>Learning</b>, which carries extra weight at Microsoft because it shows growth mindset. Aim for about 2 minutes.</p>
+
+<h2>2. Prepare 6 stories that cover the common questions</h2>
+<table border="1" cellpadding="4">
+<tr><th>Story</th><th>Answers questions like</th><th>Source from this repo or your life</th></tr>
+<tr><td>A hard technical problem you solved</td><td>"Most challenging project?", "Tell me about a hard bug"</td><td>HTTP server's lost 431 response (RST and lingering close); URL shortener's 47 ms fsync; KV store UB found by UBSan</td></tr>
+<tr><td>A failure or mistake</td><td>"Tell me about a time you failed", "a mistake you made"</td><td>a project deadline missed, a wrong design you had to redo. Focus on the learning and the change you made</td></tr>
+<tr><td>A conflict or disagreement</td><td>"Disagreed with a teammate?", "difficult team member"</td><td>a college team project. Show listening, data-driven resolution, and the relationship preserved</td></tr>
+<tr><td>Learning something fast</td><td>"Learned a new technology quickly?"</td><td>a new language or framework for a hackathon or internship</td></tr>
+<tr><td>Going beyond scope / ownership</td><td>"Took initiative?", "improved a process?"</td><td>added tests or CI to a team repo, automated something tedious</td></tr>
+<tr><td>Helping others / customer focus</td><td>"Helped a teammate?", "thought about the user?"</td><td>mentoring juniors, an accessibility fix, user feedback that changed your design</td></tr>
+</table>
+
+<h2>3. Microsoft-flavoured questions</h2>
+<ul>
+<li>Why Microsoft? (Be specific: a product you use and admire, the mission, the scale of Azure and M365, a team's engineering blog post, open source like VS Code or TypeScript.)</li>
+<li>Tell me about a time you received critical feedback. What did you do with it? (growth mindset)</li>
+<li>Describe a time you had to make a decision without complete information.</li>
+<li>How do you prioritise when you have several deadlines?</li>
+<li>Tell me about a time you worked with people from different backgrounds or disciplines.</li>
+<li>What would you do if you found a security or privacy issue in code close to a release?</li>
+<li>Walk me through your favourite project: architecture, your role, the hardest part, how you tested it, what you'd change.</li>
+</ul>
+
+<h2>4. Resume (one page, ATS-friendly)</h2>
+<ul>
+<li>Plain single-column layout, standard headings, PDF. No photos, tables or graphics (applicant tracking systems parse text).</li>
+<li>Order: Education (CGPA if good, relevant courses) → Experience/Internships → <b>Projects</b> → Achievements (contest ratings, hackathons, open-source PRs) → Skills (only what you can be grilled on).</li>
+<li>Bullet formula: <b>action verb + what + how + measurable result</b>. Examples from this repo:
+<ul>
+<li>"Built a multithreaded HTTP/1.1 server in C++20 (thread pool, keep-alive, pipelining) with path-traversal and symlink-escape protection; 18 black-box tests pass under AddressSanitizer."</li>
+<li>"Designed a crash-safe key-value store (append-only log, CRC32, compaction); verified recovery from torn writes and bit rot with 50k-op model-based tests against std::map."</li>
+<li>"Developed a URL shortener REST service (SQLite WAL, LRU cache, token-bucket rate limiting); cut write latency from 47 ms to 0.03 ms by tuning fsync policy; wrote a design doc for 10k QPS."</li>
+</ul></li>
+<li>Link GitHub with pinned repos that have clean READMEs (what, why, how to run, design, results).</li>
+<li>Remove filler ("hardworking", "team player") and skill-percentage bars. Keep the same tense, make sure there are no typos, and have two people review it.</li>
+</ul>
+
+<h2>5. Questions to ask your interviewer</h2>
+<ul>
+<li>What does a new engineer's first three months look like on your team?</li>
+<li>How does the team handle code review, testing and deployments? What does on-call look like?</li>
+<li>What's a recent technical challenge the team solved that you're proud of?</li>
+<li>How do you measure success for someone in this role after a year?</li>
+</ul>
+
+<h2>6. Day-of checklist</h2>
+<ul>
+<li>Test the camera, mic and internet; have a quiet room, water, pen and paper. Close notifications.</li>
+<li>Have your resume, project diagrams and 6 stories open on paper (not on screen during coding).</li>
+<li>Between rounds: reset. A rough round doesn't decide the loop; interviewers score independently.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>C++ Interview Questions with Answers</title></head>
+<body>
+<p><a href="index.html">Interview hub</a> | <a href="../wiki/cpp.html">C++ wiki</a> | <a href="../index.html">Root index</a></p>
+<hr>
+<h1>C++ interview questions (quant dev / HFT)</h1>
+<p>Answer out loud first, then open the answer. Click a question to reveal it.</p>
+
+<h2>Language fundamentals</h2>
+<details><summary>1. What is the difference between a pointer and a reference?</summary>
+<p>A reference is an alias. It must be initialised, cannot be reseated, and cannot be null (in valid programs). A pointer is an object that holds an address: it can be null, reassigned, and used for arithmetic.
+References usually compile to pointers. Use references for "must exist" parameters and pointers for optional values or reseating.</p></details>
+<details><summary>2. What are the meanings of <code>static</code>?</summary>
+<p>(1) A static local variable is initialised once and lives for the whole program (thread-safe init since C++11). (2) A static member variable or function belongs to the class, not to instances.
+(3) <code>static</code> at namespace scope gives internal linkage (visible only in that translation unit). (4) Static storage duration in general (globals).</p></details>
+<details><summary>3. <code>const</code> vs <code>constexpr</code> vs <code>consteval</code> vs <code>constinit</code>?</summary>
+<p>const: can't be modified after initialisation (it may be initialised at runtime). constexpr: usable in constant expressions; a constexpr function may run at compile time.
+consteval: the function MUST be evaluated at compile time. constinit: a static variable must be initialised at compile time (avoids the static init order fiasco) but stays mutable.</p></details>
+<details><summary>4. What is undefined behaviour? Give examples. Why does it exist?</summary>
+<p>Behaviour the standard places no requirements on. Examples: signed overflow, out-of-bounds access, null or dangling dereference, use-after-free, double delete, data races, strict-aliasing violations, shifting by ≥ the type width,
+reading uninitialised variables, modifying a string literal, infinite loops without side effects. It exists so compilers can assume it never happens and optimise
+(e.g. <code>i+1 &gt; i</code> is always true for signed i). Detect it with -fsanitize=undefined,address,thread.</p></details>
+<details><summary>5. What happens when you write <code>new T(args)</code>?</summary>
+<p>It calls <code>operator new(sizeof(T))</code> to allocate (which may throw bad_alloc), then constructs T in place. If the constructor throws, the memory is freed automatically.
+<code>delete p</code> calls the destructor, then <code>operator delete</code>. new[] stores the element count so delete[] can call every destructor, which is why mismatching them is UB.
+malloc only allocates raw memory: no constructor and no type.</p></details>
+<details><summary>6. Size of an empty class? With one virtual function? With a char and an int?</summary>
+<p>1 (every object needs a distinct address; the empty base optimisation can make an empty base take 0 bytes). 8 on 64-bit (the vptr). 8 (char + 3 padding + int).</p></details>
+<details><summary>7. struct vs class?</summary>
+<p>Only the default access differs: struct is public by default (members and base classes), class is private. By convention, struct is used for plain data.</p></details>
+<details><summary>8. What is the static initialisation order fiasco?</summary>
+<p>The initialisation order of globals in different translation units is unspecified. If one global's constructor uses another, it may see it uninitialised.
+Fixes: function-local statics (construct on first use), constinit, or avoid globals.</p></details>
+<details><summary>9. inline: what does it really mean?</summary>
+<p>Primarily ODR: an inline function or variable may be defined in multiple translation units (that is how header-only code works). It is only a hint for actual inlining;
+the compiler decides (<code>__attribute__((always_inline))</code> forces it).</p></details>
+<details><summary>10. What does volatile do? Is it useful for threads?</summary>
+<p>It prevents the compiler from optimising away or reordering accesses to that variable with respect to other volatile accesses. It is for memory-mapped I/O and signal handlers (volatile sig_atomic_t).
+It is NOT for threads: no atomicity and no inter-thread ordering. Use std::atomic.</p></details>
+
+<h2>OOP and object model</h2>
+<details><summary>11. How do virtual functions work? What do they cost?</summary>
+<p>Each polymorphic class has a vtable (an array of function pointers, in read-only data). Each object has a vptr set by the constructor. A call loads the vptr, loads the function pointer, and makes an indirect call.
+Cost: two dependent loads (possible cache misses), an indirect branch (possible mispredict), and, most importantly, no inlining, so later optimisations are lost. ~1–5 ns typical, more when cold.
+Alternatives: CRTP, std::variant + visit, templates, or devirtualisation via <code>final</code>.</p></details>
+<details><summary>12. Why must a base class destructor be virtual?</summary>
+<p>Deleting a derived object through a base pointer with a non-virtual destructor is UB (in practice only the base destructor runs, so the derived part leaks). Rule: a public base destructor is virtual, or protected and non-virtual.</p></details>
+<details><summary>13. Can you call a virtual function from a constructor?</summary>
+<p>Yes, but it dispatches to the version of the class currently being constructed (the derived part doesn't exist yet). Calling a pure virtual this way is UB.</p></details>
+<details><summary>14. What is object slicing?</summary>
+<p>Copying a derived object into a base object by value copies only the base subobject. Virtual calls then use the base version. Avoid it by passing by reference or pointer.</p></details>
+<details><summary>15. Explain the rule of 0/3/5 and copy-and-swap.</summary>
+<p>If a class manages a resource, define (or delete) the destructor, copy ctor, copy assignment, move ctor and move assignment together. Prefer the rule of 0: let members (unique_ptr, vector) manage resources.
+Copy-and-swap: <code>T&amp; operator=(T other) { swap(*this, other); return *this; }</code> gives the strong exception guarantee and handles self-assignment.</p></details>
+<details><summary>16. What is the diamond problem?</summary>
+<p>D inherits from B and C, which both inherit from A, so D contains two copies of A (ambiguous members). Virtual inheritance (<code>class B : virtual A</code>) shares one A, at the cost of an extra indirection and a more complex construction order.</p></details>
+<details><summary>17. What is RAII? Give 3 examples.</summary>
+<p>Tie a resource's lifetime to an object's scope: acquire in the constructor, release in the destructor, so it is exception-safe. Examples: unique_ptr (memory), lock_guard (mutex), fstream (file), a socket wrapper, a scope guard.</p></details>
+
+<h2>Move semantics and templates</h2>
+<details><summary>18. What does std::move do?</summary>
+<p>Nothing at runtime: it is <code>static_cast&lt;T&amp;&amp;&gt;</code>, which turns its argument into an xvalue so overload resolution picks move constructors or assignments. The move constructor does the actual work.</p></details>
+<details><summary>19. lvalue vs rvalue vs xvalue vs prvalue?</summary>
+<p>lvalue: has identity, can't be moved from implicitly (a named variable). prvalue: a pure temporary without identity (<code>42</code>, <code>f()</code> returning by value). xvalue: has identity but is expiring (<code>std::move(x)</code>).
+glvalue = lvalue + xvalue; rvalue = prvalue + xvalue. A named rvalue reference variable is itself an lvalue.</p></details>
+<details><summary>20. Perfect forwarding and forwarding references?</summary>
+<p>In <code>template&lt;class T&gt; void f(T&amp;&amp; x)</code>, T&amp;&amp; is a forwarding reference: T deduces to U&amp; for lvalues and U for rvalues, and reference collapsing yields U&amp; or U&amp;&amp;.
+<code>std::forward&lt;T&gt;(x)</code> restores the original category. Used by emplace_back and make_unique.</p></details>
+<details><summary>21. Why should move constructors be noexcept?</summary>
+<p>std::vector reallocation uses move_if_noexcept: if moving might throw, it copies instead to keep the strong exception guarantee. A throwing (or not marked noexcept) move ctor therefore makes vector growth copy everything.</p></details>
+<details><summary>22. RVO vs NRVO?</summary>
+<p>RVO: returning a prvalue (<code>return T(...)</code>) constructs directly in the caller's storage, guaranteed since C++17. NRVO: returning a named local is allowed to be elided but not guaranteed. <code>return std::move(local)</code> prevents NRVO, so don't do it.</p></details>
+<details><summary>23. What is SFINAE? What replaced it?</summary>
+<p>Substitution Failure Is Not An Error: if substituting template arguments into a declaration fails, that overload is silently removed. Used with enable_if and void_t for constraints.
+C++20 concepts and requires-clauses replace it, with readable errors.</p></details>
+<details><summary>24. What is CRTP and why use it in HFT?</summary>
+<p><code>class D : public Base&lt;D&gt;</code>; Base calls <code>static_cast&lt;D*&gt;(this)-&gt;impl()</code>. Static polymorphism: resolved at compile time, inlinable, no vptr. Used for handlers and strategies on hot paths. C++23's deducing this simplifies it.</p></details>
+<details><summary>25. Why are templates usually defined in headers?</summary>
+<p>Instantiation happens where the template is used, so the full definition must be visible in that translation unit. Alternatively, use explicit instantiation in one .cpp file plus <code>extern template</code> declarations.</p></details>
+
+<h2>STL and memory</h2>
+<details><summary>26. How does std::vector grow? What is iterator invalidation?</summary>
+<p>When size == capacity, it allocates a new buffer (×1.5 or ×2), moves or copies the elements and frees the old buffer, so push_back is amortised O(1).
+Reallocation invalidates all iterators, pointers and references. insert/erase invalidate from the point of change onwards. Use reserve() to avoid both on hot paths.</p></details>
+<details><summary>27. How does std::unordered_map work? Its worst case?</summary>
+<p>libstdc++ uses an array of buckets with singly-linked nodes (separate chaining), one heap allocation per node. When the load factor exceeds max_load_factor (1.0) it rehashes everything: an O(n) latency spike.
+The worst case is O(n) per operation with bad hashes or adversarial keys. HFT uses open-addressing flat maps with pre-sized capacity.</p></details>
+<details><summary>28. std::map internals?</summary>
+<p>A red-black tree (balanced BST): O(log n) operations, ordered iteration, node allocation per element, pointer chasing (cache-unfriendly). Iterators stay valid except for erased elements.</p></details>
+<details><summary>29. Why is std::list rarely a good choice?</summary>
+<p>Each node is a separate heap allocation, so traversal chases pointers with frequent cache misses, plus 16 bytes of pointer overhead per node. A vector usually wins even for middle inserts up to large n.
+Lists are good only when you need stable iterators and O(1) splice (e.g. an LRU list, or an intrusive list in an order book level).</p></details>
+<details><summary>30. shared_ptr: how is it implemented and what does it cost?</summary>
+<p>Two pointers: the object and a control block (strong count, weak count, deleter, allocator). Copying atomically increments the count (~5–20 ns, and cache-line contention across threads).
+make_shared puts the object and control block in one allocation. weak_ptr breaks cycles. The control block is freed when the weak count reaches zero.</p></details>
+<details><summary>31. Implement unique_ptr (sketch).</summary>
+<p><code>template&lt;class T&gt; class UP { T* p=nullptr; public: explicit UP(T* q):p(q){} ~UP(){delete p;} UP(const UP&amp;)=delete; UP&amp; operator=(const UP&amp;)=delete;
+UP(UP&amp;&amp; o) noexcept : p(std::exchange(o.p,nullptr)){} UP&amp; operator=(UP&amp;&amp; o) noexcept { if(this!=&amp;o){delete p; p=std::exchange(o.p,nullptr);} return *this;}
+T&amp; operator*() const {return *p;} T* operator-&gt;() const {return p;} T* release(){return std::exchange(p,nullptr);} void reset(T* q=nullptr){delete std::exchange(p,q);} };</code></p></details>
+<details><summary>32. What is alignment and padding? How do you shrink a struct?</summary>
+<p>Each type has an alignment (usually its size for primitives). The compiler inserts padding so members are aligned and the struct size is a multiple of its alignment. Order members largest to smallest, use smaller types, or use <code>#pragma pack</code> for wire formats (unaligned access may be slower).</p></details>
+<details><summary>33. Stack vs heap allocation?</summary>
+<p>Stack: a pointer bump, automatic lifetime, very fast, limited size (~8 MB default), cache-hot. Heap: an allocator call (free lists, locks or thread caches, sometimes syscalls), manual or RAII lifetime, fragmentation. On hot paths: stack, pools and arenas.</p></details>
+
+<h2>Concurrency</h2>
+<details><summary>34. What's a data race vs a race condition?</summary>
+<p>Data race: unsynchronised concurrent access to the same memory with at least one write. UB in C++. Race condition: a logic bug where the outcome depends on timing (it can happen even with atomics, e.g. check-then-act).</p></details>
+<details><summary>35. Explain acquire/release with an example.</summary>
+<p>Producer: <code>data = 42; ready.store(true, release);</code> Consumer: <code>while(!ready.load(acquire)); use(data);</code>. The release makes prior writes visible to any thread whose acquire load reads that value, which creates a happens-before edge. Without it, the compiler or CPU could reorder and the consumer could see ready==true but stale data.</p></details>
+<details><summary>36. Is <code>i++</code> on an int atomic? On std::atomic&lt;int&gt;?</summary>
+<p>On a plain int: no. It is load, add, store, so concurrent increments lose updates (a data race, UB). On std::atomic: yes, fetch_add (lock xadd on x86).</p></details>
+<details><summary>37. Mutex vs spinlock?</summary>
+<p>A mutex sleeps (futex syscall) under contention: good when holders may be descheduled or critical sections are long. A spinlock busy-waits: good only for tiny critical sections on dedicated pinned cores. Spinlocks are catastrophic when oversubscribed.</p></details>
+<details><summary>38. How do you avoid deadlock?</summary>
+<p>Global lock ordering, std::scoped_lock / std::lock for multiple mutexes, try_lock with backoff, minimal and short critical sections, never calling unknown code while holding a lock, lock-free designs or single-threaded ownership.</p></details>
+<details><summary>39. What is false sharing?</summary>
+<p>Independent variables written by different cores share a 64-byte cache line, so the coherence protocol bounces it between cores. Fix with alignas(64) padding or per-thread data. We measured 3.7× in <a href="../cpp/07_concurrency/05_false_sharing.cpp">05_false_sharing.cpp</a>.</p></details>
+<details><summary>40. Implement a lock-free SPSC queue (talk through it).</summary>
+<p>A ring buffer with power-of-2 capacity. The producer owns tail and the consumer owns head (both atomic, on separate cache lines). push: check space (tail − head &lt; cap) using a cached head, write the slot, then tail.store(release).
+pop: check non-empty using a cached tail (refresh with an acquire load), read the slot, then head.store(release). See <a href="../cpp/07_concurrency/04_spsc_lockfree_queue.cpp">04</a>.</p></details>
+
+<h2>Performance and HFT</h2>
+<details><summary>41. How would you make a function faster? (open question)</summary>
+<p>Measure first (perf, benchmarks with percentiles). Then: algorithmic complexity; memory layout and cache misses; avoid allocations and copies; branch predictability; inlining and devirtualisation;
+vectorisation; precomputation and lookup tables; avoid syscalls and locks; compiler flags (O3, march, LTO, PGO). Re-measure after each change.</p></details>
+<details><summary>42. Why are exceptions avoided on hot paths?</summary>
+<p>The zero-cost model means no cost when nothing is thrown, but a throw is very slow (µs: stack unwinding, RTTI, allocation). Exceptions can also inhibit some optimisations and increase code size (i-cache).
+Use error codes, std::expected or sentinel values on hot paths; exceptions are fine on cold paths and at startup.</p></details>
+<details><summary>43. How would you store prices?</summary>
+<p>As integers in ticks or fixed-point (e.g. int64 in 1e-4 or 1e-8 units): exact, fast comparisons, hashable, no rounding drift. Convert to double only for analytics. Watch for overflow on multiplication (use __int128 for notional).</p></details>
+<details><summary>44. What compiler flags would you use for a trading binary?</summary>
+<p>-O2 or -O3, -march matching the production CPU (or native), -flto, possibly PGO, -fno-plt, -g (symbols for profiling), warnings as errors. Consider -fno-exceptions/-fno-rtti in hot libraries. Separate debug and sanitizer builds for CI.</p></details>
+<details><summary>45. What does <code>-ffast-math</code> do and why is it dangerous?</summary>
+<p>It allows reassociation, assumes no NaN or Inf, flushes denormals, and uses reciprocal approximations, which enables vectorisation of reductions. It breaks IEEE semantics: isnan checks can be optimised away, and results depend on the order of operations (non-reproducible). Use it selectively, if at all.</p></details>
+
+<h2>Write-on-whiteboard tasks</h2>
+<ol>
+<li>Implement <code>my_vector&lt;T&gt;</code> with push_back, emplace_back, reserve, operator[], rule of 5 and strong exception guarantee for push_back.</li>
+<li>Implement <code>shared_ptr&lt;T&gt;</code> with an atomic refcount.</li>
+<li>Implement an LRU cache (hash map + list).</li>
+<li>Implement a thread-safe bounded queue.</li>
+<li>Implement a memory pool for fixed-size objects.</li>
+<li>Implement <code>string_view</code>-based CSV parsing.</li>
+<li>Implement an order book (see project 01).</li>
+<li>Find the bugs in a given code snippet (dangling references, iterator invalidation, UB, missing virtual destructor, slicing).</li>
+</ol>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

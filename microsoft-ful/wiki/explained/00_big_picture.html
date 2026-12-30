@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>00 · The big picture</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | next: <a href="01_complexity_big_o.html">01 Complexity</a> | reference: <a href="../microsoft_process.html">microsoft_process.html</a></p>
+<hr>
+<h1>00 · The big picture: what a Microsoft SDE does, and why interviews test what they test</h1>
+<p><i>Read time: about 25 minutes. Prerequisites: none.</i></p>
+
+<h2>Why this page exists</h2>
+<p>Interview prep can feel like a random list: linked lists, deadlocks, SQL joins, TCP handshakes, the parking lot design. It's not random. Each topic maps to a real problem you'd hit while building software
+used by hundreds of millions of people. Once you see the map, every topic has a home in your head, which makes it far easier to remember.</p>
+
+<h2>1. One story: sending a message in Teams</h2>
+<p>You type "lunch?" and press Enter. Follow what has to happen, and notice which topic each step needs:</p>
+<ol>
+<li><b>Your laptop's app</b> stores the draft, shows it instantly, and keeps the UI responsive while sending in the background. That needs <b>threads and concurrency</b> (page <a href="07_operating_systems.html">07</a>), and <b>OOP</b> to keep a huge codebase organised (page <a href="06_oop_and_design.html">06</a>).</li>
+<li><b>It travels across the internet</b>: DNS finds the server's address, TCP makes the connection reliable, TLS encrypts it, HTTP carries the request. That's <b>networking</b> (page <a href="09_networking_what_happens_url.html">09</a>).</li>
+<li><b>It reaches one of thousands of servers.</b> A load balancer picks which one, and the service checks you're allowed to post. That's <b>system design</b> (page <a href="10_system_design_one_to_millions.html">10</a>).</li>
+<li><b>It must be saved and never lost</b>, even if a machine dies the next second, and appear in the right order. That's <b>databases</b> (transactions, indexes: page <a href="08_databases.html">08</a>) and <b>distributed systems</b> (replication, consistency: page <a href="11_distributed_systems.html">11</a>).</li>
+<li><b>It must be delivered to your colleague's phone</b>, found among billions of messages, in milliseconds. That needs the right <b>data structures and algorithms</b>: hash maps for lookup, queues for fan-out, heaps for "most recent first" (pages <a href="01_complexity_big_o.html">01</a>–<a href="05_dynamic_programming.html">05</a>).</li>
+</ol>
+<p>Every interview topic is one of those steps. When you study deadlocks, picture two servers waiting on each other. When you study B-trees, picture finding one message among billions on disk.</p>
+
+<h2>2. What an SDE actually does day to day</h2>
+<ul>
+<li>Reads a lot more code than they write: understanding an existing large system is the main skill.</li>
+<li>Writes features and fixes with tests; gets code reviewed and reviews others' code.</li>
+<li>Writes short design documents before big changes, discussing trade-offs.</li>
+<li>Is <b>on call</b> for their service: when something breaks at 2 a.m., they diagnose it from logs and metrics.</li>
+<li>Works in a team with PMs (product managers), designers and other engineers.</li>
+</ul>
+
+<h2>3. Why interviews test what they test</h2>
+<table border="1" cellpadding="4">
+<tr><th>Round</th><th>What it's really checking</th><th>Why that matters on the job</th></tr>
+<tr><td>Coding (DSA)</td><td>can you turn a vague problem into a correct, efficient, readable program while explaining your thinking?</td><td>that's every feature you'll build; efficiency matters at Microsoft's scale (a slow loop × a billion users is expensive)</td></tr>
+<tr><td>CS fundamentals (OS, DBMS, networks)</td><td>do you understand what's under your code?</td><td>bugs at 2 a.m. are often a deadlock, a missing index or a timeout; you can't fix what you don't understand</td></tr>
+<tr><td>Design (LLD/HLD)</td><td>can you organise code and systems so they grow without collapsing?</td><td>code lives for years and many people change it</td></tr>
+<tr><td>Behavioural</td><td>do you learn, collaborate, own problems? (Microsoft emphasises a growth mindset.)</td><td>teamwork decides whether good engineers actually ship</td></tr>
+</table>
+<p>Notice the common thread: <b>they care how you think, not whether you've memorised an answer</b>. That's exactly why intuition matters more than memorisation, and why these guides exist.</p>
+
+<h2>4. How to study with this folder</h2>
+<pre>
+ explained page (why, intuition)
+      |
+      v
+ run the code / notebook (see it happen)
+      |
+      v
+ solve problems yourself (dsa/README list, LLD specs, SQL exercises)
+      |
+      v
+ reference page (revise), interview pages (practise saying it out loud)
+</pre>
+
+<h2>Check yourself</h2>
+<ol>
+<li>Pick any step of the Teams story and name two interview topics it needs.
+<details><summary>answer</summary>For example, "saved and never lost": database transactions (durability) and replication across machines. "Delivered fast": hashing for lookups and queues for fan-out.</details></li>
+<li>Why do interviewers ask you to explain your thinking aloud?
+<details><summary>answer</summary>Because the job is collaborative problem solving: they want to see how you clarify, reason, handle hints and trade-offs, not just the final code.</details></li>
+</ol>
+<p>Next: <a href="01_complexity_big_o.html">01 · Complexity and Big-O</a>.</p>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

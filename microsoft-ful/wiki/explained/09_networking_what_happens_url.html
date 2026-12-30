@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>09 · Networking: what happens when you type a URL</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="08_databases.html">08</a> | next: <a href="10_system_design_one_to_millions.html">10</a> | reference: <a href="../networks.html">networks.html</a> | code: <a href="../../python/notebooks/03_computer_networks_hands_on.ipynb">notebook 03</a>, <a href="../../projects/04_http_server/README.md">project 04 (HTTP server)</a></p>
+<hr>
+<h1>09 · Networking: what really happens when you type a URL and press Enter</h1>
+<p><i>Read time: about 70 minutes. Prerequisites: page 07 helps (processes, sockets).</i></p>
+
+<h2>The question this page answers</h2>
+<p>"What happens when you type www.bing.com into a browser?" is one of the most common interview questions, because answering it well touches every layer of networking.
+Instead of memorising the OSI model first, we'll follow one request and introduce each layer at the moment it's needed. By the end, the layers will make sense because you'll have seen why each exists.</p>
+
+<h2>1. The postal analogy (keep it in mind throughout)</h2>
+<p>Sending a letter to a friend in another city involves separate jobs done by separate people, each ignoring the others' details:</p>
+<table border="1" cellpadding="4">
+<tr><th>Postal job</th><th>Network layer</th><th>Protocol examples</th><th>Address used</th></tr>
+<tr><td>What you write in the letter</td><td><b>Application</b></td><td>HTTP, DNS, SMTP</td><td>URL, hostname</td></tr>
+<tr><td>Which person in the building (and making sure the whole letter arrives, in order)</td><td><b>Transport</b></td><td>TCP, UDP</td><td>port number (443 for HTTPS)</td></tr>
+<tr><td>Which building in the world, and the route between cities</td><td><b>Network</b></td><td>IP</td><td>IP address</td></tr>
+<tr><td>The van between two neighbouring post offices</td><td><b>Link</b></td><td>Ethernet, Wi-Fi</td><td>MAC address</td></tr>
+</table>
+<p>Each layer puts the layer above's message inside its own envelope (<b>encapsulation</b>): an HTTP request inside a TCP segment inside an IP packet inside an Ethernet frame. Each hop only opens the envelopes it needs.
+<b>Layering is why the internet works</b>: Wi-Fi can be swapped for 5G without changing HTTP, and HTTP doesn't care whether the route goes via Mumbai or Singapore.
+(The OSI model splits these into 7 layers by adding session and presentation, and separating physical from link. The 4-layer TCP/IP model above is what's actually implemented.)</p>
+
+<h2>2. Step 1: parse the URL</h2>
+<p><code>https://www.bing.com:443/search?q=weather#top</code> breaks into: scheme (<code>https</code>, meaning HTTP over TLS), host (<code>www.bing.com</code>), port (443, the default for https), path (<code>/search</code>), query (<code>q=weather</code>)
+and fragment (<code>#top</code>, used only by the browser, never sent to the server). The browser first checks its own cache: if it has a fresh copy of the page, it may not need the network at all.</p>
+
+<h2>3. Step 2: DNS, the internet's phone book</h2>
+<p>Computers route by IP address (like 204.79.197.200), not names. <b>DNS</b> translates names to addresses. Why not one giant phone book? It would be a single point of failure and couldn't handle billions of lookups a second.
+So DNS is a <b>hierarchy</b>, with caching everywhere:</p>
+<ol>
+<li>Browser cache → operating system cache → the <b>recursive resolver</b> (your ISP's, or 8.8.8.8 / 1.1.1.1). If anyone has a recent answer, done.</li>
+<li>Otherwise the resolver asks a <b>root server</b>: "who handles .com?" → "ask these .com servers".</li>
+<li>Asks a <b>.com TLD server</b>: "who handles bing.com?" → "ask Microsoft's authoritative name servers".</li>
+<li>Asks the <b>authoritative server</b>: "www.bing.com?" → "204.79.197.200, valid for 300 seconds (the TTL)".</li>
+</ol>
+<p>Analogy: asking for a person's desk number at a huge company: reception tells you the building, the building's reception tells you the floor, the floor's directory tells you the desk. And you note it down (cache) so next time you go straight there.</p>
+<p>DNS usually uses <b>UDP</b> (port 53): one small question and one small answer, so setting up a TCP connection would double the time. If the answer is lost, just ask again.
+Big companies also use DNS for load balancing and geography: the answer you get may be a server near <i>you</i> (that's how CDNs work, page 10).</p>
+
+<h2>4. Step 3: TCP, a reliable conversation over an unreliable network</h2>
+<p>IP delivers packets on a <b>best-effort</b> basis: they can be lost, duplicated, delayed or arrive out of order (different packets can take different routes). A web page must arrive complete and in order. <b>TCP</b> builds that on top of IP.</p>
+<h3>The three-way handshake: why three?</h3>
+<pre>
+client                         server
+  | --- SYN (my seq starts at x) ---&gt; |
+  | &lt;-- SYN-ACK (got x; mine is y) -- |
+  | --- ACK (got y) ----------------&gt; |     connection established
+</pre>
+<p>Each side must <b>announce its own starting sequence number and hear that the other received it</b>. Two messages aren't enough: the server would never learn whether its own number arrived. Like a phone call:
+"Hello, can you hear me?" "Yes, I can hear you, can you hear me?" "Yes." Only then do you start talking. The handshake costs one round trip before any data flows, which is why reusing connections (keep-alive) matters.</p>
+<h3>How TCP makes delivery reliable</h3>
+<ul>
+<li><b>Sequence numbers</b> label every byte, so the receiver can reorder and detect duplicates.</li>
+<li><b>Acknowledgements</b>: the receiver says "I've got everything up to byte N". No ACK in time → <b>retransmit</b>.</li>
+<li><b>Flow control</b> (receive window): the receiver says how much buffer it has left, so a fast sender doesn't drown a slow receiver.</li>
+<li><b>Congestion control</b>: the network itself can be overloaded. TCP starts slowly (<b>slow start</b>), doubles its sending rate each round trip while things go well, and cuts back sharply when it detects loss. Without this, everyone would send at full speed and the internet would collapse into retransmissions (this actually happened in 1986).</li>
+</ul>
+<h3>TCP vs UDP</h3>
+<table border="1" cellpadding="4">
+<tr><th></th><th>TCP</th><th>UDP</th></tr>
+<tr><td>Connection</td><td>handshake first</td><td>none: just send</td></tr>
+<tr><td>Reliability and order</td><td>guaranteed</td><td>none</td></tr>
+<tr><td>Data model</td><td>a byte <b>stream</b> (no message boundaries!)</td><td>individual datagrams</td></tr>
+<tr><td>Used for</td><td>web, email, file transfer, databases</td><td>DNS, video calls, games, live streaming (a late packet is useless anyway)</td></tr>
+</table>
+<p>"No message boundaries" trips up beginners: if you <code>send()</code> "HELLO" then "WORLD", the receiver may get "HELLOWOR" then "LD". Applications must add <b>framing</b> (a length prefix or a delimiter). HTTP uses headers ending in a blank line, plus Content-Length.
+<a href="../../python/notebooks/03_computer_networks_hands_on.ipynb">Notebook 03</a> demonstrates this, and the HTTP server in <a href="../../projects/04_http_server/README.md">project 04</a> has to handle it.</p>
+
+<h2>5. Step 4: TLS, a private conversation</h2>
+<p>Anyone between you and Bing (the café Wi-Fi, an ISP) could read or modify plain HTTP. <b>TLS</b> (the S in HTTPS) solves three problems:</p>
+<ul>
+<li><b>Confidentiality</b>: encryption, so eavesdroppers see noise.</li>
+<li><b>Integrity</b>: tampering is detected.</li>
+<li><b>Authentication</b>: you're really talking to bing.com, not an impostor.</li>
+</ul>
+<p>How do two strangers agree on a secret key over a channel everyone can listen to? With <b>key exchange</b> (Diffie-Hellman). The paint analogy: both start with a public colour. Each mixes in a secret colour and sends the mixture.
+Each then adds their own secret to the other's mixture. Both end with the same final colour, but an eavesdropper who saw only the mixtures can't un-mix them. That shared result becomes the key for fast <b>symmetric</b> encryption (AES).</p>
+<p>And how do you know the server's half came from bing.com? The server presents a <b>certificate</b>: its public key signed by a <b>certificate authority</b> (CA) that your OS/browser already trusts. It's like a passport: you trust it because you trust the government that issued it.
+TLS 1.3 completes the handshake in one round trip.</p>
+
+<h2>6. Step 5: HTTP, the actual request</h2>
+<pre>
+GET /search?q=weather HTTP/1.1
+Host: www.bing.com
+User-Agent: ...
+Accept: text/html
+Cookie: session=...
+                                  ← blank line ends the headers
+</pre>
+<p>The server replies with a status line, headers and a body:</p>
+<pre>
+HTTP/1.1 200 OK
+Content-Type: text/html
+Content-Length: 51234
+Cache-Control: max-age=60
+
+&lt;html&gt;...
+</pre>
+<ul>
+<li><b>Methods</b>: GET (read; safe, repeatable), POST (create/submit), PUT (replace), PATCH (modify part), DELETE. GET, PUT and DELETE are <b>idempotent</b>: doing them twice has the same effect as once, so they're safe to retry. POST isn't, which is why payment APIs use idempotency keys (page 11).</li>
+<li><b>Status codes</b> by first digit: 2xx success, 3xx redirect (301 permanent, 302 temporary, 304 not modified, i.e. use your cache), 4xx <b>your</b> mistake (400 bad request, 401 not authenticated, 403 forbidden, 404 not found, 429 too many requests), 5xx <b>server's</b> mistake (500, 502 bad gateway, 503 unavailable).</li>
+<li><b>HTTP is stateless</b>: each request stands alone. "Logged in" is remembered with <b>cookies</b> (the server gives you a token, the browser sends it back every time), like a wristband at an event.</li>
+<li><b>Versions</b>: HTTP/1.1 reuses connections (keep-alive) but one request at a time per connection. HTTP/2 multiplexes many requests over one connection. HTTP/3 runs over <b>QUIC</b> (on UDP), so one lost packet doesn't block unrelated streams (TCP's head-of-line blocking).</li>
+</ul>
+
+<h2>7. Step 6: on the server side, and back</h2>
+<p>The request reaches a <b>load balancer</b>, which forwards it to one of many web servers, which may call other services, caches and databases (pages 10–11). The HTML comes back; the browser parses it, discovers more resources (CSS, JavaScript, images), and fetches them, often from a <b>CDN</b> near you, reusing connections.
+Then it builds the page and paints it. That's why a "simple" page load involves dozens of requests.</p>
+
+<h2>8. Under the hood: how packets find their way</h2>
+<ul>
+<li><b>IP addresses and subnets</b>: an address like 192.168.1.25/24 means the first 24 bits (192.168.1) name the network and the last 8 name the host. Same network → deliver directly; otherwise → send to the <b>default gateway</b> (your router).</li>
+<li><b>ARP</b>: to send to the router on the local network, your laptop needs the router's MAC address. ARP broadcasts "who has 192.168.1.1?" and the router answers. (The postal van needs the next post office's street address, not the final city.)</li>
+<li><b>Routers</b> forward packets hop by hop using routing tables, each choosing the next hop toward the destination. No one router knows the whole path.</li>
+<li><b>NAT</b>: your home has one public IP; the router rewrites private addresses (192.168.x.x) to it and remembers which reply belongs to which device, using port numbers. This is how billions of devices share a limited number of IPv4 addresses. IPv6 (128-bit addresses) removes the shortage.</li>
+<li><b>Ports</b>: an IP address finds the machine; a port finds the program on it. A connection is identified by four things: (client IP, client port, server IP, server port).</li>
+</ul>
+
+<h2>9. The whole answer, as you'd say it in an interview</h2>
+<ol>
+<li>Browser parses the URL and checks its cache.</li>
+<li>DNS resolves the hostname: browser/OS cache → recursive resolver → root → TLD → authoritative. Usually over UDP.</li>
+<li>TCP three-way handshake to the IP on port 443.</li>
+<li>TLS handshake: key exchange, server certificate verified against trusted CAs, symmetric key agreed.</li>
+<li>HTTP GET request with headers and cookies.</li>
+<li>Packets are routed hop by hop (ARP for the first hop, NAT at the home router, routers across the internet).</li>
+<li>Server side: load balancer → web servers → services, caches, databases → response.</li>
+<li>Response with status, headers and HTML; the browser parses, fetches sub-resources (often from a CDN), renders.</li>
+<li>Connection kept alive for reuse; eventually closed (FIN/ACK).</li>
+</ol>
+<p>Then offer to go deeper into whichever step the interviewer picks.</p>
+
+<h2>Common confusions</h2>
+<ul>
+<li><b>"HTTPS encrypts the domain name too."</b> The path and contents are encrypted, but DNS lookups (unless using DNS over HTTPS) and the server name in the TLS handshake (SNI, unless encrypted) can reveal which site you visit.</li>
+<li><b>"TCP guarantees delivery."</b> It guarantees that data is delivered in order <i>or</i> that you find out the connection failed. It can't overcome a cut cable.</li>
+<li><b>"401 and 403 are the same."</b> 401: we don't know who you are (log in). 403: we know who you are, and you're not allowed.</li>
+<li><b>"Ping uses TCP."</b> It uses ICMP, a network-layer control protocol with no ports.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>Why does DNS mostly use UDP?
+<details><summary>answer</summary>Queries and answers are small and single-shot. A TCP handshake would add a round trip; if a UDP answer is lost, the client simply retries. (TCP is used for large responses and zone transfers.)</details></li>
+<li>Why a three-way handshake rather than two?
+<details><summary>answer</summary>Both sides must announce their initial sequence numbers and confirm the other received them. With two messages, the server wouldn't know its sequence number reached the client.</details></li>
+<li>What's the difference between flow control and congestion control?
+<details><summary>answer</summary>Flow control protects the receiver (don't send more than its buffer can hold). Congestion control protects the network (slow down when loss suggests routers are overloaded).</details></li>
+<li>How does TLS let two strangers agree on a key over a public channel?
+<details><summary>answer</summary>Diffie-Hellman key exchange: each mixes a private secret with public values and exchanges the results; both compute the same shared secret, which eavesdroppers can't derive. The certificate, signed by a trusted CA, proves the server's identity.</details></li>
+<li>Why must applications add framing on top of TCP?
+<details><summary>answer</summary>TCP is a byte stream without message boundaries: sends may be split or merged at the receiver. Length prefixes or delimiters tell the receiver where each message ends.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>Run <a href="../../python/notebooks/03_computer_networks_hands_on.ipynb">notebook 03</a>: TCP echo, framing, UDP, a mini REST API, Nagle vs TCP_NODELAY (~41 ms vs ~44 µs median on the reference machine).</li>
+<li>Read <a href="../../projects/04_http_server/README.md">project 04</a>'s README and find where it parses requests, handles keep-alive and enforces limits.</li>
+<li>On your machine: <code>dig www.bing.com +trace</code> (watch the DNS hierarchy) and <code>curl -v https://www.bing.com -o /dev/null</code> (watch TLS and the HTTP headers).</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

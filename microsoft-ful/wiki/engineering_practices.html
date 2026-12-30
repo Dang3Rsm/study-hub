@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Engineering practices</title></head>
+<body>
+<p><a href="index.html">Wiki home</a></p>
+<hr>
+<h1>Engineering practices: what a good SDE does beyond coding</h1>
+<p>These come up in the AA/hiring-manager round ("how do you test?", "tell me about a bug") and decide how fast you grow after joining.</p>
+
+<h2>1. Testing</h2>
+<ul>
+<li><b>Test pyramid:</b> many fast unit tests, fewer integration tests, few end-to-end tests.</li>
+<li>Unit test anatomy: Arrange, Act, Assert. One behaviour per test, with descriptive names. Deterministic: inject the clock and randomness (see the fake clock in <a href="../projects/01_url_shortener/tests/test_shortener.py">project 01's tests</a>).</li>
+<li>Test doubles: stub (canned answers), mock (verifies interactions), fake (a working lightweight implementation such as an in-memory repo).</li>
+<li><b>Property and model-based testing:</b> compare against a simple reference over random operations (<a href="../projects/02_kv_store/test_kv.cpp">KV store vs std::map</a>, <a href="../projects/03_autocomplete/test_autocomplete.py">autocomplete vs brute force</a>).</li>
+<li><b>Fuzzing</b> for parsers; sanitizers (ASan/UBSan/TSan); load testing; chaos testing (inject failures).</li>
+<li>Coverage is a smell detector, not a goal. TDD: red, green, refactor.</li>
+<li>In an interview, "how would you test this?" means: normal cases, boundaries, invalid input, scale and performance, concurrency, failure injection.</li>
+</ul>
+
+<h2>2. Debugging</h2>
+<ol>
+<li>Reproduce reliably (minimise the input). 2. Form a hypothesis. 3. Gather evidence: logs, a debugger (breakpoints, watch expressions), printf, <code>git bisect</code>. 4. Fix the root cause, not the symptom. 5. Add a regression test.</li>
+</ol>
+<p>Tools: gdb/lldb, the Visual Studio and VS Code debuggers, valgrind, sanitizers, strace/ltrace, perf, WinDbg (Windows crash dumps), Wireshark/tcpdump for the network.
+Every project in this repo documents the real bugs found while building it: practise telling those stories.</p>
+
+<h2>3. Version control (git)</h2>
+<ul>
+<li>Concepts: the commit is a snapshot (a DAG of commits), branches are pointers, HEAD; staging area; merge vs rebase (rewrites history: never rebase shared branches); fast-forward; cherry-pick; revert vs reset.</li>
+<li>Workflow: feature branch, small focused commits with good messages, pull request, review, CI green, squash or merge.</li>
+<li>Useful: <code>git log --oneline --graph</code>, <code>git bisect</code>, <code>git blame</code>, <code>git stash</code>, <code>git reflog</code> (it rescues "lost" commits).</li>
+</ul>
+
+<h2>4. Code review</h2>
+<ul>
+<li>As an author: small PRs, a description of what, why and how it was tested, self-review first.</li>
+<li>As a reviewer: correctness, readability, tests, security and performance; be kind and specific; separate blocking comments from nits.</li>
+</ul>
+
+<h2>5. CI/CD and operations</h2>
+<ul>
+<li>Continuous integration: build plus tests on every PR. Continuous delivery: automated release pipelines with staged rollouts (ring deployment: internal users, then a small percentage, then everyone), feature flags, quick rollback.</li>
+<li><b>Observability:</b> logs (structured), metrics (latency, traffic, errors, saturation), distributed traces. <b>SLI/SLO/SLA</b> and error budgets.</li>
+<li><b>On-call / live site:</b> detect, mitigate first (roll back, fail over), then find the root cause; blameless postmortems with action items.</li>
+</ul>
+
+<h2>6. Security basics every SDE should know</h2>
+<ul>
+<li>OWASP top risks: injection (use parameterised SQL: every query in this repo uses <code>?</code> placeholders), broken access control, XSS (encode output), CSRF, SSRF, insecure deserialisation, vulnerable dependencies.</li>
+<li>Never roll your own crypto; hash passwords with bcrypt, scrypt or Argon2 (salted, slow); TLS everywhere; least privilege; secrets out of code.</li>
+<li>Input validation at trust boundaries (see path traversal defence in <a href="../projects/04_http_server/README.md">project 04</a>).</li>
+<li>Threat modelling (STRIDE: spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege). Microsoft's Security Development Lifecycle (SDL) is built around it.</li>
+</ul>
+
+<h2>7. Design docs and communication</h2>
+<ul>
+<li>A design doc covers: context and problem, goals and non-goals, the proposal, alternatives considered (with reasons for rejection), risks, rollout and testing plans, open questions.</li>
+<li>Write clearly, quantify, and state assumptions. Example: <a href="../projects/01_url_shortener/DESIGN.md">URL shortener DESIGN.md</a>.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

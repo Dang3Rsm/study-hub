@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>System design (HLD)</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | Simulations: <a href="../python/notebooks/01_system_design_building_blocks.ipynb">NB 01</a>, <a href="../python/notebooks/04_distributed_systems_concepts.ipynb">NB 04</a> | Worked example: <a href="../projects/01_url_shortener/DESIGN.md">URL shortener design</a> | Q&amp;A: <a href="../interview/system_design_questions.html">system design questions</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guides first: <a href="explained/10_system_design_one_to_millions.html">10 system design one to millions</a>, <a href="explained/11_distributed_systems.html">11 distributed systems</a>. This page is the short reference to revise from afterwards.</p>
+<h1>System design (high-level design)</h1>
+<p>New grads usually get LLD or a light HLD; SDE II and above get full HLD. Either way, the framework and building blocks below are what
+interviewers look for: <b>structured thinking, sensible estimates, explicit trade-offs</b>, not one "correct" architecture.</p>
+
+<h2>1. The 45-minute framework</h2>
+<ol>
+<li><b>Requirements (5–8 min).</b> Functional (the 3–5 core features; explicitly drop the rest) and non-functional (scale, latency, availability, consistency, durability, cost). Ask about read/write ratio and access patterns.</li>
+<li><b>Estimates (3–5 min).</b> Users, then QPS (average and peak), storage over N years, bandwidth, cache size. Round aggressively: 1 day ≈ 10⁵ s.</li>
+<li><b>API (3 min).</b> Endpoints or RPCs with parameters, pagination and idempotency keys.</li>
+<li><b>Data model (3–5 min).</b> Entities, keys, access patterns, then SQL vs NoSQL and the partition key.</li>
+<li><b>High-level diagram (10 min).</b> Clients, CDN, load balancer, services, caches, databases, queues, blob storage. Walk through the main read and write paths.</li>
+<li><b>Deep dives (10–15 min).</b> The 1–3 hardest parts: hot keys, fan-out, consistency, ordering, exactly-once, failure handling.</li>
+<li><b>Wrap-up.</b> Bottlenecks, monitoring and alerting, security, the evolution path ("at 10× I'd...").</li>
+</ol>
+
+<h2>2. Building blocks</h2>
+<table border="1" cellpadding="4">
+<tr><th>Block</th><th>Why</th><th>Key trade-offs / terms</th></tr>
+<tr><td>DNS + CDN</td><td>route users nearby; cache static content and media</td><td>TTL, cache invalidation, push vs pull CDN</td></tr>
+<tr><td>Load balancer</td><td>spread load; health checks; TLS termination</td><td>L4 vs L7, sticky sessions (avoid them: keep servers stateless), algorithms</td></tr>
+<tr><td>Stateless app tier</td><td>horizontal scaling, autoscaling</td><td>state lives in DB, cache or session store</td></tr>
+<tr><td>Cache (Redis/Memcached)</td><td>cut latency and DB load</td><td>cache-aside / read-through / write-through / write-back; TTL; eviction (LRU/LFU); stampede protection (locks, request coalescing, jittered TTL); hot keys</td></tr>
+<tr><td>SQL database</td><td>relations, transactions, complex queries</td><td>replicas for reads, sharding, indexes, connection pools</td></tr>
+<tr><td>NoSQL</td><td>scale, flexible schema, simple access</td><td>partition key choice, consistency level, no joins</td></tr>
+<tr><td>Blob/object storage</td><td>images, videos, files, backups</td><td>store metadata in a DB and the bytes in blob storage; pre-signed / SAS URLs; multipart upload</td></tr>
+<tr><td>Message queue / log (Kafka, Service Bus, Event Hubs)</td><td>decouple, absorb spikes, async work, fan-out</td><td>at-least-once delivery means idempotent consumers; ordering per partition; DLQ; backpressure</td></tr>
+<tr><td>Search index</td><td>full-text, faceting</td><td>inverted index, near-real-time indexing from change events</td></tr>
+<tr><td>Rate limiter</td><td>protect services, fairness</td><td>token bucket, sliding window; distributed state in Redis</td></tr>
+<tr><td>ID generator</td><td>unique, sortable IDs</td><td>UUID (random, 128-bit), Snowflake (time + machine + sequence), DB sequences / ranges</td></tr>
+<tr><td>Observability</td><td>know when and why it's broken</td><td>metrics (RED/USE), logs, traces, SLIs/SLOs, alerts</td></tr>
+</table>
+
+<h2>3. Core concepts</h2>
+<ul>
+<li><b>Scalability:</b> vertical (a bigger machine) vs horizontal (more machines). <b>Availability:</b> 99.9% allows 8.8 h of downtime a year; 99.99% allows 53 min. Serial dependencies multiply availabilities.</li>
+<li><b>Replication</b> (availability, read scale) vs <b>partitioning</b> (write scale, data size). Consistent hashing for rebalancing.</li>
+<li><b>Consistency models:</b> strong / linearisable, sequential, causal, read-your-writes, monotonic reads, eventual. CAP and PACELC (<a href="../python/notebooks/04_distributed_systems_concepts.ipynb">NB 04</a>).</li>
+<li><b>Consensus</b> (Raft, Paxos) for leader election and replicated logs: etcd, ZooKeeper, Spanner.</li>
+<li><b>Delivery semantics:</b> at-most-once, at-least-once (plus idempotency gives effectively-once), exactly-once (only within a closed system such as Kafka transactions).</li>
+<li><b>Fault tolerance:</b> timeouts, retries with backoff and jitter, circuit breakers, bulkheads, graceful degradation, load shedding.</li>
+<li><b>Latency:</b> tail latency (p99) gets amplified by fan-out; mitigate with hedged requests and caching. Little's law sizes the pools.</li>
+<li><b>Data pipelines:</b> batch vs stream processing, change data capture (CDC), event sourcing, CQRS, the outbox pattern.</li>
+</ul>
+
+<h2>4. Case studies (outline answers; practise each aloud in 45 min)</h2>
+
+<h3>4.1 URL shortener</h3>
+<p>See the full <a href="../projects/01_url_shortener/DESIGN.md">design doc</a> and working <a href="../projects/01_url_shortener/README.md">code</a>. Key points: ID ranges plus base62, 302 to keep analytics, cache-aside for the 100:1 read ratio, async click events.</p>
+
+<h3>4.2 Rate limiter (API gateway)</h3>
+<ul><li>Where: client, gateway or service middleware. Algorithm: token bucket (allows bursts) or sliding window counter (smooth).</li>
+<li>Distributed: counters in Redis with atomic Lua scripts or INCR+EXPIRE; local token buckets with periodic sync for very high QPS. Rules per user, IP or API key.</li>
+<li>Respond 429 with Retry-After and rate-limit headers. Decide fail-open vs fail-closed if Redis is down.</li></ul>
+
+<h3>4.3 Chat / messaging (Teams-like)</h3>
+<ul><li>Persistent connections (WebSocket) to <b>gateway servers</b>; a presence service tracks which user is connected to which gateway.</li>
+<li>Send: the client posts the message, the chat service assigns a per-conversation sequence number (ordering), writes it to the message store (wide-column, partitioned by conversation_id, clustered by seq), then fans out to recipients' gateways via pub/sub. Offline recipients get push notifications.</li>
+<li>Delivery and read receipts as small messages; reconnect resumes from the last seen seq; group chats fan out on write (small groups) or on read (huge channels).</li>
+<li>Deep dives: ordering, idempotent sends (client message id), end-to-end encryption, attachments in blob storage, search.</li></ul>
+
+<h3>4.4 News feed / timeline</h3>
+<ul><li><b>Fan-out on write</b> (push posts into followers' precomputed feeds; reads are fast; expensive for celebrities) vs <b>fan-out on read</b> (pull at read time). A hybrid handles celebrity accounts by pulling.</li>
+<li>Feed cache per user (list of post IDs), post content cached separately, ranking service, cursor pagination.</li></ul>
+
+<h3>4.5 Notification system</h3>
+<ul><li>Producers publish to a queue. The notification service applies user preferences, templates, rate limits and dedup, then sends through channel workers (email, SMS, push via APNs/FCM, in-app).</li>
+<li>Retries with backoff and a DLQ; idempotency keys; scheduling; delivery tracking; priority queues for OTPs vs marketing.</li></ul>
+
+<h3>4.6 File storage and sync (OneDrive/Dropbox-like)</h3>
+<ul><li>Split files into <b>chunks</b> (~4 MB) with content hashes: dedup, resumable uploads, only changed chunks re-upload.</li>
+<li>A metadata DB (files, versions, chunk lists, sharing ACLs) plus blob storage for chunks. A notification service tells other devices to sync; conflict resolution keeps both copies or merges.</li></ul>
+
+<h3>4.7 Web crawler</h3>
+<ul><li>Seed URLs, then a URL frontier (prioritised, with per-host politeness queues), fetchers (robots.txt, rate per domain), parser, dedup (URL seen-set via Bloom filter; content fingerprint via SimHash), storage.</li>
+<li>Scale: partition the frontier by host hash; handle traps, timeouts and recrawl scheduling.</li></ul>
+
+<h3>4.8 Search autocomplete</h3>
+<p>See <a href="../projects/03_autocomplete/README.md">project 03</a>: trie with top-k per node, offline aggregation plus streaming trends, sharding by prefix, browser debouncing and caching.</p>
+
+<h3>4.9 Distributed cache</h3>
+<ul><li>Consistent hashing over nodes with virtual nodes; replication for availability; LRU eviction per node; TTLs.</li>
+<li>Hot keys: replicate them or add a local near-cache. Thundering herd: request coalescing. Consistency with the DB: cache-aside with invalidate-on-write, accepting a short staleness window.</li></ul>
+
+<h3>4.10 Video conferencing (light)</h3>
+<ul><li>Signalling server (WebSocket) for session setup; media over UDP (WebRTC/SRTP). An SFU (selective forwarding unit) forwards streams without mixing; simulcast lets each receiver get a quality layer suited to its bandwidth.</li>
+<li>TURN servers relay traffic when NAT traversal fails; regional media servers cut latency; recording goes to blob storage.</li></ul>
+
+<h2>Interview must-knows</h2>
+<ol>
+<li>Run the framework on any prompt without freezing: requirements first, always.</li>
+<li>Do back-of-envelope maths quickly (<a href="../python/notebooks/01_system_design_building_blocks.ipynb">NB 01 §1</a>).</li>
+<li>Justify every component by a requirement, and name the trade-off you accepted.</li>
+<li>Explain caching strategies, sharding, replication, queues and idempotency with concrete failure scenarios.</li>
+</ol>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

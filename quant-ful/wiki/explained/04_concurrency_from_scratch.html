@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>04 · Concurrency from scratch</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="03_cpp_why_and_how.html">03</a> | next: <a href="05_os_and_networking_for_trading.html">05</a> | reference: <a href="../concurrency.html">concurrency.html</a> | code: <a href="../../cpp/07_concurrency/">cpp/07_concurrency</a></p>
+<hr>
+<h1>04 · Concurrency from scratch: threads, races, locks, atomics, memory ordering, lock-free queues</h1>
+<p><i>Read time: about 70 minutes. Prerequisites: pages 02 and 03. This is the hardest page; read it twice.</i></p>
+
+<h2>The question this page answers</h2>
+<p>A trading system runs several threads: one reads market data, one runs the strategy, one sends orders. They must pass messages to each other in
+nanoseconds without corrupting anything. Why is that hard, what goes wrong, and how does a lock-free queue (project 04's core) work?</p>
+
+<h2>1. Why use more than one thread?</h2>
+<p>Two reasons:</p>
+<ol>
+<li><b>Parallelism</b>: a CPU has many cores. One thread uses one core. Splitting work across threads uses more of the machine.</li>
+<li><b>Pipelining and isolation</b>: in a trading system, the <i>feed handler</i> must keep draining the network card, or packets are dropped.
+If the same thread also did slow strategy maths, it would fall behind. So each stage gets its own thread on its own core, like stations on an
+assembly line, connected by queues.</li>
+</ol>
+<p>The cost: threads in one process <b>share memory</b>. Sharing is what makes them fast to communicate, and also what makes them dangerous.</p>
+
+<h2>2. The race condition, played out slowly</h2>
+<p>Two threads each run <code>balance = balance + 100;</code> on a shared balance of 500. You expect 700. But that one line is really <b>three</b> steps for the CPU:
+load the value into a register, add 100, store it back. Threads can interleave between steps:</p>
+<table border="1" cellpadding="4">
+<tr><th>Time</th><th>Thread A</th><th>Thread B</th><th>balance in memory</th></tr>
+<tr><td>1</td><td>load 500</td><td></td><td>500</td></tr>
+<tr><td>2</td><td></td><td>load 500</td><td>500</td></tr>
+<tr><td>3</td><td>add → 600</td><td></td><td>500</td></tr>
+<tr><td>4</td><td></td><td>add → 600</td><td>500</td></tr>
+<tr><td>5</td><td>store 600</td><td></td><td>600</td></tr>
+<tr><td>6</td><td></td><td>store 600</td><td><b>600</b> (one deposit vanished)</td></tr>
+</table>
+<p>This is a <b>race condition</b>: the result depends on timing. It might happen once in a million runs, which makes it terrifying: tests pass, then production loses money.
+In C++, two threads touching the same variable with at least one writing, without synchronisation, is a <b>data race</b> and is undefined behaviour (page 03 §6).
+You can watch this lose updates in the microsoft-ful experiment <code>os/experiments/02</code> or quant-ful's <a href="../../cpp/07_concurrency/01_threads_mutex.cpp">cpp/07/01</a>.</p>
+
+<h2>3. Fix #1: a lock (mutex)</h2>
+<p>A <b>mutex</b> (mutual exclusion) is like the key to a single-person bathroom. Take the key, do your business, return the key. Anyone else who wants in must wait.
+The code between lock and unlock is the <b>critical section</b>; only one thread can be inside at a time, so the three steps can't interleave.</p>
+<pre>
+std::mutex m;
+{ std::lock_guard&lt;std::mutex&gt; g(m); balance += 100; }   // RAII: unlocks at the closing brace (page 03)
+</pre>
+<p>Why not use locks everywhere? Because of their cost:</p>
+<ul>
+<li>Uncontended (nobody else wants the key): fast, ~20 ns, just an atomic instruction.</li>
+<li><b>Contended</b>: the waiting thread may be put to sleep by the operating system and woken later. Sleeping and waking costs <b>microseconds</b>, and you don't control when you're woken. For a trading thread that's an eternity, and it's unpredictable ("jitter").</li>
+<li>Locks can <b>deadlock</b>: A holds lock 1 and waits for lock 2; B holds lock 2 and waits for lock 1. Both wait forever. The fix is to always take locks in the same global order.</li>
+</ul>
+
+<h2>4. Fix #2: atomic operations</h2>
+<p>For simple things like a counter, the CPU itself offers instructions that do load-add-store as <b>one indivisible step</b> (on x86, the <code>lock</code> prefix).
+In C++: <code>std::atomic&lt;long&gt; balance; balance.fetch_add(100);</code>. No other thread can sneak in between. No sleeping, no OS involved.</p>
+<p>But atomics only protect <i>one variable at a time</i>. Many real problems involve <b>several</b> pieces of data, and that leads to the hardest idea on this page.</p>
+
+<h2>5. Memory ordering: the part everyone finds confusing</h2>
+<h3>The setup</h3>
+<p>Thread A (producer) prepares an order and then raises a flag saying "ready". Thread B (consumer) waits for the flag and then reads the order:</p>
+<pre>
+// shared
+Order order;            // plain data
+bool  ready = false;    // the flag
+
+// Thread A                        // Thread B
+order.price = 101;                 while (!ready) { }   // wait
+order.qty   = 50;                  send(order.price, order.qty);
+ready = true;
+</pre>
+<p><b>Pause and predict:</b> can B ever send price 0 or qty 0, even though A wrote them <i>before</i> setting <code>ready</code>?</p>
+<p><b>Yes.</b> There are two culprits, and the intuition for each is worth having.</p>
+
+<h3>Culprit 1: the compiler reorders</h3>
+<p>The compiler optimises each thread as if it were the only one. From A's own point of view, the order of the three writes doesn't matter (none depends on another),
+so the compiler may emit <code>ready = true</code> first if that's faster. In B, it may notice <code>ready</code> never changes <i>within the loop</i> and
+read it only once, turning the loop into an infinite one.</p>
+
+<h3>Culprit 2: the CPU reorders</h3>
+<p>Each core has a <b>store buffer</b>: writes go into a small queue and drain into the cache later, so the core doesn't wait. Analogy: you write three letters
+and drop them in a postbox. You know the order you wrote them, but the post office may deliver them in any order. Another core reading memory sees
+<b>deliveries</b>, not your writing order. Some CPUs (ARM) reorder a lot; x86 reorders less, but still some, and the compiler reorders anyway.</p>
+
+<h3>The fix: tell both the compiler and the CPU what order matters</h3>
+<p>Make the flag atomic and use <b>release</b> on the write and <b>acquire</b> on the read:</p>
+<pre>
+std::atomic&lt;bool&gt; ready{false};
+
+// Thread A
+order.price = 101;
+order.qty   = 50;
+ready.store(true, std::memory_order_release);    // "publish": everything I wrote BEFORE this is delivered before this
+
+// Thread B
+while (!ready.load(std::memory_order_acquire)) {} // "subscribe": once I see true, I also see everything published before it
+send(order.price, order.qty);                     // guaranteed 101, 50
+</pre>
+<p>The mental model: <b>release is like sealing an envelope</b> containing everything you did so far; <b>acquire is opening it</b>. If B sees the flag,
+it sees the whole envelope. This pairing is called a <b>happens-before</b> relationship.</p>
+<table border="1" cellpadding="4">
+<tr><th>Ordering</th><th>Meaning</th><th>Use it for</th></tr>
+<tr><td><code>relaxed</code></td><td>atomic (no torn values), but no ordering promises about other data</td><td>statistics counters nobody uses to make decisions about other data</td></tr>
+<tr><td><code>release</code> / <code>acquire</code></td><td>the envelope: publishing data via a flag or index</td><td>queues, flags, handing ownership of data between threads</td></tr>
+<tr><td><code>seq_cst</code> (the default)</td><td>all threads agree on one global order of all seq_cst operations</td><td>when in doubt; slightly slower on some CPUs</td></tr>
+</table>
+<p>See <a href="../../cpp/07_concurrency/03_atomics_memory_order.cpp">cpp/07/03</a>.</p>
+
+<h2>6. The lock-free SPSC queue, built step by step</h2>
+<p>Now we have the tools to understand the most important data structure in low-latency systems: the <b>single-producer single-consumer (SPSC) ring buffer</b>.</p>
+
+<h3>Step 1: a ring buffer</h3>
+<p>A fixed array of N slots, used in a circle. The producer writes at <code>tail</code> and moves it forward; the consumer reads at <code>head</code> and moves it forward.
+When an index reaches the end, it wraps to 0. No allocation ever happens: the memory is reused forever (page 02 §4).</p>
+<pre>
+ slots:  [ . ][ A ][ B ][ C ][ . ][ . ]
+                ^head          ^tail        consumer reads A next; producer writes into slot 4 next
+ empty when head == tail;  full when tail is one slot behind head (after wrapping)
+</pre>
+
+<h3>Step 2: why no lock is needed</h3>
+<p>The key observation: <b>each index has exactly one writer</b>. Only the producer writes <code>tail</code>; only the consumer writes <code>head</code>.
+There's no fight over who updates what, so there's no race on the indices themselves. We only need to get the <b>visibility order</b> right, which is exactly section 5:</p>
+<ul>
+<li>Producer: write the message into the slot, <b>then</b> <code>tail.store(new, release)</code>. This seals the message into the envelope.</li>
+<li>Consumer: <code>tail.load(acquire)</code>; if it moved, the message in that slot is guaranteed complete. Read it, <b>then</b> <code>head.store(new, release)</code>, telling the producer the slot is free again.</li>
+</ul>
+
+<h3>Step 3: make it fast</h3>
+<ul>
+<li><b>Put <code>head</code> and <code>tail</code> on separate cache lines</b> (<code>alignas(64)</code>). Otherwise the producer writing tail and the consumer writing head fight over one cache line: false sharing (page 02 §7).</li>
+<li><b>Cache the other side's index.</b> The producer keeps a local copy of <code>head</code> and only re-reads the real one when the queue <i>looks</i> full. Each read of the other thread's index is a cache-line transfer between cores (~tens of ns), so doing it less often is a big win.</li>
+<li><b>Power-of-two size</b>, so wrapping is <code>index &amp; (N-1)</code> instead of a slow division.</li>
+<li><b>Spin, don't sleep.</b> The consumer busy-loops checking for new data instead of asking the OS to wake it. That burns a whole core at 100%, but wakes in nanoseconds. Trading firms happily spend cores to save microseconds.</li>
+</ul>
+<p>Result on the reference machine: ~2.7 ns per message throughput, ~61 ns round trip (<a href="../../cpp/07_concurrency/04_spsc_lockfree_queue.cpp">cpp/07/04</a>).
+A mutex-protected queue under contention is typically 10–100× slower and far more jittery.</p>
+
+<h3>Why "single" producer and consumer matter</h3>
+<p>With two producers, both could read the same <code>tail</code>, write to the same slot and overwrite each other. Multi-producer queues need atomic
+read-modify-write operations (compare-and-swap loops) on the index, which are much slower and harder to get right. Trading systems therefore prefer designs where each
+queue has exactly one writer and one reader, giving each stage its own queue.</p>
+
+<h2>7. Spinlocks, and pinning threads to cores</h2>
+<ul>
+<li>A <b>spinlock</b> is a lock that waits by looping instead of sleeping. It's good when the critical section is tiny and the holder is running on another core. If the holder gets descheduled by the OS, though, spinners waste their whole time slice. Use a <code>pause</code> instruction and backoff while spinning (<a href="../../cpp/07_concurrency/06_spinlock_backoff.cpp">cpp/07/06</a>).</li>
+<li><b>Thread pinning</b> (CPU affinity): tell the OS "this thread runs only on core 3", and keep other work off that core (<code>isolcpus</code>). The thread's data stays in that core's caches and nothing preempts it. This is why OS jitter experiments matter (page 05).</li>
+</ul>
+
+<h2>Common confusions</h2>
+<ul>
+<li><b>"volatile makes it thread-safe."</b> Not in C/C++. <code>volatile</code> stops some compiler optimisations but gives no atomicity and no CPU ordering. Use <code>std::atomic</code>. (Java's volatile is different and does give ordering.)</li>
+<li><b>"Lock-free means faster."</b> Not automatically. Lock-free means no thread can block others forever. Speed comes from avoiding contention and cache-line ping-pong. A well-designed SPSC queue is fast; a badly designed lock-free structure can be slower than a mutex.</li>
+<li><b>"x86 is strongly ordered, so I don't need memory orders."</b> The compiler still reorders, and your code may run on ARM one day. Write correct orderings; on x86, acquire and release are nearly free anyway.</li>
+<li><b>"Atomic variables make my whole struct safe."</b> Only the atomic itself is safe. Other data needs the release/acquire envelope or a lock.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>Why does <code>count++</code> lose updates when two threads run it?
+<details><summary>answer</summary>It's three steps (load, add, store). Two threads can both load the same old value, both add, and both store the same result, so one increment is lost.</details></li>
+<li>Explain release/acquire using the envelope analogy.
+<details><summary>answer</summary>A release store seals everything the thread wrote before it into an envelope. An acquire load that sees that store opens the envelope, so all those earlier writes are visible. Without the pair, the reader might see the flag before the data.</details></li>
+<li>Why doesn't an SPSC ring buffer need a lock?
+<details><summary>answer</summary>Each index has exactly one writer (the producer owns tail, the consumer owns head), so no two threads modify the same variable. Correct release/acquire ordering ensures slot contents are visible before the index update.</details></li>
+<li>Why put head and tail on different cache lines?
+<details><summary>answer</summary>They're written by different cores. On the same line, every write would invalidate the other core's copy (false sharing), making each operation a cross-core transfer.</details></li>
+<li>Why might a trading firm prefer a spinning consumer that wastes a full core?
+<details><summary>answer</summary>Spinning reacts within nanoseconds of new data. Sleeping and being woken by the OS takes microseconds and is unpredictable. Cores are cheaper than latency.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>Run <a href="../../cpp/07_concurrency/">cpp/07_concurrency</a> 01 → 06 in order, predicting each result first.</li>
+<li>Read <a href="../../projects/04_tick_to_trade_pipeline/README.md">project 04</a>'s <code>spsc.hpp</code> line by line and match each line to section 6 above.</li>
+<li>Exercise: break the queue on purpose (change release to relaxed) and run with <code>-fsanitize=thread</code>. Read what it reports.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

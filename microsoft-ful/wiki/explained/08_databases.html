@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>08 · Databases from zero</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="07_operating_systems.html">07</a> | next: <a href="09_networking_what_happens_url.html">09</a> | reference: <a href="../dbms.html">dbms.html</a> | code: <a href="../../dbms_sql/README.md">dbms_sql/</a></p>
+<hr>
+<h1>08 · Databases: why they exist, indexes, transactions, isolation, normalisation</h1>
+<p><i>Read time: about 70 minutes. Prerequisites: page 01 (Big-O); basic SQL SELECT helps but isn't required.</i></p>
+
+<h2>The question this page answers</h2>
+<p>Why not just save data in a file? Why are some queries instant and others take minutes? What do ACID and "isolation levels" actually protect you from?
+We'll start with a plain file and add one feature at a time, each solving a real disaster.</p>
+
+<h2>1. Start with a file, and watch it break</h2>
+<p>A college stores students in <code>students.csv</code>. Problems appear as it grows:</p>
+<ol>
+<li><b>Slow lookups</b>: finding roll number 48213 means reading the whole file. → <b>indexes</b> (§3)</li>
+<li><b>Crashes mid-write</b>: power fails while updating fees; half the file is new, half old. → <b>atomicity and durability</b> (§4)</li>
+<li><b>Two people editing at once</b>: two clerks update the same student; one change is lost. → <b>isolation and concurrency control</b> (§5)</li>
+<li><b>Duplication</b>: the department head's name is copied into every student row; it changes, and half the rows still have the old one. → <b>normalisation</b> (§6)</li>
+<li><b>Every program reinventing queries</b>: each report is custom code that walks the file. → <b>SQL</b>, a language where you say <i>what</i> you want and the database works out <i>how</i> (§2).</li>
+</ol>
+<p>A database management system (DBMS) is the accumulated solution to all five.</p>
+
+<h2>2. The relational model and SQL: say what, not how</h2>
+<p>Data lives in <b>tables</b> (relations): rows are records, columns are attributes. A <b>primary key</b> uniquely identifies a row (roll_no). A <b>foreign key</b> in one table refers to a primary key in another
+(student.dept_id → department.id), linking tables without copying data.</p>
+<p>SQL is <b>declarative</b>: "give me names of students in CSE with CGPA above 8". You don't say which file to open or which loop to write. The database's <b>query optimiser</b> chooses the plan (which index, which join order),
+like telling a taxi driver your destination rather than every turn.</p>
+<h3>Joins, intuitively</h3>
+<p>A join matches rows from two tables using a condition (student.dept_id = department.id). Picture two lists side by side, drawing lines between matching rows:</p>
+<ul>
+<li><b>INNER JOIN</b>: keep only rows with a match on both sides.</li>
+<li><b>LEFT JOIN</b>: keep every row from the left; where there's no match, the right side's columns are NULL. "All students, with their department if they have one." Also the standard way to find things <i>without</i> a match (<code>WHERE right.id IS NULL</code>).</li>
+<li><b>GROUP BY</b>: put rows into buckets by a column and compute one summary per bucket (COUNT, AVG). <b>WHERE</b> filters rows before grouping; <b>HAVING</b> filters groups after.</li>
+<li><b>Window functions</b> (<code>RANK() OVER (PARTITION BY dept ORDER BY cgpa DESC)</code>): like GROUP BY, but instead of collapsing each group to one row, every row keeps its identity and gets a value computed over its group. Perfect for "top 3 per department" and running totals.</li>
+</ul>
+<p>Practise all of these on real data with <code>python3 dbms_sql/exercises.py --practice</code>.</p>
+
+<h2>3. Indexes: the book's index, and why B-trees</h2>
+<p>Finding "photosynthesis" in a 500-page biology book: either read every page (a <b>full table scan</b>, O(n)) or look in the index at the back, which lists topics alphabetically with page numbers (O(log n) to find, then jump).
+A database index is exactly that: a sorted structure from column values to row locations.</p>
+<h3>Why a B-tree and not a binary search tree?</h3>
+<p>Data lives on <b>disk</b> (or SSD), read in <b>pages</b> of several KB. Each page read is slow compared with memory, so what matters is <b>how many pages you read</b>, not how many comparisons you make.</p>
+<ul>
+<li>A binary tree over a billion keys has height ~30: up to 30 page reads per lookup.</li>
+<li>A <b>B-tree</b> node fills a whole page and holds hundreds of keys, so each node has hundreds of children. A billion keys fit in a tree of height ~3–4. The top levels stay cached in memory, so a lookup costs 1–2 disk reads.</li>
+<li>In a <b>B+ tree</b> (what most databases use), all actual entries are in the leaves, which are linked left to right, so <b>range queries</b> (<code>cgpa BETWEEN 8 AND 9</code>, <code>ORDER BY</code>) find the start and then walk sideways.</li>
+</ul>
+<p>Analogy: a library. Floor (level 1) → section (level 2) → shelf (level 3) → book. Each level eliminates most of the building because each sign lists many choices.</p>
+<h3>Indexes aren't free</h3>
+<ul>
+<li>Every INSERT/UPDATE/DELETE must also update every index on the table: <b>faster reads, slower writes</b>, and more storage.</li>
+<li>An index helps only if the query can use it. <code>WHERE name LIKE '%kumar'</code> (leading wildcard) or <code>WHERE YEAR(dob) = 2003</code> (function on the column) usually can't, just as an alphabetical index can't find words <i>ending</i> in "-kumar".</li>
+<li><b>Composite index</b> on (dept, cgpa): like a phone book sorted by surname then first name. It helps "dept = CSE" and "dept = CSE AND cgpa &gt; 8", but not "cgpa &gt; 8" alone (the <b>leftmost prefix</b> rule).</li>
+<li>Low-selectivity columns (gender with 2 values) gain little: you'd still read half the table.</li>
+</ul>
+<p><code>python3 dbms_sql/internals_demo.py</code> times the same query before and after an index (a ~27,000× speed-up on the reference machine) and shows <code>EXPLAIN QUERY PLAN</code> switching from SCAN to SEARCH.</p>
+
+<h2>4. Transactions and ACID: all or nothing, and never forgotten</h2>
+<p><b>Story:</b> transfer ₹1000 from account A to B. That's two updates: A −1000, B +1000. If the power fails between them, ₹1000 has vanished. A <b>transaction</b> groups operations so they behave as one unit:</p>
+<table border="1" cellpadding="4">
+<tr><th>Letter</th><th>Promise</th><th>Disaster it prevents</th><th>How it's usually implemented</th></tr>
+<tr><td><b>A</b>tomicity</td><td>all operations happen, or none do</td><td>money leaves A but never reaches B</td><td>undo/redo logs; on failure, roll back</td></tr>
+<tr><td><b>C</b>onsistency</td><td>every transaction moves the database from one valid state to another (constraints hold)</td><td>negative balance, a foreign key pointing at nothing</td><td>constraints and checks, plus A, I and D working correctly</td></tr>
+<tr><td><b>I</b>solation</td><td>concurrent transactions don't see each other's half-done work</td><td>a report reads A after the debit but B before the credit and shows ₹1000 missing</td><td>locks and/or multiversion concurrency control (MVCC)</td></tr>
+<tr><td><b>D</b>urability</td><td>once committed, it survives crashes</td><td>"success" shown to the user, then lost on power failure</td><td><b>write-ahead log</b> (WAL): record the change in an append-only log and force it to disk <i>before</i> saying "committed"</td></tr>
+</table>
+<p><b>Why a write-ahead log?</b> Updating data pages in place requires random disk writes scattered everywhere. Appending to a log is one fast sequential write. If the system crashes, it <b>replays</b> the log on restart to redo committed work and undo uncommitted work.
+It's like a shopkeeper writing every sale in a ledger first: if the till gets muddled, the ledger is the truth. (The microsoft-ful URL shortener README describes a real measurement: forcing the log to disk on every commit cost 47 ms per write until <code>synchronous=NORMAL</code> was used with WAL mode.)</p>
+
+<h2>5. Isolation levels: how much can concurrent transactions see of each other?</h2>
+<p>Perfect isolation (as if transactions ran one at a time: <b>serialisable</b>) is expensive, so databases offer weaker levels that allow some anomalies in exchange for speed. To choose, you must know the anomalies:</p>
+<table border="1" cellpadding="4">
+<tr><th>Anomaly</th><th>Story</th></tr>
+<tr><td><b>Dirty read</b></td><td>T1 sets a price to ₹0 by mistake (uncommitted); T2 reads ₹0 and sells at it; T1 rolls back. T2 acted on data that never officially existed.</td></tr>
+<tr><td><b>Non-repeatable read</b></td><td>T1 reads your balance: ₹5000. T2 withdraws and commits. T1 reads again in the same transaction: ₹3000. Same question, different answers.</td></tr>
+<tr><td><b>Phantom read</b></td><td>T1 counts students with CGPA &gt; 9: 10. T2 inserts a new one and commits. T1 counts again: 11. New rows appeared ("phantoms").</td></tr>
+<tr><td><b>Lost update</b></td><td>Two transactions both read stock = 5, both sell one, both write 4. One sale vanished. (The race condition from page 07, in a database.)</td></tr>
+</table>
+<table border="1" cellpadding="4">
+<tr><th>Level</th><th>Prevents</th><th>Still allows</th></tr>
+<tr><td>Read uncommitted</td><td>(almost nothing)</td><td>dirty reads and everything else</td></tr>
+<tr><td>Read committed (default in PostgreSQL, SQL Server)</td><td>dirty reads</td><td>non-repeatable reads, phantoms, lost updates</td></tr>
+<tr><td>Repeatable read (default in MySQL InnoDB)</td><td>+ non-repeatable reads</td><td>phantoms (in the SQL standard; some engines prevent them), write skew</td></tr>
+<tr><td>Serialisable</td><td>all of the above</td><td>nothing; but transactions may be aborted and must be retried</td></tr>
+</table>
+<p><b>Fixing lost updates in practice:</b> do the arithmetic in the database (<code>UPDATE stock SET qty = qty − 1 WHERE id = ? AND qty &gt; 0</code>), lock the row when reading (<code>SELECT ... FOR UPDATE</code>), or use <b>optimistic locking</b>:
+keep a version number; <code>UPDATE ... SET qty = 4, version = 8 WHERE id = ? AND version = 7</code>; if 0 rows changed, someone else got there first, so re-read and retry.
+<code>internals_demo.py</code> reproduces the lost update and both fixes.</p>
+
+<h2>6. Normalisation: store each fact once</h2>
+<p><b>Story:</b> one big table <code>(roll_no, name, course_id, course_name, instructor, instructor_phone)</code>. Problems (called <b>anomalies</b>):</p>
+<ul>
+<li><b>Update anomaly</b>: the instructor changes phone number, and it's stored in 300 rows. Miss one and the data contradicts itself.</li>
+<li><b>Insert anomaly</b>: you can't record a new course until some student enrols in it.</li>
+<li><b>Delete anomaly</b>: the last student drops a course, and the course's details vanish with them.</li>
+</ul>
+<p>The cure is to <b>split tables so each fact lives in exactly one place</b>, and link them with keys: students(roll_no, name), courses(course_id, name, instructor_id), instructors(id, name, phone), enrolments(roll_no, course_id).</p>
+<p>The normal forms are a checklist for "does every fact live in one place?":</p>
+<ul>
+<li><b>1NF</b>: each cell holds one value (no "phones: 98..., 99..." lists in a cell).</li>
+<li><b>2NF</b>: no column depends on only <i>part</i> of a composite key (course_name depends only on course_id, not on (roll_no, course_id), so it moves out).</li>
+<li><b>3NF</b>: no column depends on another non-key column (instructor_phone depends on instructor, not on the course, so it moves out). The slogan: every non-key column depends on "<b>the key, the whole key, and nothing but the key</b>".</li>
+<li><b>BCNF</b>: a stricter 3NF: every determinant must be a candidate key.</li>
+</ul>
+<p><b>Denormalisation</b>: sometimes you deliberately duplicate data (store the author's name in each post) to avoid expensive joins on very hot read paths, accepting the update cost. That's a conscious trade-off, common in large systems and NoSQL stores (page 10).</p>
+
+<h2>7. SQL vs NoSQL, briefly</h2>
+<p>Relational databases give you joins, transactions and a flexible query language, and are the right default. <b>NoSQL</b> stores (key-value like Redis, document like MongoDB/Cosmos DB, wide-column like Cassandra) trade some of that
+(joins, multi-row transactions, fixed schemas) for easier horizontal scaling and flexible data shapes. Choose by access pattern: "fetch everything about user X by ID, at huge scale" suits a key-value or document store;
+"complex queries and money that must add up" suits relational. Page 10 discusses this when we scale up.</p>
+
+<h2>Common confusions</h2>
+<ul>
+<li><b>"Add an index on every column."</b> Each index slows writes and uses space, and many won't be used. Index what your queries filter, join and sort on.</li>
+<li><b>"ACID consistency = CAP consistency."</b> Different meanings. ACID's C is about constraints; CAP's C is about replicas agreeing (page 11).</li>
+<li><b>"Normalisation is always right."</b> It's right for correctness. Reads that join many tables may need denormalised copies or caches for speed.</li>
+<li><b>"WHERE and HAVING are interchangeable."</b> WHERE filters rows before grouping; HAVING filters groups after aggregation.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>Why do databases use B+ trees instead of binary search trees?
+<details><summary>answer</summary>Disk/SSD I/O happens in pages, so the cost is page reads. A B+ tree node holds hundreds of keys per page, so the height is tiny (3–4 for billions of keys). Linked leaves also make range scans efficient.</details></li>
+<li>A composite index exists on (dept, cgpa). Which of these can use it: dept = 'CSE'; cgpa &gt; 8; dept = 'CSE' AND cgpa &gt; 8?
+<details><summary>answer</summary>The first and third. cgpa alone can't use it efficiently (leftmost-prefix rule), like a phone book sorted by surname can't find all people named "Rahul".</details></li>
+<li>How does a write-ahead log make commits durable and fast?
+<details><summary>answer</summary>Changes are appended sequentially to the log and flushed before acknowledging the commit. Data pages are updated later. After a crash, replaying the log redoes committed changes and undoes uncommitted ones.</details></li>
+<li>Describe a lost update and two fixes.
+<details><summary>answer</summary>Two transactions read the same value, modify it and write back; one overwrites the other. Fixes: atomic in-database update (qty = qty − 1), SELECT ... FOR UPDATE, or optimistic locking with a version column and retry.</details></li>
+<li>State 3NF in one sentence and give a violation.
+<details><summary>answer</summary>Every non-key column depends on the key, the whole key and nothing but the key. Violation: storing instructor_phone in a courses table, since it depends on the instructor, not the course.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li><code>python3 dbms_sql/internals_demo.py</code>, reading each section's output alongside §3–5.</li>
+<li><code>python3 dbms_sql/exercises.py --practice</code>: solve the 30 questions in order.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

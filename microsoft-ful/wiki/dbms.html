@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DBMS and SQL</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | Code: <a href="../dbms_sql/README.md">dbms_sql/</a> | Q&amp;A: <a href="../interview/cs_fundamentals_questions.html">CS fundamentals</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/08_databases.html">08 databases</a>. This page is the short reference to revise from afterwards.</p>
+<h1>Database management systems &amp; SQL</h1>
+
+<h2>1. Beginner: the relational model</h2>
+<ul>
+<li><b>Relation</b> (table) = a set of tuples (rows) with attributes (columns), each from a domain.</li>
+<li><b>Keys:</b> super key (any unique set), <b>candidate key</b> (a minimal super key), <b>primary key</b> (the chosen candidate; not null), alternate key, <b>foreign key</b> (references another table's key; gives referential integrity), composite key, surrogate key (an auto-increment id) vs natural key.</li>
+<li>Constraints: NOT NULL, UNIQUE, CHECK, DEFAULT, FOREIGN KEY with ON DELETE CASCADE / SET NULL / RESTRICT.</li>
+<li><b>ER modelling:</b> entities, attributes, relationships (1:1, 1:N, M:N, where M:N needs a junction table), weak entities, specialisation.</li>
+<li>SQL sub-languages: DDL (CREATE, ALTER, DROP), DML (SELECT, INSERT, UPDATE, DELETE), DCL (GRANT, REVOKE), TCL (COMMIT, ROLLBACK, SAVEPOINT).</li>
+</ul>
+
+<h2>2. SQL you must write fluently (<a href="../dbms_sql/exercises.py">30 exercises</a>)</h2>
+<ul>
+<li>Logical evaluation order: <b>FROM → JOIN → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT</b>. This is why WHERE can't use SELECT aliases and why HAVING filters groups.</li>
+<li>Joins: INNER, LEFT/RIGHT OUTER, FULL OUTER, CROSS, SELF. Anti-join via <code>LEFT JOIN ... WHERE b.id IS NULL</code> or <code>NOT EXISTS</code>.</li>
+<li><b>NULL</b> semantics: <code>= NULL</code> is never true (use IS NULL); <code>NOT IN (subquery with a NULL)</code> returns nothing; COUNT(col) skips NULLs while COUNT(*) does not.</li>
+<li>Subqueries: scalar, IN/EXISTS, <b>correlated</b> (re-evaluated per outer row). CTEs (<code>WITH</code>), recursive CTEs for hierarchies.</li>
+<li><b>Window functions:</b> ROW_NUMBER vs RANK vs DENSE_RANK (ties: 1,2,3 vs 1,1,3 vs 1,1,2), LAG/LEAD, running SUM ... OVER (ORDER BY), PARTITION BY.</li>
+<li>Classics: Nth highest salary, top N per group, duplicates, running totals, gaps and islands (consecutive days), pivots with CASE.</li>
+<li>UNION (removes duplicates) vs UNION ALL; DELETE vs TRUNCATE (DDL, resets, usually not logged per row) vs DROP.</li>
+<li>Views (stored queries), materialised views (stored results), stored procedures, triggers.</li>
+</ul>
+
+<h2>3. Normalisation</h2>
+<table border="1" cellpadding="4">
+<tr><th>Form</th><th>Rule</th><th>Fixes</th></tr>
+<tr><td>1NF</td><td>atomic values; no repeating groups</td><td>"phones = '123,456'"</td></tr>
+<tr><td>2NF</td><td>1NF + no partial dependency on part of a composite key</td><td>(order_id, product_id) → product_name</td></tr>
+<tr><td>3NF</td><td>2NF + no transitive dependency (non-key → non-key)</td><td>emp → dept_id → dept_name</td></tr>
+<tr><td>BCNF</td><td>every determinant is a candidate key</td><td>rare 3NF anomalies with overlapping keys</td></tr>
+<tr><td>4NF / 5NF</td><td>no multi-valued / join dependencies</td><td>independent multi-valued facts in one table</td></tr>
+</table>
+<p>Purpose: avoid <b>insert, update and delete anomalies</b> and redundancy. <b>Denormalisation</b> deliberately duplicates data for read speed (analytics, NoSQL, caches) at the cost of keeping copies consistent.
+Functional dependency X → Y; closure; minimal cover; lossless-join and dependency-preserving decomposition.</p>
+
+<h2>4. Indexing (<a href="../dbms_sql/internals_demo.py">internals demo</a>: 27,000× faster lookup)</h2>
+<ul>
+<li><b>B+ tree:</b> balanced, high fan-out (hundreds of keys per node), so 3–4 levels hold billions of rows. Data sits in the leaves, which are linked for range scans. That's why databases use it rather than a binary tree: fewer disk pages read.</li>
+<li><b>Clustered index:</b> table rows are stored in index order, one per table (InnoDB primary key, SQL Server clustered index). <b>Non-clustered / secondary:</b> a separate structure pointing to rows (or to the primary key).</li>
+<li><b>Composite index (a, b):</b> usable for <code>a</code> or <code>a AND b</code>, not for <code>b</code> alone (the <b>leftmost prefix</b> rule). <b>Covering index:</b> includes every column the query needs, so the table lookup is skipped.</li>
+<li>Hash index (equality only); bitmap index (low-cardinality analytics); full-text (inverted index); LSM trees for write-heavy stores (RocksDB, Cassandra).</li>
+<li>Costs: slower writes (every index is updated), storage. Low-selectivity columns gain little. Functions on columns (<code>WHERE LOWER(email)=...</code>) defeat plain indexes.</li>
+<li>Read query plans: <code>EXPLAIN</code> / <code>EXPLAIN ANALYZE</code>; scan vs seek; join algorithms (nested loop, hash join, merge join).</li>
+</ul>
+
+<h2>5. Transactions and concurrency control</h2>
+<ul>
+<li><b>ACID:</b> Atomicity (all or nothing, via undo logs), Consistency (constraints hold), Isolation (concurrent transactions behave as if run in some serial order, to a configured degree), Durability (committed means it survives a crash, via the WAL and fsync).</li>
+<li>Anomalies: <b>dirty read</b> (reading uncommitted data), <b>non-repeatable read</b> (a row changes between reads), <b>phantom read</b> (new rows match a re-run query), <b>lost update</b>, <b>write skew</b>.</li>
+</ul>
+<table border="1" cellpadding="4">
+<tr><th>Isolation level</th><th>Dirty read</th><th>Non-repeatable read</th><th>Phantom</th></tr>
+<tr><td>Read uncommitted</td><td>possible</td><td>possible</td><td>possible</td></tr>
+<tr><td>Read committed (default in Postgres, SQL Server)</td><td>no</td><td>possible</td><td>possible</td></tr>
+<tr><td>Repeatable read (default in MySQL InnoDB)</td><td>no</td><td>no</td><td>possible by standard (InnoDB mostly prevents)</td></tr>
+<tr><td>Serializable</td><td>no</td><td>no</td><td>no</td></tr>
+</table>
+<ul>
+<li><b>Two-phase locking (2PL):</b> a growing phase then a shrinking phase gives serialisability. Strict 2PL holds locks until commit. Shared (S) vs exclusive (X) locks; deadlock detection between transactions.</li>
+<li><b>MVCC:</b> readers see a snapshot and don't block writers (Postgres, InnoDB, SQL Server snapshot isolation). Snapshot isolation still allows write skew.</li>
+<li><b>Optimistic</b> (version column; check at write time; retry) vs <b>pessimistic</b> (<code>SELECT ... FOR UPDATE</code>) locking. The demo shows a lost update and the fix.</li>
+<li>Recovery: <b>write-ahead logging</b> (log before data), checkpoints, ARIES (analysis, redo, undo).</li>
+</ul>
+
+<h2>6. Advanced: scaling and NoSQL</h2>
+<ul>
+<li><b>Replication:</b> leader-follower (async means possible stale reads and data loss on failover; sync means slower writes), multi-leader, leaderless (quorums). Read replicas.</li>
+<li><b>Partitioning / sharding:</b> by range (hot spots on sequential keys) or by hash (no range scans). Rebalancing is easier with consistent hashing. Cross-shard joins and transactions are hard.</li>
+<li><b>NoSQL families:</b> key-value (Redis, DynamoDB), document (MongoDB, Cosmos DB), wide-column (Cassandra, HBase), graph (Neo4j), time-series, search (Elasticsearch).</li>
+<li>Choosing: SQL for relational data, complex queries, joins and strong consistency. NoSQL for flexible schemas, massive scale on simple access patterns, and high write throughput.</li>
+<li>CAP / PACELC; BASE (basically available, soft state, eventual consistency). <a href="../python/notebooks/04_distributed_systems_concepts.ipynb">NB 04</a>.</li>
+<li>OLTP (transactions, row stores) vs OLAP (analytics, column stores: Synapse, BigQuery, ClickHouse); star schema; ETL vs ELT.</li>
+<li>Connection pooling; the N+1 query problem in ORMs (Entity Framework, Hibernate); pagination with OFFSET (slow for deep pages) vs keyset/cursor pagination.</li>
+</ul>
+
+<h2>Interview must-knows</h2>
+<ol>
+<li>Write: second highest salary, top 3 per department, employees earning more than their manager, duplicates, running total.</li>
+<li>Normalise a messy table to 3NF and explain each anomaly it removes.</li>
+<li>Why B+ trees; clustered vs non-clustered; when an index is <i>not</i> used.</li>
+<li>ACID, the isolation levels and their anomalies; MVCC vs locking.</li>
+<li>SQL vs NoSQL for a given product scenario; how sharding works.</li>
+</ol>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

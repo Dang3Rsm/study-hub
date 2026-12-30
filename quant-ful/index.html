@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>quant-ful: Quant Developer Self-Study</title></head>
+<body>
+<h1>quant-ful: a complete self-study path to Quant Developer</h1>
+<p>Runnable code, experiments, notebooks, projects and wiki pages, from beginner to advanced. Plain HTML: open files and folders directly.
+For notebooks and .md files use VS Code, Jupyter, or GitHub.</p>
+<hr>
+
+<h2>1. Start here</h2>
+<ol>
+<li><a href="progress.html"><b>My progress</b></a>: dashboard of everything you've read and marked for review (with progress bars and a review queue)</li>
+<li><a href="wiki/explained/index.html"><b>Explained: intuition-first guides</b></a>: start here if the reference pages feel too dense. Slow, story-based explanations of <i>why</i> each topic exists, with worked numbers and self-checks.</li>
+<li><a href="wiki/roadmap.html"><b>24-week roadmap</b></a>: what to do each week, plus the readiness checklist</li>
+<li><a href="wiki/index.html">Wiki home</a>: all topic pages</li>
+<li><a href="wiki/glossary.html">Glossary</a>: ~300 jargon terms (markets, microstructure, options, risk, low latency, C++, OS, networking, India-specific)</li>
+<li><a href="README.md">README.md</a>: folder layout and quick-start commands</li>
+</ol>
+
+<h2>2. Programming &amp; systems</h2>
+<table border="1" cellpadding="4">
+<tr><th>Topic</th><th>Wiki</th><th>Code / experiments</th></tr>
+<tr><td>C++ (beginner → advanced)</td><td><a href="wiki/cpp.html">cpp.html</a></td><td><a href="cpp/">cpp/</a> (38 lessons, <code>make</code>), <a href="cpp/README.md">README</a></td></tr>
+<tr><td>Concurrency &amp; memory model</td><td><a href="wiki/concurrency.html">concurrency.html</a></td><td><a href="cpp/07_concurrency/">cpp/07_concurrency</a></td></tr>
+<tr><td>Low-latency engineering</td><td><a href="wiki/low_latency.html">low_latency.html</a></td><td><a href="cpp/08_low_latency/">cpp/08_low_latency</a>, <a href="cpp/06_memory/">cpp/06_memory</a></td></tr>
+<tr><td>Computer architecture</td><td><a href="wiki/computer_architecture.html">computer_architecture.html</a></td><td>cache, branch and SIMD experiments in cpp/08</td></tr>
+<tr><td>Operating systems</td><td><a href="wiki/os.html">os.html</a></td><td><a href="os/experiments/">os/experiments</a> (9 C programs), <a href="os/README.md">README</a></td></tr>
+<tr><td>Networking &amp; protocols</td><td><a href="wiki/networking.html">networking.html</a></td><td>os/experiments 07 (epoll TCP), 08 (multicast); <a href="projects/02_feed_handler/README.md">feed handler</a></td></tr>
+<tr><td>DSA</td><td><a href="wiki/dsa.html">dsa.html</a></td><td><a href="dsa/">dsa/</a> (8 pattern files with tests), <a href="dsa/README.md">problem list</a></td></tr>
+<tr><td>Tools (Linux, git, build, debug)</td><td><a href="wiki/tools_linux_git.html">tools_linux_git.html</a></td><td><a href="cpp/09_tooling/README.md">cpp/09_tooling</a></td></tr>
+<tr><td>Trading system design</td><td><a href="wiki/system_design.html">system_design.html</a></td><td><a href="projects/04_tick_to_trade_pipeline/README.md">pipeline project</a></td></tr>
+</table>
+
+<h2>3. Quant &amp; finance</h2>
+<table border="1" cellpadding="4">
+<tr><th>Topic</th><th>Wiki</th><th>Notebooks / code</th></tr>
+<tr><td>Python for quants</td><td><a href="python/README.md">python/README.md</a></td><td><a href="python/notebooks/00_python_numpy_pandas_for_quants.ipynb">NB 00</a></td></tr>
+<tr><td>Probability &amp; statistics</td><td><a href="wiki/math_probability_stats.html">math_probability_stats.html</a></td><td><a href="python/notebooks/01_probability_puzzles.ipynb">NB 01</a>, <a href="python/notebooks/02_statistics_for_trading.ipynb">NB 02</a></td></tr>
+<tr><td>Time series &amp; stochastic processes</td><td><a href="wiki/math_probability_stats.html">(same page, advanced)</a></td><td><a href="python/notebooks/03_time_series_analysis.ipynb">NB 03</a>, <a href="python/notebooks/04_stochastic_processes.ipynb">NB 04</a></td></tr>
+<tr><td>Markets &amp; trading 101</td><td><a href="wiki/markets_and_trading.html">markets_and_trading.html</a></td><td>-</td></tr>
+<tr><td>Derivatives &amp; options</td><td><a href="wiki/derivatives.html">derivatives.html</a></td><td><a href="python/notebooks/05_options_pricing_and_hedging.ipynb">NB 05</a>, <a href="projects/03_options_pricer/README.md">C++ pricer</a></td></tr>
+<tr><td>Portfolio &amp; risk</td><td><a href="wiki/research_backtesting.html">research_backtesting.html</a></td><td><a href="python/notebooks/06_portfolio_optimization_risk.ipynb">NB 06</a></td></tr>
+<tr><td>Microstructure &amp; strategies</td><td><a href="wiki/microstructure_and_strategies.html">microstructure_and_strategies.html</a></td><td><a href="python/notebooks/07_market_microstructure.ipynb">NB 07</a>, <a href="python/notebooks/08_stat_arb_pairs_trading.ipynb">NB 08</a>, <a href="python/notebooks/09_market_making_avellaneda_stoikov.ipynb">NB 09</a></td></tr>
+<tr><td>Research, ML &amp; backtesting</td><td><a href="wiki/research_backtesting.html">research_backtesting.html</a></td><td><a href="python/notebooks/10_ml_for_alpha_research.ipynb">NB 10</a>, <a href="projects/05_python_backtester/README.md">backtester</a></td></tr>
+<tr><td>Numerical methods</td><td><a href="wiki/math_probability_stats.html">math page</a></td><td><a href="python/notebooks/11_numerical_methods.ipynb">NB 11</a></td></tr>
+</table>
+
+<h2>4. Projects</h2>
+<ol>
+<li><a href="projects/01_order_book/README.md">Limit order book &amp; matching engine (C++)</a></li>
+<li><a href="projects/02_feed_handler/README.md">Binary market data feed handler (C++)</a></li>
+<li><a href="projects/03_options_pricer/README.md">Options pricing library (C++)</a></li>
+<li><a href="projects/04_tick_to_trade_pipeline/README.md">Tick-to-trade pipeline (C++)</a></li>
+<li><a href="projects/05_python_backtester/README.md">Event-driven backtester (Python)</a></li>
+<li><a href="projects/README.md">+ 7 build-it-yourself project specs (FIX engine, async logger, crypto recorder, queue-position backtester, IV surface, shm bus, mini exchange)</a></li>
+</ol>
+
+<h2>5. Interview preparation</h2>
+<ul>
+<li><a href="interview/index.html">Interview hub</a></li>
+<li><a href="interview/cpp_questions.html">C++ questions with answers</a> | <a href="interview/os_networking_questions.html">OS &amp; networking</a> | <a href="interview/probability_brainteasers.html">Probability &amp; brainteasers</a></li>
+<li><a href="interview/process_resume_behavioral.html">Process, resume, where to apply, behavioural</a> | <a href="interview/mental_math_drill.py">Mental maths drill (Python)</a></li>
+</ul>
+
+<h2>6. Track yourself</h2>
+<ul>
+<li><a href="experiments/README.md">Experiment log</a>: record your machine's numbers next to the reference numbers</li>
+<li><a href="wiki/resources.html">Books, papers, talks, data sources</a></li>
+</ul>
+<p>Sibling folder: <a href="../microsoft-ful/index.html">microsoft-ful</a> (Microsoft SDE track: LLD, DBMS/SQL, networks, system design; shares the DSA and OS foundations).</p>
+<!-- progress-tracker -->
+<script src="progress_data.js"></script>
+<script src="progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

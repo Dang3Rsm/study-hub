@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DSA for interviews</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | Code: <a href="../dsa/README.md">dsa/</a> | <a href="../interview/coding_round_playbook.html">Coding round playbook</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guides first: <a href="explained/01_complexity_big_o.html">01 complexity big o</a>, <a href="explained/02_recursion_and_trees.html">02 recursion and trees</a>, <a href="explained/03_dsa_patterns_how_to_recognise.html">03 dsa patterns how to recognise</a>, <a href="explained/04_graphs.html">04 graphs</a>, <a href="explained/05_dynamic_programming.html">05 dynamic programming</a>. This page is the short reference to revise from afterwards.</p>
+<h1>Data structures &amp; algorithms</h1>
+
+<h2>1. Beginner: complexity in 10 minutes</h2>
+<ul>
+<li><b>Big-O</b> is an upper bound on growth as input size n increases; constants and lower-order terms are dropped. O(2n + 5) = O(n).</li>
+<li>Common classes, fastest to slowest: O(1) &lt; O(log n) &lt; O(n) &lt; O(n log n) &lt; O(n²) &lt; O(2ⁿ) &lt; O(n!).</li>
+<li><b>Rule of thumb:</b> about 10⁸ simple operations per second. n ≤ 10⁵ needs O(n log n) or better; n ≤ 10³ allows O(n²); n ≤ 20 suggests 2ⁿ or backtracking.</li>
+<li><b>Space</b> includes the recursion stack: DFS on a skewed tree uses O(h) = O(n).</li>
+<li><b>Amortised</b> analysis: <code>vector::push_back</code> is O(1) amortised because doubling makes copies total O(n) over n pushes.</li>
+<li>Recurrences: T(n) = 2T(n/2) + O(n) gives O(n log n) (merge sort); T(n) = T(n/2) + O(1) gives O(log n); T(n) = 2T(n−1) + O(1) gives O(2ⁿ).</li>
+</ul>
+
+<h2>2. Intermediate: the 15 patterns (recognise by signal)</h2>
+<table border="1" cellpadding="4">
+<tr><th>Pattern</th><th>Signal in the problem</th><th>Classic problems</th><th>File</th></tr>
+<tr><td>Hash map / set</td><td>"seen before?", counts, pairs summing to X</td><td>two sum, group anagrams, longest consecutive</td><td>01</td></tr>
+<tr><td>Two pointers</td><td>sorted array, pairs, palindromes, in-place</td><td>3sum, container with most water, trapping rain water</td><td>01</td></tr>
+<tr><td>Sliding window</td><td>contiguous subarray/substring with a constraint</td><td>longest substring without repeats, min window</td><td>01</td></tr>
+<tr><td>Prefix sums</td><td>range sums, "subarray sum equals k"</td><td>subarray sum = k, path sum III</td><td>03</td></tr>
+<tr><td>Binary search</td><td>sorted data, or "minimise the max", or a monotone yes/no check</td><td>rotated array, Koko, ship packages, median of two arrays</td><td>05</td></tr>
+<tr><td>Linked list pointers</td><td>in-place list surgery, cycles, middle</td><td>reverse k-group, Floyd, reorder</td><td>02</td></tr>
+<tr><td>Monotonic stack/deque</td><td>next greater/smaller, spans, window max</td><td>daily temperatures, largest rectangle, sliding max</td><td>04</td></tr>
+<tr><td>Heap / top-k</td><td>k largest, merge k sorted, streaming median, scheduling</td><td>kth largest, merge k lists, median finder</td><td>04</td></tr>
+<tr><td>Tree DFS</td><td>hierarchical, "path", subtree property</td><td>diameter, max path sum, LCA, validate BST</td><td>03</td></tr>
+<tr><td>BFS</td><td>shortest path in an unweighted graph or grid, levels</td><td>rotting oranges, word ladder, level order</td><td>03, 06</td></tr>
+<tr><td>Graph algorithms</td><td>dependencies, connectivity, weighted shortest path</td><td>course schedule, union-find, Dijkstra</td><td>06</td></tr>
+<tr><td>Backtracking</td><td>"all combinations/permutations", constraint satisfaction</td><td>subsets, N-queens, word search, sudoku</td><td>08</td></tr>
+<tr><td>Dynamic programming</td><td>"count ways", "min/max", choices with overlapping subproblems</td><td>coin change, LIS, edit distance, word break</td><td>07</td></tr>
+<tr><td>Greedy / intervals</td><td>local choice provably optimal; sort by end time</td><td>merge intervals, meeting rooms, jump game</td><td>08</td></tr>
+<tr><td>Trie / bits</td><td>prefixes, word dictionaries / XOR tricks, subsets as masks</td><td>word search II, single number, bitmask DP</td><td>08</td></tr>
+</table>
+
+<h2>3. Data structure internals (asked as follow-ups)</h2>
+<ul>
+<li><b>Dynamic array:</b> capacity doubling; insert in the middle is O(n). Contiguous memory makes it cache-friendly, which in practice often beats a linked list even for "linked-list-shaped" workloads.</li>
+<li><b>Hash table:</b> hash function, then bucket index. Collisions are handled by chaining (lists per bucket) or open addressing (linear or quadratic probing, Robin Hood). When the load factor exceeds a threshold, it rehashes in O(n). The worst case is O(n) under adversarial keys; Java 8+ HashMap turns long chains into red-black trees.</li>
+<li><b>Balanced BST</b> (red-black: <code>std::map</code>, Java <code>TreeMap</code>): O(log n) ordered operations, floor/ceiling, range queries. Self-balancing uses rotations.</li>
+<li><b>Binary heap:</b> an array where node i has children 2i+1 and 2i+2. Push and pop are O(log n) via sift-up and sift-down. Heapify is O(n).</li>
+<li><b>Trie:</b> a node per character; O(L) operations; memory heavy. A radix tree compresses chains.</li>
+<li><b>Graph representation:</b> an adjacency list is O(V+E) memory and good for sparse graphs; a matrix is O(V²) with O(1) edge lookup.</li>
+<li><b>Union-find:</b> with path compression and union by rank, operations cost ~O(α(n)), effectively constant.</li>
+<li><b>Skip list</b> (used in Redis sorted sets and LSM memtables), <b>B-tree/B+ tree</b> (database indexes: see <a href="dbms.html">DBMS</a>), <b>segment / Fenwick tree</b> (range queries with updates).</li>
+</ul>
+
+<h2>4. Advanced: technique notes</h2>
+<ul>
+<li><b>Binary search on the answer:</b> if "can we do it with X?" is monotone in X, binary search X. Template in <a href="../dsa/05_binary_search_sorting.cpp">05</a>.</li>
+<li><b>DP recipe:</b> state in words, then recurrence, base cases, evaluation order, answer location, space compression. Top-down with memoisation first if bottom-up isn't obvious.</li>
+<li><b>Dijkstra</b> fails with negative edges (use Bellman-Ford). 0-1 BFS uses a deque when weights are only 0 or 1.</li>
+<li><b>Topological sort:</b> Kahn's algorithm (in-degree queue) also detects cycles: if the output has fewer than n nodes, there is a cycle.</li>
+<li><b>Monotonic stack</b> gives O(n), because each element is pushed and popped at most once.</li>
+<li><b>Reservoir sampling</b> (uniform sample from a stream), <b>Fisher-Yates</b> shuffle, <b>quickselect</b> (average O(n) kth element), <b>KMP / rolling hash</b> for string matching.</li>
+<li>Recursion depth: Python's default limit is 1000; C++ stacks are ~8 MB. Convert deep recursion to an explicit stack.</li>
+</ul>
+
+<h2>5. Code quality interviewers notice</h2>
+<ul>
+<li>Helper functions with intent-revealing names (<code>isValid(r, c)</code>, <code>expandAroundCenter</code>).</li>
+<li>No magic numbers; constants named. Check overflow: <code>mid = lo + (hi - lo) / 2</code>; use 64-bit for sums.</li>
+<li>Input validation, or at least a statement of your assumptions aloud.</li>
+<li>Don't mutate inputs unless agreed (restore them, as in <code>is_palindrome</code> in <a href="../dsa/02_linked_lists.cpp">02</a>).</li>
+<li>In C++: references for large parameters, <code>const</code> correctness, RAII. No leaks in linked structures, or say "in production I'd use unique_ptr".</li>
+</ul>
+
+<h2>Interview must-knows</h2>
+<ol>
+<li>State and justify the time and space complexity of everything you write, including the recursion stack.</li>
+<li>Explain hash table collision handling and why the worst case is O(n).</li>
+<li>Implement from memory: LRU cache, BFS/DFS (iterative), Dijkstra, union-find, binary search variants, merge sort, quickselect, trie.</li>
+<li>Know when to use BFS vs DFS, heap vs sort, DP vs greedy (and prove greedy with an exchange argument).</li>
+</ol>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

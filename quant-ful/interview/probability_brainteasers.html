@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Probability &amp; Brainteasers with Answers</title></head>
+<body>
+<p><a href="index.html">Interview hub</a> | <a href="../python/notebooks/01_probability_puzzles.ipynb">Simulation notebook</a> | <a href="../index.html">Root index</a></p>
+<hr>
+<h1>Probability, expected value &amp; brainteasers</h1>
+<p>Method: (1) restate, (2) small cases, (3) symmetry / linearity / first-step analysis / complementary counting, (4) sanity check, (5) verify by simulation afterwards.
+Interviewers care about your <b>reasoning out loud</b> more than speed.</p>
+
+<h2>Expected value and first-step analysis</h2>
+<details><summary>1. Expected rolls of a fair die to get a 6?</summary><p>Geometric with p = 1/6, so E = 6.</p></details>
+<details><summary>2. Expected flips to get HH? To get HT?</summary><p>HH: 6. Let a = E from start, b = E after an H. a = 1 + ½b + ½a; b = 1 + ½·0 + ½a, so a = 6. HT: 4 (wait for an H (2), then wait for a T (2)). In general, n heads in a row needs 2^{n+1} − 2.</p></details>
+<details><summary>3. Expected rolls to get two 6s in a row?</summary><p>a = 1 + (1/6)b + (5/6)a; b = 1 + (5/6)a, so a = 42.</p></details>
+<details><summary>4. Penney's game: expected flips for HTH vs HHT?</summary><p>HTH: 10, HHT: 8. The overlap structure of HTH makes it slower. In a head-to-head race, THH appears before HHT with probability 3/4 (Penney's game is non-transitive).</p></details>
+<details><summary>5. Expected number of rolls to see all 6 faces?</summary><p>Coupon collector: 6(1 + 1/2 + ... + 1/6) = 14.7.</p></details>
+<details><summary>6. Expected value of the maximum of two dice?</summary><p>P(max = k) = (2k−1)/36, so E = Σk(2k−1)/36 = 161/36 ≈ 4.47.</p></details>
+<details><summary>7. Roll a die; you can take the face value in dollars or re-roll once (and must take the second). Fair price? With up to 3 rolls?</summary><p>2 rolls: keep 4, 5, 6 (above 3.5), so E = (4+5+6)/6 + (3/6)(3.5) = 4.25. 3 rolls: keep 5, 6 (above 4.25), so E = 11/6 + (4/6)(4.25) = 14/3 ≈ 4.67.</p></details>
+<details><summary>8. Expected number of uniform(0,1) draws until the sum exceeds 1?</summary><p>P(N &gt; n) = P(sum of n uniforms &lt; 1) = 1/n!, so E[N] = Σ_{n≥0} 1/n! = e.</p></details>
+<details><summary>9. Expected number of fixed points of a random permutation of n?</summary><p>Linearity: n·(1/n) = 1, for any n.</p></details>
+<details><summary>10. Expected draws (without replacement) to get the first red card from r red and b black?</summary><p>(r + b + 1)/(r + 1). For a deck: 53/27 ≈ 1.96.</p></details>
+<details><summary>11. E[min(U1,U2)]? E[|U1 − U2|]?</summary><p>1/3 and 1/3. In general the k-th order statistic of n uniforms has mean k/(n+1).</p></details>
+
+<h2>Conditional probability and Bayes</h2>
+<details><summary>12. Monty Hall: switch or stay?</summary><p>Switch: P(win) = 2/3. Your initial pick is right 1/3 of the time, and the host's reveal doesn't change that.</p></details>
+<details><summary>13. A family has two children; at least one is a boy. P(both boys)? At least one is a boy born on Tuesday?</summary><p>1/3. With Tuesday: 13/27 (the extra information breaks the symmetry; count the 27 equally likely cases).</p></details>
+<details><summary>14. Two dice; at least one shows 6. P(both 6)?</summary><p>1/11.</p></details>
+<details><summary>15. Taxi problem: 85% of cabs are green, 15% blue; a witness is 80% reliable and says "blue". P(blue)?</summary><p>0.8·0.15 / (0.8·0.15 + 0.2·0.85) = 0.12/0.29 ≈ 41%. Base rates dominate.</p></details>
+<details><summary>16. Disease with 1% prevalence; the test has 99% sensitivity and specificity. P(sick | positive)?</summary><p>50%.</p></details>
+<details><summary>17. Russian roulette: a 6-chamber revolver has 2 bullets in adjacent chambers. The first trigger pull was empty. Spin again or not?</summary><p>Don't spin: of the 4 empty chambers, 3 are followed by another empty one, so P(survive) = 3/4. Spinning gives 4/6 = 2/3.</p></details>
+<details><summary>18. You flip 100 coins and I flip 101. P(I get more heads)?</summary><p>1/2. Compare the first 100 flips: by symmetry P(mine &gt; yours) = P(yours &gt; mine). If tied, my extra flip decides with ½. Overall exactly ½.</p></details>
+
+<h2>Geometry and continuous probability</h2>
+<details><summary>19. Break a stick at two uniform points. P(the three pieces form a triangle)?</summary><p>1/4 (every piece must be &lt; 1/2).</p></details>
+<details><summary>20. Three random points on a circle. P(the triangle contains the centre)?</summary><p>1/4. In general for n points: P(all in some semicircle) = n/2^{n−1}, and the triangle contains the centre iff they are not all in a semicircle: 1 − 3/4.</p></details>
+<details><summary>21. Two random points on a circle. P(chord longer than the radius)?</summary><p>The central angle is uniform on [0, π]; chord &gt; r iff angle &gt; π/3, so P = 2/3. (Watch out: "random chord" is ambiguous in general, which is Bertrand's paradox.)</p></details>
+<details><summary>22. X, Y, Z iid continuous. P(X &gt; Y &gt; Z)?</summary><p>1/6 by symmetry.</p></details>
+<details><summary>23. Three variables have the same pairwise correlation ρ. Minimum ρ?</summary><p>−1/2 (the correlation matrix must be PSD: 1 + 2ρ ≥ 0).</p></details>
+
+<h2>Random walks, martingales, games</h2>
+<details><summary>24. Gambler starts with $i, wins or loses $1 with probability ½ each, and stops at 0 or N. P(reach N)? Expected duration?</summary><p>i/N (the wealth is a martingale plus optional stopping). Duration: i(N − i).</p></details>
+<details><summary>25. A drunk man is one step from a cliff and steps toward it with probability 1/3. P(he eventually falls)?</summary><p>For p &lt; ½: P = p/(1−p) = 1/2.</p></details>
+<details><summary>26. Does a symmetric random walk return to the origin?</summary><p>With probability 1 in 1D and 2D (recurrent), but not in 3D (≈ 34% return probability; Pólya). The expected return time in 1D is infinite.</p></details>
+<details><summary>27. St Petersburg: flip until the first head; you win $2^n if it happens on flip n. Fair price?</summary><p>The expected value is infinite, yet nobody pays much. Resolutions: utility (log), finite bankroll of the counterparty, and the median payoff being small. Kelly / log-utility thinking.</p></details>
+<details><summary>28. Kelly: a bet wins at even odds with p = 0.6. What fraction should you bet?</summary><p>f* = p − q/b = 0.6 − 0.4 = 0.2 of the bankroll. Betting 2f* gives zero long-run growth.</p></details>
+<details><summary>29. Doubling strategy (martingale betting): double after each loss. Why doesn't it work?</summary><p>With a finite bankroll or table limits, a long losing streak wipes you out. The expected value stays 0 (optional stopping); you trade frequent small wins for rare huge losses.</p></details>
+<details><summary>30. 100 prisoners and 100 boxes, each may open 50. Best strategy success rate?</summary><p>The cycle-following strategy: everyone succeeds iff the random permutation has no cycle longer than 50, which is ≈ 31% (1 − ln 2 asymptotically). Random guessing gives (1/2)^100.</p></details>
+
+<h2>Classic puzzles (logic and algorithms)</h2>
+<details><summary>31. 25 horses, 5 per race, no timer. Minimum races to find the top 3?</summary><p>7. Five heats, a race of the winners, then a final with the 5 remaining candidates.</p></details>
+<details><summary>32. 2 eggs, 100 floors. Minimum worst-case drops to find the critical floor?</summary><p>14: drop from 14, 27, 39, ... (decreasing gaps) so that n(n+1)/2 ≥ 100.</p></details>
+<details><summary>33. Four people cross a bridge (1, 2, 5, 10 minutes) with one torch, two at a time. Minimum time?</summary><p>17: 1+2 cross (2), 1 returns (1), 5+10 cross (10), 2 returns (2), 1+2 cross (2).</p></details>
+<details><summary>34. Trailing zeros of 100!?</summary><p>⌊100/5⌋ + ⌊100/25⌋ = 24.</p></details>
+<details><summary>35. Angle between the clock hands at 3:15?</summary><p>The hour hand is at 97.5°, the minute hand at 90°, so 7.5°.</p></details>
+<details><summary>36. Three ants on the corners of a triangle each walk along a random edge. P(no collision)?</summary><p>All clockwise or all anticlockwise: 2/8 = 1/4, so P(collision) = 3/4.</p></details>
+<details><summary>37. Birthday problem: how many people for a &gt; 50% chance of a shared birthday?</summary><p>23. Approximation: P(no match) ≈ exp(−n²/730).</p></details>
+
+<h2>Market-making style questions (Optiver, IMC, SIG, Jane Street, Akuna)</h2>
+<details><summary>38. "Make me a market on the sum of two dice."</summary><p>Fair value is 7 (std ≈ 2.42). Quote e.g. 6.5 @ 7.5. Then they trade with you and give information ("I rolled one die and it's a 5"): update fair to 8.5 (5 + 3.5) and requote.
+Show that you <b>update on information and on their trades</b> (adverse selection: if they buy, they may know something, so shift up).</p></details>
+<details><summary>39. "Make a market on the number of windows in Mumbai." (Fermi estimate)</summary><p>Decompose: population ~2 crore, ~4–5 people per household, ~4 windows per home, plus offices and other buildings, giving roughly 2–3 crore windows. Make a wide market reflecting your uncertainty, and narrow it as information arrives.
+The process and the reasoning about uncertainty width matter, not the number.</p></details>
+<details><summary>40. "I'll pay you the outcome of a die roll. How much will you pay to play?"</summary><p>Fair price 3.5. Then variants: the square of the roll (E = 91/6 ≈ 15.17), the max of two rolls (161/36), or a reroll option (4.25). Know E[X²] = Var + mean².</p></details>
+<details><summary>41. You're offered a bet: win $100 with p = 0.5, lose $90 otherwise. Take it? How much of your bankroll?</summary><p>Positive EV (+$5). Sizing: Kelly with b = 100/90: f* = p − q/b = 0.5 − 0.5·0.9 = 0.05 of the bankroll per bet (scaled to the $90 risk). Discuss risk of ruin and variance.</p></details>
+
+<p>More: green book (Zhou) chapters 2–4, <i>Heard on the Street</i>, <i>Fifty Challenging Problems in Probability</i>, Jane Street monthly puzzles. Re-derive every answer here by simulation in Python; it builds intuition fast.</p>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>07 · Probability and statistics with intuition</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="06_low_latency_tick_to_trade.html">06</a> | next: <a href="08_options_from_insurance_to_black_scholes.html">08</a> | reference: <a href="../math_probability_stats.html">math_probability_stats.html</a> | notebooks: <a href="../../python/notebooks/01_probability_puzzles.ipynb">01</a>, <a href="../../python/notebooks/02_statistics_for_trading.ipynb">02</a></p>
+<hr>
+<h1>07 · Probability and statistics with intuition</h1>
+<p><i>Read time: about 70 minutes. Prerequisites: school maths (fractions, squares, square roots). Keep a pen nearby.</i></p>
+
+<h2>The question this page answers</h2>
+<p>Trading is <b>making many decisions where you can't know the outcome of any single one</b>. Probability is the language for that, and statistics is how you learn from data
+without fooling yourself. This page builds each idea from a game you can play in your head.</p>
+
+<h2>1. Expected value: the most important idea in trading</h2>
+<p><b>Game:</b> I roll a fair die and pay you the number shown, in rupees. What's a fair price to play?</p>
+<p>If you played a million times, each face would come up about 1/6 of the time. Your average win per game would be
+(1+2+3+4+5+6)/6 = <b>₹3.50</b>. That long-run average is the <b>expected value</b> (EV), written E[X].</p>
+<p>Formula: E[X] = Σ (value × probability). Pay less than 3.50 and you profit on average; pay more and you lose on average.</p>
+<p><b>Why it's central:</b> a market maker quoting 99/101 on a stock worth 100 is offering lots of small games with positive EV (+1 per share each time someone trades). No single trade is guaranteed to profit,
+but over thousands of trades the average dominates. A trading firm is a machine for finding and repeating small positive-EV bets. Interviewers ask EV puzzles because they test exactly this reflex.</p>
+
+<p><b>Pause and predict:</b> I offer a new game: you may roll the die, and if you don't like the result, roll once more (but then you must keep the second roll). What's it worth?</p>
+<p><b>Solution, step by step.</b> If you reroll, you expect 3.5. So keep the first roll only if it beats 3.5, i.e. a 4, 5 or 6.
+EV = P(keep) × E[first | keep] + P(reroll) × 3.5 = (3/6)×5 + (3/6)×3.5 = 2.5 + 1.75 = <b>4.25</b>.
+The pattern "<b>compare with the value of continuing, work backwards</b>" is the basis of options pricing (page 08) and dynamic programming.</p>
+
+<h3>Linearity of expectation: the shortcut</h3>
+<p>E[X + Y] = E[X] + E[Y], <b>always</b>, even if X and Y are dependent. Example: 100 people throw their hats in a pile and each grabs one at random. How many expect to get their own hat?
+Each person has a 1/100 chance, so the answer is 100 × 1/100 = <b>1</b>. We never needed to work out how the grabs depend on each other. Many "impossible-looking" interview puzzles fall to this.</p>
+
+<h2>2. Variance and standard deviation: how wild is it?</h2>
+<p>Two games, both EV = 0: (A) win or lose ₹1 on a coin flip. (B) win or lose ₹1,00,000 on a coin flip. Same EV, very different feeling.
+<b>Variance</b> measures spread: the average squared distance from the mean, Var(X) = E[(X − E[X])²]. <b>Standard deviation</b> σ = √Var puts it back in the original units.
+Game A: σ = ₹1. Game B: σ = ₹1,00,000.</p>
+<p><b>Why squared?</b> Positive and negative distances would cancel if we just averaged them. Squaring makes all distances positive and punishes big misses more, and it has a magic property:
+<b>for independent things, variances add</b>. That property drives the next section.</p>
+<p>In finance, the standard deviation of returns is called <b>volatility</b>. It's the market's word for risk.</p>
+
+<h2>3. The √T rule: why risk grows slower than time</h2>
+<p>A stock's daily return has σ = 1% and days are (roughly) independent. What's the σ over 4 days?</p>
+<ul>
+<li>Not 4%. Variances add: 4 days × (1%)² = 4 (%²). So σ = √4 = <b>2%</b>.</li>
+<li>Over a year (~252 trading days): σ = 1% × √252 ≈ <b>15.9%</b>. That's how daily volatility is converted to "annualised volatility".</li>
+</ul>
+<p><b>Intuition:</b> some days go up, some down, and they partly cancel. You'd only get 4% if all four days moved the same way, which is unlikely. The typical distance of a random walk
+grows like √(steps), not like steps. A drunk person taking 100 random steps ends up about 10 steps from the lamppost, not 100.</p>
+<p>Consequences you'll see everywhere:</p>
+<ul>
+<li>Expected profit grows like T, but risk grows like √T. That's why a strategy with a small edge becomes reliable over many trades: the <b>Sharpe ratio</b> (mean return ÷ σ) grows like √T. Annualised Sharpe = daily Sharpe × √252.</li>
+<li>Option prices grow roughly with √(time to expiry) (page 08).</li>
+<li>Averaging n independent measurements shrinks the noise by √n. To halve the error you need <b>4×</b> the data.</li>
+</ul>
+
+<h2>4. Distributions and the central limit theorem (CLT)</h2>
+<p>Roll one die: the outcomes are flat (each face 1/6). Roll two and add: 7 is most common, 2 and 12 are rare, a triangle shape. Roll 30 and add: a smooth <b>bell curve</b>.
+The <b>central limit theorem</b> says: add up many independent random things, and the total is approximately <b>normal (Gaussian)</b>, whatever the individual things looked like.</p>
+<p>That's why the normal distribution is everywhere: measurement errors, heights, the average of samples. Facts worth knowing by heart about a normal distribution:</p>
+<ul>
+<li>About 68% of outcomes lie within 1σ of the mean, 95% within 2σ, 99.7% within 3σ.</li>
+<li>A "3-sigma" daily move should happen roughly once a year in normal-world maths.</li>
+</ul>
+<p><b>The trap: markets have fat tails.</b> Real returns produce 5σ and 10σ days far more often than the normal distribution predicts (the 1987 crash was over 20σ).
+Why? The CLT needs independent pieces, but in a crisis everyone panics at once: the pieces become dependent. Risk models that assume normality underestimate disasters.
+This is one of the most important lessons in quantitative finance.</p>
+
+<h2>5. Conditional probability and Bayes: updating beliefs</h2>
+<p><b>Game:</b> a test for a disease is 99% accurate (it catches 99% of sick people, and wrongly flags 1% of healthy people). 1 in 1000 people have the disease. You test positive. Probability you're sick?</p>
+<p>Most people say 99%. Count instead. Take 100,000 people:</p>
+<ul>
+<li>100 are sick; 99 test positive.</li>
+<li>99,900 are healthy; 1% of them, 999, test positive.</li>
+<li>Total positives: 99 + 999 = 1098. Sick among them: 99. So P(sick | positive) = 99/1098 ≈ <b>9%</b>.</li>
+</ul>
+<p>The disease is so rare that false alarms outnumber true cases. This is <b>Bayes' rule</b>: P(A|B) = P(B|A)·P(A) / P(B). The intuition: <b>always ask how common the thing was before the evidence (the base rate)</b>.</p>
+<p><b>In trading:</b> your signal says "buy" and it's right 60% of the time when it fires. But if true opportunities are rare, most firings may be noise. And for a market maker,
+"someone just bought from me" is evidence that the price may go up (they might know something), so you update your fair value: that's adverse selection, page 09.</p>
+
+<h2>6. Correlation and regression: how two things move together</h2>
+<p><b>Correlation</b> ρ (from −1 to +1) measures how consistently two things move in the same direction. HDFC Bank and ICICI Bank: high positive correlation (same sector, same news).
+Correlation measures only <i>linear</i> co-movement, and it does <b>not</b> imply causation: ice cream sales and drowning deaths correlate because both rise in summer.</p>
+<p><b>Linear regression</b> fits the best straight line y ≈ a + b·x, choosing a and b to minimise the sum of squared errors. In finance:</p>
+<ul>
+<li>Regress a stock's returns on the index's returns: the slope b is the stock's <b>beta</b> (how much it moves per 1% index move). The intercept a is <b>alpha</b> (return not explained by the market). "Finding alpha" literally comes from this regression.</li>
+<li>Regress one stock on another to find the <b>hedge ratio</b> for pairs trading (<a href="../../python/notebooks/08_stat_arb_pairs_trading.ipynb">notebook 08</a>).</li>
+</ul>
+<p>Diversification follows from this section: combine n assets with low correlation and the portfolio's σ shrinks (variances partly cancel), while expected returns simply average.
+This is the only "free lunch" in finance (<a href="../../python/notebooks/06_portfolio_optimization_risk.ipynb">notebook 06</a>).</p>
+
+<h2>7. Random walks and mean reversion</h2>
+<ul>
+<li><b>Random walk</b>: tomorrow's change doesn't depend on the past. Stock prices are roughly random walks, which is why predicting them is so hard. Under a random walk, a stock that rose yesterday is not more likely to rise or fall today.</li>
+<li><b>Mean reversion</b>: the quantity is pulled back towards an average, like a ball on a rubber band. Individual stock prices usually aren't mean-reverting, but the <b>spread</b> between two closely related stocks often is. That's the basis of stat arb.</li>
+<li>Telling them apart statistically is hard with short data. Tests (ADF, half-life estimation) appear in <a href="../../python/notebooks/03_time_series_analysis.ipynb">notebook 03</a>.</li>
+</ul>
+
+<h2>8. Statistics: how not to fool yourself</h2>
+<h3>Sample vs truth</h3>
+<p>You never see the true EV of a strategy, only a sample of results. A coin that gave 6 heads in 10 flips is probably still fair. The <b>standard error</b> of a sample mean is σ/√n:
+how much the sample average typically wobbles around the truth. Rule of thumb: a result less than 2 standard errors from zero could easily be luck.</p>
+<h3>p-values and multiple testing</h3>
+<p>A <b>p-value</b> answers: "if there were truly no effect, how often would I see a result at least this extreme by chance?" p = 0.05 means 1 in 20.</p>
+<p>Now the trap. You test <b>20 random strategies</b> that are all worthless. On average, <b>one will look significant at p &lt; 0.05 by pure chance</b>.
+Test 1000 and you'll find ~50 "great" strategies, all fake. This is <b>multiple testing</b>, the number-one way quants fool themselves.
+Defences: count how many ideas you tried and adjust (Bonferroni: require p &lt; 0.05/20), hold out data you never touch until the end, and demand an economic reason for why an edge exists. Page 10 continues this.</p>
+<h3>Overfitting</h3>
+<p>A model with enough knobs can fit any history perfectly, including the noise. Then it fails on new data because the noise doesn't repeat. Picture a student who memorises last year's answers instead
+of learning the subject. Signs: great in-sample results, many parameters, results that collapse when a parameter changes slightly.</p>
+
+<h2>9. Kelly: how big should each bet be?</h2>
+<p>A coin lands heads 60% of the time and pays even money. You have positive EV. Do you bet everything? If you do, one tail wipes you out. Bet too little, and you grow slowly.
+The <b>Kelly criterion</b> gives the fraction of capital that maximises long-run growth: for even-money bets, f = p − q = 0.6 − 0.4 = <b>20%</b>.
+In practice firms bet "half Kelly" or less, because the true p is uncertain and overestimating it is catastrophic. The lesson: <b>a positive edge with the wrong size can still ruin you</b>.</p>
+
+<h2>Common confusions</h2>
+<ul>
+<li><b>"After 5 reds, black is due."</b> The gambler's fallacy. Independent events have no memory.</li>
+<li><b>"Correlation 0 means unrelated."</b> Only no <i>linear</i> relation. y = x² has zero correlation with x on a symmetric range but is perfectly dependent.</li>
+<li><b>"p = 0.05 means a 95% chance the strategy works."</b> No. It's the chance of such data if there were no effect, which is not the same as the chance the effect is real (recall the Bayes example).</li>
+<li><b>"More data always helps."</b> Only if the world didn't change. Ten-year-old market data may describe a different market (regime change).</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>You flip a coin until the first head. Expected number of flips?
+<details><summary>answer</summary>2. With success probability p, the expected number of trials is 1/p. Or recursively: E = 1 + ½·0 + ½·E, so E = 2.</details></li>
+<li>Daily σ is 2%. What's the σ over 25 days?
+<details><summary>answer</summary>2% × √25 = 10% (assuming independent days).</details></li>
+<li>A strategy's daily Sharpe is 0.1. Roughly what's the annual Sharpe?
+<details><summary>answer</summary>0.1 × √252 ≈ 1.59.</details></li>
+<li>Why do fat tails break normal-based risk models?
+<details><summary>answer</summary>They underestimate the frequency of extreme moves, because in crises returns become correlated (everyone sells together), violating the independence that leads to normality.</details></li>
+<li>You tested 50 strategy variants and the best has p = 0.03. Should you be excited?
+<details><summary>answer</summary>No. With 50 tries you'd expect about 2.5 variants under p = 0.05 by chance alone. Adjust for multiple testing (e.g. require p &lt; 0.001) and check on untouched hold-out data.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>Run <a href="../../python/notebooks/01_probability_puzzles.ipynb">notebook 01</a>: for every puzzle, solve on paper first, then check with the simulation.</li>
+<li>Run <a href="../../python/notebooks/02_statistics_for_trading.ipynb">notebook 02</a> and <a href="../../python/notebooks/04_stochastic_processes.ipynb">notebook 04</a> (random walks, √T in pictures).</li>
+<li>Practise mental maths daily with the interview drills in <a href="../../interview/index.html">the interview hub</a>.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

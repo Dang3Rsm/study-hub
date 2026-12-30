@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Derivatives &amp; Options</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | <a href="../index.html">Root index</a> | Code: <a href="../projects/03_options_pricer/README.md">C++ pricer</a>, <a href="../python/notebooks/05_options_pricing_and_hedging.ipynb">notebook 05</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/08_options_from_insurance_to_black_scholes.html">explained/08 options from insurance to black scholes</a>. This page is the short reference to revise from afterwards.</p>
+<h1>Derivatives &amp; Options</h1>
+
+<h2>Beginner</h2>
+<ul>
+<li><b>Forward</b>: agreement to buy at price F at time T. No-arbitrage price: F = S·e^{(r−q)T}. Proof: borrow S, buy the stock, deliver at T.</li>
+<li><b>Future</b>: exchange-traded forward, marked to market daily with margin.</li>
+<li><b>Call</b> payoff max(S_T − K, 0); <b>put</b> payoff max(K − S_T, 0). The premium is paid upfront.</li>
+<li>Long call: limited loss, unlimited upside. Short call: the reverse. Draw all four payoff diagrams from memory.</li>
+<li><b>Put–call parity</b>: C − P = S·e^{−qT} − K·e^{−rT}. It is derived by no-arbitrage alone, without any model.</li>
+<li>Arbitrage bounds: max(S − K·e^{−rT}, 0) ≤ C ≤ S; a call price is decreasing and convex in K.</li>
+</ul>
+
+<h2>Intermediate: Black–Scholes</h2>
+<p>Assumptions: GBM with constant σ, continuous frictionless trading, no arbitrage, constant r.</p>
+<p>C = S·e^{−qT}·N(d1) − K·e^{−rT}·N(d2), &nbsp; d1 = [ln(S/K) + (r − q + σ²/2)T] / (σ√T), &nbsp; d2 = d1 − σ√T.</p>
+<p>Derivation sketch (practise this out loud): build the portfolio V − ΔS. Itô's lemma on V(S,t); choose Δ = ∂V/∂S to remove the dW term; the portfolio is riskless, so it earns r; that gives the PDE
+∂V/∂t + ½σ²S²∂²V/∂S² + rS∂V/∂S − rV = 0. Feynman–Kac turns it into V = e^{−rT}E^Q[payoff].</p>
+<table border="1" cellpadding="4">
+<tr><th>Greek</th><th>Call (q=0)</th><th>Intuition</th></tr>
+<tr><td>Delta</td><td>N(d1)</td><td>hedge ratio; 0.5 near ATM</td></tr>
+<tr><td>Gamma</td><td>N'(d1)/(Sσ√T)</td><td>peaks ATM near expiry</td></tr>
+<tr><td>Vega</td><td>S·N'(d1)·√T</td><td>largest ATM, long-dated</td></tr>
+<tr><td>Theta</td><td>−SN'(d1)σ/(2√T) − rKe^{−rT}N(d2)</td><td>time decay; Θ ≈ −½ΓS²σ² (delta-hedged, r=0)</td></tr>
+<tr><td>Rho</td><td>KTe^{−rT}N(d2)</td><td>rates sensitivity</td></tr>
+</table>
+<p>Quick approximation: ATM call ≈ 0.4·S·σ·√T (e.g. S=100, σ=20%, T=1 gives ≈ 8; at r=0 the exact value is 7.97). Interviewers love this.</p>
+
+<h2>Advanced</h2>
+<ul>
+<li><b>Implied volatility</b> and the <b>surface</b>: skew (equity puts rich because of crash risk), smile (FX), term structure. Sticky-strike vs sticky-delta dynamics.</li>
+<li><b>Models</b>: local vol (Dupire), stochastic vol (Heston, SABR), jump diffusion (Merton), rough vol.</li>
+<li><b>Numerical methods</b>: binomial/trinomial trees, PDE finite differences (Crank–Nicolson), Monte Carlo (+ antithetic, control variates, QMC), Longstaff–Schwartz for American options by MC.</li>
+<li><b>Volatility trading</b>: delta-hedged option P&amp;L = ∫½ΓS²(σ_r² − σ_i²)dt (see notebook 05, section 5). Variance swaps, VIX / India VIX.</li>
+<li><b>Market making in options</b>: quote thousands of strikes off a fitted vol surface; risk is aggregated as Greeks per underlying; hedge delta with futures.</li>
+<li><b>Exotics</b>: barriers (reflection principle), Asians, digitals (= −∂C/∂K), autocallables.</li>
+<li><b>Engineering</b>: fast IV solvers (Jäckel's "Let's Be Rational"), vectorised Greeks, AAD (adjoint algorithmic differentiation) for risk.</li>
+</ul>
+
+<h2>Interview questions</h2>
+<ol>
+<li>Price an ATM call quickly (0.4σS√T).</li>
+<li>Why is an American call on a non-dividend stock never exercised early? (C ≥ S − Ke^{−rT} &gt; S − K)</li>
+<li>What is the delta of a digital option? Why is it dangerous near expiry?</li>
+<li>Stock at 100; it moves to 120 or 80 with equal probability; r = 0. Price a 100-strike call. (Replicate: Δ = 0.5, price = 10. The 50/50 probability is irrelevant!)</li>
+<li>Which is worth more: a call with T=1 or T=2? (Longer, for non-dividend calls.)</li>
+<li>If volatility doubles, what happens to an ATM option's price? (Roughly doubles.)</li>
+</ol>
+<p>Books: Hull, <i>Options, Futures and Other Derivatives</i>; Natenberg, <i>Option Volatility and Pricing</i> (the trader's view); Sinclair, <i>Volatility Trading</i>; Joshi, <i>The Concepts and Practice of Mathematical Finance</i>; Shreve II.</p>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>06 · OOP, SOLID and design patterns</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="05_dynamic_programming.html">05</a> | next: <a href="07_operating_systems.html">07</a> | reference: <a href="../oop_lld.html">oop_lld.html</a> | code: <a href="../../oop_lld/README.md">oop_lld/</a></p>
+<hr>
+<h1>06 · OOP, SOLID and design patterns: what problem each one solves</h1>
+<p><i>Read time: about 65 minutes. Prerequisites: you've written a class in Java, C++ or Python.</i></p>
+
+<h2>The question this page answers</h2>
+<p>Textbooks define OOP as "encapsulation, inheritance, polymorphism, abstraction" and SOLID as five rules. Those definitions are easy to recite and hard to use. Every one of these ideas was invented
+because <b>code that is easy to write today became painful to change tomorrow</b>. If you feel that pain first, the ideas become obvious. So we'll write some painful code and fix it, step by step.</p>
+
+<h2>1. The real problem: change</h2>
+<p>A program for a college project is written once and thrown away. Software at Microsoft lives for 10–30 years and is changed by hundreds of people who never met the original author.
+The question is no longer "does it work?" but <b>"when requirements change, how many files must I touch, and how likely am I to break something?"</b> OOP and design principles are tools for keeping that number small.</p>
+
+<h2>2. A painful starting point</h2>
+<p>A parking lot charges fees. Version 1:</p>
+<pre>
+double fee(String vehicleType, int hours) {
+    if (vehicleType.equals("bike"))  return 10 * hours;
+    else if (vehicleType.equals("car"))  return 20 * hours;
+    else if (vehicleType.equals("truck")) return 50 * hours;
+    return 0;
+}
+</pre>
+<p>Now requirements arrive, one at a time:</p>
+<ol>
+<li>Electric cars: 15 per hour and needs a charging spot.</li>
+<li>Weekend pricing for all types.</li>
+<li>Spot allocation also depends on type.</li>
+<li>Someone sets <code>spot.occupied = false</code> directly from the UI code and two cars end up in one spot.</li>
+</ol>
+<p>Each change means editing if-else chains scattered across many files (fee, allocation, display...). Miss one and there's a bug. Each idea below fixes one of these pains.</p>
+
+<h2>3. The four pillars, as answers to pain</h2>
+<h3>Encapsulation: "nobody may touch my insides"</h3>
+<p><b>Pain:</b> change #4. Any code anywhere could set <code>occupied</code>, so the rule "a spot holds at most one vehicle" lives nowhere and is broken everywhere.</p>
+<p><b>Fix:</b> make the data private and expose only operations that keep the rules true:</p>
+<pre>
+class ParkingSpot {
+    private Vehicle parked;                       // nobody outside can change this directly
+    public synchronized boolean park(Vehicle v) { if (parked != null) return false; parked = v; return true; }
+    public synchronized void leave() { parked = null; }
+}
+</pre>
+<p>Now the rule (the <b>invariant</b>) is enforced in one place. Analogy: an ATM. You can't open the cash drawer; you can only call <code>withdraw()</code>, which checks your balance. Encapsulation isn't about hiding for secrecy; it's about <b>protecting rules</b>.</p>
+
+<h3>Abstraction: "you only need to know what it does, not how"</h3>
+<p>A car's driver uses a steering wheel and pedals, not fuel injection timing. In code, an <b>interface</b> says what something can do (<code>PaymentMethod.pay(amount)</code>) without how. Callers depend on the simple "what", so the "how" can change freely.</p>
+
+<h3>Polymorphism: "one call, the right behaviour for each type"</h3>
+<p><b>Pain:</b> the if-else chain on vehicleType, repeated everywhere.</p>
+<p><b>Fix:</b> let each type carry its own behaviour:</p>
+<pre>
+abstract class Vehicle { abstract double hourlyRate(); }
+class Bike  extends Vehicle { double hourlyRate() { return 10; } }
+class Car   extends Vehicle { double hourlyRate() { return 20; } }
+class ElectricCar extends Car { double hourlyRate() { return 15; } }   // change #1: ONE new class, no edits elsewhere
+
+double fee(Vehicle v, int hours) { return v.hourlyRate() * hours; }    // no if-else; never changes again
+</pre>
+<p>The call <code>v.hourlyRate()</code> runs the right version for whatever object v really is, decided at run time. <b>The if-else chain didn't disappear; it moved into the type system</b>, where the compiler keeps it consistent.</p>
+
+<h3>Inheritance: "reuse what's common", and its danger</h3>
+<p>ElectricCar inherits everything from Car and changes only the rate. Useful, but inheritance is the <b>tightest coupling</b> there is: the child depends on the parent's internals. Change the parent and every child may break.
+A famous trap: is a Square a Rectangle? Mathematically yes. But if Rectangle has <code>setWidth()</code> and code expects setting the width not to change the height, a Square breaks that expectation. Hence the advice below:
+<b>prefer composition</b> (has-a) over inheritance (is-a) unless the child is truly substitutable.</p>
+
+<h2>4. SOLID: five ways code becomes painful, and the antidote to each</h2>
+<table border="1" cellpadding="4">
+<tr><th>Principle</th><th>The pain it prevents</th><th>Antidote, in one line</th></tr>
+<tr><td><b>S</b>ingle responsibility</td><td>an <code>Invoice</code> class that computes totals, formats PDFs and sends emails. A change to email code risks breaking totals, and three teams edit the same file.</td><td>one class, one reason to change: <code>InvoiceCalculator</code>, <code>InvoicePrinter</code>, <code>InvoiceMailer</code>.</td></tr>
+<tr><td><b>O</b>pen/closed</td><td>every new vehicle type means editing the tested <code>fee()</code> function.</td><td>add behaviour by adding new code (a new subclass or strategy), not by editing working code.</td></tr>
+<tr><td><b>L</b>iskov substitution</td><td>Square-extends-Rectangle surprises code that uses Rectangles.</td><td>a subclass must work anywhere the parent works, keeping its promises.</td></tr>
+<tr><td><b>I</b>nterface segregation</td><td>a <code>Machine</code> interface with print, scan and fax forces a simple printer to implement fax by throwing errors.</td><td>several small interfaces (<code>Printer</code>, <code>Scanner</code>); classes implement only what they can do.</td></tr>
+<tr><td><b>D</b>ependency inversion</td><td><code>OrderService</code> creates <code>new MySqlDatabase()</code> inside itself, so you can't test it without MySQL or switch databases.</td><td>depend on an interface (<code>OrderRepository</code>) and receive the implementation from outside (dependency injection). Tests pass in a fake.</td></tr>
+</table>
+<p>SOLID isn't a set of laws. It's a set of <b>smells to notice</b>. Over-applying it (an interface for every class) creates its own pain. Apply it where change is likely.
+<a href="../../oop_lld/java/S02_Solid.java">S02_Solid.java</a> shows a "before" and "after" for each.</p>
+
+<h2>5. Design patterns: named solutions to recurring problems</h2>
+<p>A pattern is a solution that experienced developers kept reinventing, so it got a name. The name is useful mainly for <b>communication</b>: saying "use a strategy here" conveys a whole design in two words.
+Learn each pattern by its problem:</p>
+<table border="1" cellpadding="4">
+<tr><th>Problem you have</th><th>Pattern</th><th>Everyday analogy</th></tr>
+<tr><td>Several interchangeable algorithms (pricing: hourly, flat, weekend)</td><td><b>Strategy</b>: pass in an object that does the algorithm</td><td>choosing a route in Maps: fastest, shortest, no tolls</td></tr>
+<tr><td>Many objects must react when something changes (display boards update when a spot frees)</td><td><b>Observer</b>: subscribers register and get notified</td><td>YouTube subscriptions</td></tr>
+<tr><td>Creating objects involves choosing a class or many steps</td><td><b>Factory</b> (choose the class), <b>Builder</b> (many optional parts, step by step)</td><td>ordering a "veg meal" vs customising a sandwich</td></tr>
+<tr><td>Exactly one shared instance (a configuration)</td><td><b>Singleton</b>, used sparingly (it's global state and hurts testing)</td><td>a country's one central bank</td></tr>
+<tr><td>Behaviour depends on the current mode (vending machine: idle / has money / dispensing)</td><td><b>State</b>: one class per state, each handling events its own way</td><td>a traffic light</td></tr>
+<tr><td>Add features to an object without subclass explosion (coffee + milk + sugar + ...)</td><td><b>Decorator</b>: wrap it</td><td>gift wrapping layers</td></tr>
+<tr><td>Make an incompatible interface fit</td><td><b>Adapter</b></td><td>a travel plug adapter</td></tr>
+<tr><td>Treat single items and groups the same (files and folders)</td><td><b>Composite</b></td><td>a folder's size is the sum of its contents, recursively</td></tr>
+<tr><td>Requests that may be handled by one of several handlers in order (support escalation, middleware)</td><td><b>Chain of responsibility</b></td><td>call centre level 1 → level 2 → manager</td></tr>
+<tr><td>Wrap actions as objects for undo/queueing</td><td><b>Command</b></td><td>a restaurant order slip</td></tr>
+</table>
+<p>See them all running in <a href="../../oop_lld/java/S03_DesignPatterns.java">S03_DesignPatterns.java</a>, and in real designs: State in <a href="../../oop_lld/java/L03_VendingMachine.java">the vending machine</a>, Composite in <a href="../../oop_lld/java/L05_FileSystem.java">the file system</a>, Strategy in <a href="../../oop_lld/java/L01_ParkingLot.java">the parking lot</a>.</p>
+
+<h2>6. How to do a low-level design (LLD) interview</h2>
+<p>"Design a parking lot" isn't asking for a perfect design; it's asking whether you can turn vague requirements into clean, extensible classes while talking through trade-offs.</p>
+<ol>
+<li><b>Clarify requirements</b> (5 min): vehicle types? multiple floors? payment? Which features are in scope? Write them down.</li>
+<li><b>Find the nouns and verbs</b>: nouns are candidate classes (Lot, Floor, Spot, Vehicle, Ticket, Payment); verbs are methods (park, leave, pay).</li>
+<li><b>Relationships</b>: Lot has Floors (composition), Floor has Spots, Ticket refers to a Vehicle and Spot.</li>
+<li><b>Find what will change</b> and put an interface there: pricing (Strategy), spot assignment (Strategy), notifications (Observer).</li>
+<li><b>Write the core code</b>: the main classes and the main flow (park → ticket → leave → fee).</li>
+<li><b>Discuss</b>: concurrency (two cars, one spot: synchronised or atomic allocation), extensibility, testing.</li>
+</ol>
+<p>The recipe and 10 practice specs are in <a href="../../oop_lld/README.md">oop_lld/README.md</a>.</p>
+
+<h2>Common confusions</h2>
+<ul>
+<li><b>"More classes and patterns = better design."</b> No. Patterns solve specific pains; using them without the pain is over-engineering. Simple first, then refactor when the change arrives.</li>
+<li><b>"Abstraction and encapsulation are the same."</b> Related but different: abstraction is about exposing a simple <i>what</i>; encapsulation is about protecting <i>internal state and its rules</i>.</li>
+<li><b>"Inheritance is the main point of OOP."</b> Polymorphism through interfaces is the real power; inheritance is just one (often overused) way to get it.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>Explain encapsulation using a bank account, mentioning an invariant.
+<details><summary>answer</summary>The balance is private and only changes through deposit/withdraw, which enforce rules such as "the balance never goes below zero". No outside code can break the rule.</details></li>
+<li>Which SOLID principle does adding <code>ElectricCar</code> as a new subclass (without editing <code>fee()</code>) illustrate?
+<details><summary>answer</summary>Open/closed: extended by adding code, without modifying existing tested code (made possible by polymorphism).</details></li>
+<li>Vending machine behaviour depends on whether money is inserted. Which pattern, and why not if-else?
+<details><summary>answer</summary>State: each state is a class handling events its own way. If-else on a mode variable spreads across every method and grows with every new state.</details></li>
+<li>Why does dependency inversion make testing easier?
+<details><summary>answer</summary>The class depends on an interface and receives its implementation from outside, so tests can pass a fake in-memory version instead of a real database or network.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>Run <code>oop_lld/run_all.sh</code>. Read S01 → S03, then L01 (parking lot), mapping each class to the steps in §6.</li>
+<li>Pick one spec from <a href="../../oop_lld/README.md">oop_lld/README.md</a> and design it yourself on paper in 45 minutes before looking at anything.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

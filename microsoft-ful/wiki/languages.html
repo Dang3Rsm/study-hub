@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Languages for interviews: C++, Java, C#, Python</title></head>
+<body>
+<p><a href="index.html">Wiki home</a></p>
+<hr>
+<h1>Languages: what interviewers probe</h1>
+<p>Pick <b>one</b> language for coding rounds and know it deeply: its standard library, its complexity guarantees and its pitfalls. Microsoft accepts any mainstream language.
+C# is Microsoft's flagship language and reads almost like Java, so knowing Java or C++ well transfers.</p>
+
+<h2>C++</h2>
+<ul>
+<li><b>Memory:</b> stack vs heap; RAII; <code>unique_ptr</code> (sole ownership, movable), <code>shared_ptr</code> (reference counted; watch for cycles, fixed with <code>weak_ptr</code>); avoid raw <code>new</code>/<code>delete</code>.</li>
+<li><b>Rule of 0/3/5:</b> if you define a destructor, copy constructor or copy assignment, you probably need all five (with the moves). Prefer the rule of 0.</li>
+<li><b>Move semantics:</b> lvalue vs rvalue; <code>std::move</code> is just a cast; moved-from objects are valid but unspecified.</li>
+<li><b>References vs pointers;</b> <code>const</code> correctness; pass large objects by <code>const&amp;</code>.</li>
+<li><b>Virtual:</b> vtables, virtual destructors, pure virtual and abstract classes, <code>override</code>/<code>final</code>, object slicing when copying derived to base by value.</li>
+<li><b>STL:</b> vector (contiguous; iterators are invalidated when it grows), deque, list, map/set (red-black trees), unordered_map (hash; rehash invalidates iterators), priority_queue (max-heap by default), <code>lower_bound</code>, <code>sort</code> (introsort, not stable), <code>stable_sort</code>.</li>
+<li><b>Undefined behaviour:</b> out-of-bounds access, use-after-free, signed overflow, data races, uninitialised reads. Use <code>-fsanitize=address,undefined</code> (every C++ project here does).</li>
+<li>Templates and generic code; <code>constexpr</code>; lambdas and captures (dangling reference captures!); <code>std::optional</code>, <code>std::variant</code>, <code>string_view</code> (a non-owning view: don't let it outlive its string; <code>data()</code> may be null when empty, see <a href="../projects/02_kv_store/README.md">the KV store bug</a>).</li>
+<li>Concurrency: <code>std::thread</code>, <code>mutex</code>, <code>lock_guard</code>/<code>unique_lock</code>, <code>condition_variable</code>, <code>atomic</code>, <code>async</code>/<code>future</code>.</li>
+</ul>
+
+<h2>Java</h2>
+<ul>
+<li><b>JVM:</b> bytecode, JIT, class loading, heap vs stack, <b>garbage collection</b> (generational: young/old; G1, ZGC), and how memory leaks still happen (references held in static collections).</li>
+<li><code>==</code> vs <code>equals</code>; the <code>hashCode</code> contract; <code>String</code> immutability and the string pool; <code>StringBuilder</code>.</li>
+<li>Collections: ArrayList vs LinkedList, HashMap internals (buckets, treeify above 8, resize at 0.75 load), LinkedHashMap (access order makes an LRU), TreeMap, PriorityQueue, ArrayDeque, ConcurrentHashMap (lock striping / CAS).</li>
+<li>Generics with type erasure; wildcards (<code>? extends</code> for producers, <code>? super</code> for consumers: PECS).</li>
+<li>Exceptions: checked vs unchecked; try-with-resources; never swallow exceptions.</li>
+<li>Concurrency: <code>synchronized</code>, <code>volatile</code> (visibility, not atomicity), the happens-before relation, <code>java.util.concurrent</code> (ExecutorService, CompletableFuture, ReentrantLock, atomics, ConcurrentHashMap, BlockingQueue), virtual threads (Java 21). See <a href="../oop_lld/java/C01_Concurrency.java">C01</a>.</li>
+<li>Modern Java: records, sealed classes, pattern matching for <code>instanceof</code> and <code>switch</code>, streams (use them, but loops are often clearer in interviews).</li>
+</ul>
+
+<h2>C# / .NET (Microsoft's own stack)</h2>
+<ul>
+<li>CLR, IL, JIT, generational GC (gen 0/1/2, large object heap); <b>value types</b> (<code>struct</code>, on the stack or inline) vs <b>reference types</b> (<code>class</code>, on the heap); boxing.</li>
+<li>Properties, <code>readonly</code>, <code>record</code>, nullable reference types, <code>Span&lt;T&gt;</code> for allocation-free slicing.</li>
+<li><b>LINQ</b> (deferred execution: the query runs when enumerated), <code>IEnumerable</code> vs <code>IQueryable</code>, <code>yield return</code>.</li>
+<li><b>async/await</b> (a state machine over Tasks; don't block with <code>.Result</code>, which can deadlock under a sync context), <code>ConfigureAwait</code>, <code>CancellationToken</code>.</li>
+<li><code>IDisposable</code> and <code>using</code> (deterministic cleanup, like RAII), events and delegates, extension methods, generics without erasure (reified).</li>
+<li>Ecosystem: ASP.NET Core (Kestrel, middleware pipeline = chain of responsibility, built-in dependency injection), Entity Framework Core, xUnit/NUnit, NuGet.</li>
+</ul>
+
+<h2>Python</h2>
+<ul>
+<li>See <a href="../python/notebooks/00_python_for_coding_interviews.ipynb">notebook 00</a>: collections, heapq (a min-heap), bisect, complexity traps, mutable default arguments, recursion limit.</li>
+<li>Everything is an object; names are references; mutable vs immutable types; shallow vs deep copy.</li>
+<li>The <b>GIL</b> (CPython): threads don't run Python bytecode in parallel. Use processes for CPU-bound work, threads or asyncio for I/O-bound work. (Free-threaded builds are arriving in 3.13+.)</li>
+<li>Generators and iterators, decorators, context managers (<code>with</code>), <code>dataclasses</code>, type hints, the <code>__dunder__</code> methods.</li>
+<li>dict ordering is guaranteed by insertion order (3.7+); dict and set are hash tables with O(1) average operations.</li>
+</ul>
+
+<h2>Cross-language questions</h2>
+<ol>
+<li>Compiled vs interpreted vs JIT; static vs dynamic typing; strong vs weak typing.</li>
+<li>Pass by value vs by reference: Java and Python pass references <i>by value</i>.</li>
+<li>Garbage collection vs reference counting vs manual memory management (RAII). Trade-offs: pauses, cycles, determinism.</li>
+<li>How generics differ: C++ templates (code generation), Java (type erasure), C# (reified).</li>
+<li>Exceptions vs error codes vs <code>Result</code>/<code>expected</code> types.</li>
+</ol>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Markets &amp; Trading 101</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | <a href="../index.html">Root index</a> | Jargon: <a href="glossary.html">glossary</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/01_markets_and_order_books.html">explained/01 markets and order books</a>. This page is the short reference to revise from afterwards.</p>
+<h1>Markets &amp; Trading 101 (for engineers)</h1>
+<p>You don't need to be a trader, but you must speak the language of the people you build systems for.</p>
+
+<h2>Beginner: how a trade happens</h2>
+<ol>
+<li>A trader or algorithm decides to buy 100 shares of INFY.</li>
+<li>The order goes through the firm's <b>OMS</b> and <b>pre-trade risk checks</b>, then out of the <b>gateway</b> to the exchange (FIX or a binary protocol, via a broker / trading member).</li>
+<li>The exchange <b>matching engine</b> matches it against resting orders in the <b>limit order book</b> (price-time priority).</li>
+<li>The exchange sends an <b>execution report</b> back and publishes the trade on the <b>market data feed</b>.</li>
+<li><b>Clearing</b>: the CCP becomes the counterparty and computes margin. <b>Settlement</b>: shares and cash move on T+1.</li>
+<li>Back office reconciles positions and P&amp;L (EOD).</li>
+</ol>
+
+<h2>Asset classes and venues</h2>
+<table border="1" cellpadding="4">
+<tr><th>Asset</th><th>Examples</th><th>Venue examples</th><th>Notes for devs</th></tr>
+<tr><td>Equities</td><td>RELIANCE, AAPL</td><td>NSE, BSE, NASDAQ, NYSE, LSE</td><td>corporate actions, many symbols, fragmented in the US</td></tr>
+<tr><td>Equity derivatives</td><td>NIFTY futures and options, SPX options</td><td>NSE F&amp;O, CBOE, CME</td><td>huge option chains, Greeks, expiry handling</td></tr>
+<tr><td>Futures (rates, commodities, indices)</td><td>ES, crude oil, gold</td><td>CME, ICE, Eurex, MCX</td><td>contract months, rolls, tick values</td></tr>
+<tr><td>FX</td><td>EUR/USD, USD/INR</td><td>EBS, Refinitiv, bank streams, NSE currency derivatives</td><td>OTC, many liquidity providers, last look</td></tr>
+<tr><td>Fixed income</td><td>government bonds, swaps</td><td>BrokerTec, Tradeweb, RBI NDS-OM</td><td>yield/price conventions, day counts</td></tr>
+<tr><td>Crypto</td><td>BTC perpetuals</td><td>Binance, CME, Deribit</td><td>24×7, funding rates, WebSocket APIs</td></tr>
+</table>
+
+<h2>Who trades and why</h2>
+<ul>
+<li><b>Market makers</b>: quote both sides, earn spread, manage inventory and adverse selection.</li>
+<li><b>Arbitrageurs</b>: trade price discrepancies (index vs futures, ETF vs basket, cross-venue).</li>
+<li><b>Directional / statistical</b> funds: predict returns over seconds to months.</li>
+<li><b>Execution algos</b> (brokers and banks): execute large client orders with minimal impact (VWAP, POV, implementation shortfall).</li>
+<li><b>Hedgers</b>: reduce risk (a company hedging FX, an options desk delta-hedging).</li>
+<li><b>Retail</b>: in India, a very large share of index-option volume.</li>
+</ul>
+
+<h2>Intermediate: the economics of a trading firm</h2>
+<ul>
+<li>P&amp;L = spread capture + alpha − fees − market impact − adverse selection − infrastructure costs.</li>
+<li>Fees per trade: exchange fees, clearing, taxes (in India STT and stamp duty), broker. For HFT, fees often exceed the gross edge, so <b>fee tiers and rebates</b> matter.</li>
+<li>Technology spend: colocation racks, market data fees, network links, FPGAs, plus a research compute cluster.</li>
+<li>Risk management: position limits per symbol and strategy, loss limits, kill switches, exchange-level controls.</li>
+</ul>
+
+<h2>Advanced: Indian market specifics</h2>
+<ul>
+<li>Sessions: pre-open call auction 9:00–9:15 IST; continuous 9:15–15:30; closing price from a VWAP of the last 30 minutes (NSE equity).</li>
+<li>NSE colo (Mumbai) and TBT feed; exchanges require algo approval and SEBI algo rules. Recent SEBI frameworks also cover retail algo trading via APIs.</li>
+<li>Index derivatives volume is dominated by options. Weekly expiries per exchange have been reduced by SEBI regulation; always check the latest circulars.</li>
+<li>Major quant/HFT employers with Indian offices (verify current openings yourself): Tower Research, Graviton, Quadeye, AlphaGrep, NK Securities, iRage, APT Portfolio, Optiver, Squarepoint, WorldQuant, Millennium, Goldman Sachs Strats, Morgan Stanley, JPMorgan, Nomura, Edelweiss/Nuvama, and others.</li>
+</ul>
+<p>Reading: <i>Trading and Exchanges</i> (Larry Harris, the best market structure book), <i>Flash Boys</i> (Lewis, a popular and partial account of HFT; read critically), <i>Inside the Black Box</i> (Narang), <i>Options, Futures and Other Derivatives</i> (Hull).</p>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

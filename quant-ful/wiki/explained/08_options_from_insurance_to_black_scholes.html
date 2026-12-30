@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>08 · Options from zero</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="07_probability_and_statistics_intuition.html">07</a> | next: <a href="09_market_making_and_strategies.html">09</a> | reference: <a href="../derivatives.html">derivatives.html</a> | code: <a href="../../projects/03_options_pricer/README.md">project 03</a>, <a href="../../python/notebooks/05_options_pricing_and_hedging.ipynb">notebook 05</a></p>
+<hr>
+<h1>08 · Options from zero: insurance, payoffs, hedging, Black-Scholes and the Greeks</h1>
+<p><i>Read time: about 75 minutes. Prerequisites: page 07 (expected value, σ, √T).</i></p>
+
+<h2>The question this page answers</h2>
+<p>Options look like the scariest part of finance: Greek letters, a formula with logarithms and a normal distribution. Underneath, there are only two ideas:
+<b>(1) an option is insurance</b>, and <b>(2) you can price it by building a copy of it out of the stock</b>. Everything else is detail.</p>
+
+<h2>1. An option is insurance (or a deposit)</h2>
+<p>You own a house worth ₹1 crore. You buy fire insurance for ₹20,000 a year. If the house burns, the insurer pays you; otherwise you lose the ₹20,000 premium. You've paid a small, certain amount to remove a large, uncertain loss.</p>
+<p>A <b>put option</b> is exactly that for a stock: "the right, but not the obligation, to <b>sell</b> 1 share at ₹100 (the <b>strike</b>) on a given date (the <b>expiry</b>)."
+If the stock crashes to ₹60, you sell at ₹100 anyway: the put paid you ₹40. If the stock is at ₹130, you don't use it (why sell at 100?), and it expires worthless.</p>
+<p>A <b>call option</b> is like the deposit you pay to reserve a flat at today's price: "the right to <b>buy</b> 1 share at ₹100 on the expiry date." If the stock is at ₹130, you buy at 100 and gain 30.
+If it's at ₹80, you walk away and lose only what you paid for the option (the <b>premium</b>).</p>
+<p>The person who sells (<b>writes</b>) the option is the insurer. They collect the premium and take on the risk.</p>
+
+<h2>2. Payoffs: draw them, always</h2>
+<p>At expiry, with stock price S and strike K:</p>
+<ul>
+<li>Call payoff = max(S − K, 0)</li>
+<li>Put payoff = max(K − S, 0)</li>
+</ul>
+<pre>
+ call payoff (K=100)                  put payoff (K=100)
+   |            /                       |\
+   |           /                        | \
+   |          /                         |  \
+   |_________/________ S                |   \__________ S
+            100                             100
+</pre>
+<p>The "kink" at the strike is the whole point: <b>you get the upside but not the downside</b> (call), or the reverse (put). That asymmetry is what you pay the premium for.</p>
+<p>Words you'll hear: a call is <b>in the money</b> (ITM) if S &gt; K (it would pay if exercised now), <b>at the money</b> (ATM) if S ≈ K, and <b>out of the money</b> (OTM) if S &lt; K. For puts, flip these.
+<b>European</b> options can only be exercised at expiry; <b>American</b> ones at any time. NIFTY index options are European-style.</p>
+
+<h2>3. Why volatility makes an option more valuable</h2>
+<p><b>Pause and predict:</b> two stocks are both at ₹100. Stock A moves ±₹5 by expiry; stock B moves ±₹40 (each up or down with probability ½). Which ATM call (K = 100) is worth more?</p>
+<ul>
+<li>A: ½ × max(105 − 100, 0) + ½ × 0 = <b>₹2.50</b></li>
+<li>B: ½ × max(140 − 100, 0) + ½ × 0 = <b>₹20</b></li>
+</ul>
+<p>Both stocks have the same expected price (₹100), but B's call is worth 8×. Because the payoff is cut off at zero, <b>big down moves don't hurt more, but big up moves help more</b>.
+So an option is a bet on <b>how much</b> the price moves, not just which way. That's why option traders talk about volatility more than about direction, and why options are quoted in
+<b>implied volatility</b> (§8).</p>
+
+<h2>4. The key idea: price by replication, not by guessing</h2>
+<p>Here's the surprising part. You might think the option's price depends on how likely the stock is to go up. <b>It doesn't</b> (in the model). Let's see why with the simplest possible world.</p>
+<p><b>One-step world:</b> the stock is ₹100 today. Tomorrow it is either ₹120 or ₹80. Interest rate is 0. A call with K = 100 pays ₹20 (if up) or ₹0 (if down). What's the call worth today?</p>
+<h3>Step 1: build a copy out of shares</h3>
+<p>Hold Δ shares. Choose Δ so that "Δ shares minus 1 call" has <b>the same value in both outcomes</b>:</p>
+<ul>
+<li>Up: 120Δ − 20. Down: 80Δ − 0.</li>
+<li>Set equal: 120Δ − 20 = 80Δ, so 40Δ = 20, so <b>Δ = 0.5</b>.</li>
+<li>Check: up gives 60 − 20 = 40; down gives 40 − 0 = 40. <b>Riskless: ₹40 either way.</b></li>
+</ul>
+<h3>Step 2: a riskless portfolio must cost what it pays</h3>
+<p>With zero interest, something that pays ₹40 for sure costs ₹40 today (otherwise someone makes free money, an <b>arbitrage</b>, and their trading pushes the price back).
+Today's cost of the portfolio is 0.5 × 100 − C = 50 − C. So 50 − C = 40, and <b>C = ₹10</b>.</p>
+<h3>Step 3: notice what we never used</h3>
+<p>We never needed the probability of going up! Whether up is 90% or 10% likely, the call is ₹10, because anyone can manufacture its payoff from shares and cash. The probability is already "inside" the
+stock price of ₹100.</p>
+<p>Mathematically we can get the same answer by pretending the up-probability is the q that makes the stock's expected return zero (equal to the interest rate):
+100 = q·120 + (1 − q)·80, so q = 0.5, and C = 0.5 × 20 = 10. This q is the <b>risk-neutral probability</b>. It's a calculation device, not anyone's belief.
+<b>"Price = discounted expected payoff under risk-neutral probabilities"</b> is the one formula behind all derivative pricing.</p>
+<p>Chain many small steps together and you get the <b>binomial tree</b> (in <a href="../../projects/03_options_pricer/README.md">project 03</a>). Let the steps become infinitely small and you get Black-Scholes.</p>
+
+<h2>5. Black-Scholes, read as a sentence</h2>
+<p>For a European call (no dividends):</p>
+<pre>
+C = S·N(d1) − K·e^(−rT)·N(d2)
+d1 = [ ln(S/K) + (r + σ²/2)·T ] / (σ√T)        d2 = d1 − σ√T
+</pre>
+<p>Read it as: <b>C = (shares you hold in the copy × price) − (money you borrow)</b>, exactly the replication from §4:</p>
+<ul>
+<li><b>N(d1)</b> is Δ, the number of shares in the replicating portfolio.</li>
+<li><b>N(d2)</b> is the risk-neutral probability the option finishes in the money; K·e<sup>−rT</sup>·N(d2) is the present value of the strike you expect to pay.</li>
+<li><b>σ√T</b> shows up because, from page 07, the spread of possible prices at expiry grows like σ√T. That single number controls how "wide" the future is.</li>
+<li>N(·) is the normal distribution's cumulative probability. It comes from the CLT: many small random steps add up to a bell curve (of the log price).</li>
+</ul>
+<p><b>Worked example:</b> S = K = 100, σ = 20%, T = 1 year, r = 0. Then d1 = (0 + 0.02)/0.2 = 0.1, d2 = −0.1, N(0.1) ≈ 0.540, N(−0.1) ≈ 0.460.
+C = 100 × 0.540 − 100 × 0.460 ≈ <b>₹7.97</b>.</p>
+<p><b>Mental shortcut for ATM options</b> (great in interviews): C ≈ 0.4 × σ × √T × S = 0.4 × 0.2 × 1 × 100 = <b>₹8</b>. (The 0.4 is 1/√(2π).) Puts are worth the same ATM when r = 0.</p>
+<p><b>The model's assumptions</b> (all false in reality, which is why traders adjust it): constant volatility, continuous trading with no costs, log-normal prices (no jumps, no fat tails).</p>
+
+<h2>6. Put-call parity: a free consistency check</h2>
+<p>Hold a call and sell a put, same K and expiry. At expiry: if S &gt; K, the call pays S − K and the put is worthless; if S &lt; K, you owe K − S on the put. Either way you have <b>S − K</b>, the same as owning the stock and owing K.
+So <b>C − P = S − K·e<sup>−rT</sup></b>, always, regardless of any model. If market prices break it, there's an arbitrage. Traders use it to sanity-check quotes, and it's a favourite interview question.</p>
+
+<h2>7. The Greeks: how the option's price reacts</h2>
+<p>An options trader's book has thousands of options. Rather than track each, they ask: "if X changes a little, how much do I gain or lose?" Each answer is a Greek letter.</p>
+<table border="1" cellpadding="4">
+<tr><th>Greek</th><th>Question it answers</th><th>Intuition</th><th>Typical values (long call)</th></tr>
+<tr><td><b>Delta (Δ)</b></td><td>if the stock moves ₹1, how much does the option move?</td><td>the number of shares in the replicating copy; also "how stock-like is it"</td><td>~0 deep OTM, ~0.5 ATM, ~1 deep ITM</td></tr>
+<tr><td><b>Gamma (Γ)</b></td><td>if the stock moves ₹1, how much does delta change?</td><td>the curvature of the payoff (the kink, smoothed). High gamma means delta changes fast, so you must re-hedge often</td><td>highest ATM and near expiry</td></tr>
+<tr><td><b>Vega</b></td><td>if volatility rises 1 point, how much does the option gain?</td><td>§3: more volatility means more value</td><td>highest ATM, larger for long-dated options</td></tr>
+<tr><td><b>Theta (Θ)</b></td><td>how much value is lost each day that passes?</td><td>the insurance gets cheaper as less time remains in which something can happen</td><td>negative for option buyers</td></tr>
+<tr><td><b>Rho (ρ)</b></td><td>if interest rates rise 1 point?</td><td>matters for long-dated options; small otherwise</td><td>positive for calls</td></tr>
+</table>
+<h3>The trade-off that defines options trading: gamma vs theta</h3>
+<p>If you <b>buy</b> an option and keep it delta-hedged, you profit from big moves (gamma: each move lets you re-hedge at a gain) but lose a little every day (theta). If you <b>sell</b> it, the reverse:
+you earn theta daily but lose on big moves. In Black-Scholes, these exactly balance if realised volatility equals implied volatility. So an option trader's real question is
+<b>"will the stock move more or less than the option price assumes?"</b>. Watch this happen in <a href="../../python/notebooks/05_options_pricing_and_hedging.ipynb">notebook 05</a>'s delta-hedging simulation.</p>
+
+<h2>8. Implied volatility and the smile</h2>
+<p>Every input to Black-Scholes is observable (S, K, T, r) except σ, the <i>future</i> volatility. So traders flip the formula: take the option's market price and solve for the σ that produces it.
+That's the <b>implied volatility</b> (IV): the market's consensus on how much the stock will move. Options are compared and quoted in IV, the way bonds are quoted in yield, because it normalises away strike and expiry.</p>
+<p>If Black-Scholes were exactly right, every strike would have the same IV. In reality, IV plotted against strike forms a <b>smile</b> or <b>skew</b>: low-strike puts have higher IV.
+Why? Crashes happen (fat tails, page 07 §4), people pay up for crash insurance, and since 1987 the market prices that in. The smile is the market's correction to the model's assumptions.</p>
+
+<h2>Common confusions</h2>
+<ul>
+<li><b>"The option price depends on whether I think the stock will go up."</b> Not in the replication argument. Your view affects whether you <i>should buy</i> it at the market price, not the arbitrage-free price.</li>
+<li><b>"Delta is the probability of finishing ITM."</b> Close but not equal: that's N(d2) (in the risk-neutral world). Delta is N(d1). They're near each other for short-dated options.</li>
+<li><b>"Selling options is free money because most expire worthless."</b> You collect small premiums often and occasionally lose huge amounts (negative gamma). The EV depends on whether the premium was fair.</li>
+<li><b>"Implied volatility is a forecast that's usually right."</b> It's a price. It includes a risk premium, and is often higher than the volatility that actually happens.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>Stock ₹50, tomorrow either ₹60 or ₹40, r = 0. Price a put with K = 50 by replication.
+<details><summary>answer</summary>The put pays 0 (up) or 10 (down). Hold Δ shares plus 1 put and make it riskless: up 60Δ + 0, down 40Δ + 10. Setting them equal gives 20Δ = 10, so Δ = 0.5, and the portfolio is worth 30 either way. Its cost today is 0.5×50 + P = 30, so <b>P = 5</b>. Check with risk-neutral q: 50 = 60q + 40(1−q) gives q = 0.5, so P = 0.5×10 = 5.</details></li>
+<li>Use the ATM shortcut: S = 200, σ = 30%, T = 3 months. Rough call price?
+<details><summary>answer</summary>0.4 × 0.3 × √0.25 × 200 = 0.4 × 0.3 × 0.5 × 200 = ₹12.</details></li>
+<li>Why is gamma highest for ATM options near expiry?
+<details><summary>answer</summary>Near expiry the payoff is close to its sharp kink at the strike. For ATM options a small stock move flips the option between "probably worthless" (Δ ≈ 0) and "probably exercised" (Δ ≈ 1), so delta changes very quickly.</details></li>
+<li>C = 12, P = 7, S = 100, K = 100, r = 0, same expiry. Is there an arbitrage?
+<details><summary>answer</summary>Parity requires C − P = S − K = 0, but C − P = 5. The call is rich relative to the put: sell the call, buy the put and buy the stock, locking in ₹5 at no risk (ignoring costs).</details></li>
+<li>Why do OTM puts on an index trade at higher implied vol than OTM calls?
+<details><summary>answer</summary>Markets crash down more violently than they rally (fat left tail), and investors pay extra for crash protection. That demand raises put prices and hence their implied volatility: the skew.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>Run <a href="../../python/notebooks/05_options_pricing_and_hedging.ipynb">notebook 05</a>: compare the binomial tree with Black-Scholes as steps increase, and watch the delta hedge.</li>
+<li>Read <a href="../../projects/03_options_pricer/README.md">project 03</a>'s pricer and find d1, d2, N(d1) and the Newton solver for implied vol.</li>
+<li>Then the reference sheet <a href="../derivatives.html">derivatives.html</a>.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

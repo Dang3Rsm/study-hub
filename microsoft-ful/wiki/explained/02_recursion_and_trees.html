@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>02 · Recursion and trees</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="01_complexity_big_o.html">01</a> | next: <a href="03_dsa_patterns_how_to_recognise.html">03</a> | code: <a href="../../dsa/03_trees_bst.cpp">dsa/03_trees_bst.cpp</a>, <a href="../../dsa/02_linked_lists.cpp">dsa/02_linked_lists.cpp</a></p>
+<hr>
+<h1>02 · Recursion and trees: how to think, not just what to type</h1>
+<p><i>Read time: about 55 minutes. Prerequisites: page 01; functions in any language.</i></p>
+
+<h2>The question this page answers</h2>
+<p>Recursion feels like magic: "how can a function call itself and somehow get the right answer?" Trees feel hard because every solution is recursive.
+The trick is to stop trying to trace every call in your head and start <b>trusting</b> the function, and this page explains exactly why that trust is justified.</p>
+
+<h2>1. What actually happens when a function calls itself</h2>
+<p>Each function call gets its own <b>frame</b> on the <b>call stack</b>: its own copy of its parameters and local variables, plus a note of where to return.
+A recursive call is just a call: a <b>new</b> frame with <b>new</b> variables. The caller's frame waits, untouched, until the callee returns.</p>
+<pre>
+int fact(int n) {
+    if (n == 0) return 1;       // base case
+    return n * fact(n - 1);     // recursive case
+}
+
+fact(3)
+ └─ waits for fact(2)                 stack grows downward:
+     └─ waits for fact(1)               [fact(3): n=3]
+         └─ waits for fact(0)           [fact(2): n=2]
+             returns 1                  [fact(1): n=1]
+         returns 1*1 = 1                [fact(0): n=0]  ← top
+     returns 2*1 = 2
+ returns 3*2 = 6
+</pre>
+<p>Analogy: you're in a queue at a cinema and want to know your position. You ask the person in front, "what's your position?" They ask the person in front of them, and so on, until
+the first person says "1" (the <b>base case</b>). Each answer comes back and each person adds 1. Nobody needed to see the whole queue; each person did one small step and trusted the person in front.</p>
+<p>Two consequences:</p>
+<ul>
+<li><b>Space:</b> the stack holds one frame per pending call. Recursion depth d costs O(d) memory. Too deep (say 10<sup>5</sup> frames in C++ or the default limit of 1000 in Python) causes a <b>stack overflow</b>.</li>
+<li><b>Every recursion needs a base case</b> that is reached, otherwise it never stops.</li>
+</ul>
+
+<h2>2. The leap of faith (and why it's not faith)</h2>
+<p>To write a recursive function, don't trace it. Do this instead:</p>
+<ol>
+<li><b>State precisely what the function returns</b>, in words. "<code>height(node)</code> returns the number of nodes on the longest path from <code>node</code> down to a leaf; 0 for null."</li>
+<li><b>Handle the smallest input directly</b> (the base case).</li>
+<li><b>Assume the function already works for smaller inputs</b>, and use those answers to build the answer for the current input.</li>
+</ol>
+<pre>
+int height(Node* node) {
+    if (!node) return 0;                                   // step 2
+    return 1 + max(height(node->left), height(node->right)); // step 3: trust the smaller calls
+}
+</pre>
+<p><b>Why the trust is justified:</b> it's mathematical induction. If the base case is right, and "correct for smaller inputs ⇒ correct for this input", then it's correct for all inputs, because
+every call chain eventually reaches the base case. You proved the cinema queue works without walking the whole line.</p>
+
+<h2>3. Trees: the natural home of recursion</h2>
+<p>A <b>binary tree</b> is either empty, or a node with a value and two children that are <i>themselves binary trees</i>. The definition is recursive, so recursive code fits it exactly:
+<b>"solve for the left subtree, solve for the right subtree, combine with this node."</b></p>
+<p>Almost every tree problem is one of two shapes:</p>
+<h3>Shape 1: information flows UP (return values), "bottom-up"</h3>
+<p>The node's answer depends on its children's answers. Examples: height, size, sum, "is it balanced?", diameter, lowest common ancestor, max path sum.</p>
+<p><b>Worked example: diameter</b> (longest path between any two nodes, counted in edges). Pause and predict: does the longest path have to pass through the root?</p>
+<p>No. It might live entirely inside the left subtree. Here's the thinking:</p>
+<ul>
+<li>Every path has one "highest" node, where it bends. At that node, the path goes down the left side and down the right side.</li>
+<li>So at each node, the best path bending <i>here</i> has length height(left) + height(right).</li>
+<li>The answer is the maximum of that over all nodes. We compute heights bottom-up anyway, so update a global best as we go: <b>one pass, O(n)</b>.</li>
+</ul>
+<pre>
+int best = 0;
+int depth(Node* n) {                       // returns height; side effect: updates best
+    if (!n) return 0;
+    int L = depth(n->left), R = depth(n->right);
+    best = max(best, L + R);               // path bending at n
+    return 1 + max(L, R);                  // what my parent needs from me
+}
+</pre>
+<p>This is the most important tree trick: <b>what the function returns to its parent</b> (height) <b>can differ from the final answer</b> (diameter). The same pattern solves "maximum path sum".</p>
+
+<h3>Shape 2: information flows DOWN (parameters), "top-down"</h3>
+<p>The node needs something from its ancestors. Pass it as a parameter. Examples: "is this a valid BST?" (pass down the allowed range), "path sum from root equals k?" (pass down the remaining sum),
+printing all root-to-leaf paths (pass down the current path).</p>
+<p><b>Validating a BST, and the classic mistake:</b> checking only <code>left.val &lt; node.val &lt; right.val</code> is wrong. Every node in the <i>whole</i> left subtree must be smaller.
+Example: root 10, left child 5, and 5's right child is 12. Locally, 5 &lt; 12 is fine, but 12 sits in 10's left subtree. The fix passes the allowed range down:</p>
+<pre>
+bool valid(Node* n, long lo, long hi) {
+    if (!n) return true;
+    if (n->val &lt;= lo || n->val &gt;= hi) return false;
+    return valid(n->left, lo, n->val) &amp;&amp; valid(n->right, n->val, hi);
+}
+</pre>
+
+<h2>4. Traversals: the order you visit things</h2>
+<table border="1" cellpadding="4">
+<tr><th>Traversal</th><th>Order</th><th>Why you'd use it</th></tr>
+<tr><td>Preorder</td><td>node, left, right</td><td>copying or serialising a tree (you need the parent before the children)</td></tr>
+<tr><td>Inorder</td><td>left, node, right</td><td>on a BST this visits values in <b>sorted order</b>; kth smallest, validate BST</td></tr>
+<tr><td>Postorder</td><td>left, right, node</td><td>bottom-up answers (height, deleting a tree: children before parent)</td></tr>
+<tr><td>Level order (BFS)</td><td>level by level, using a queue</td><td>anything about levels: right side view, zigzag, minimum depth</td></tr>
+</table>
+<p>DFS traversals use the call stack (or your own stack); BFS uses a queue. Page <a href="04_graphs.html">04</a> shows these are the same two ideas used on graphs.</p>
+
+<h2>5. Binary search trees: why they're fast, and when they aren't</h2>
+<p>A BST keeps every left descendant smaller and every right one larger. Searching is binary search on a tree: each comparison discards one whole subtree. If the tree is <b>balanced</b> (height ≈ log n),
+search, insert and delete are O(log n). But insert 1, 2, 3, 4, 5 in order into a plain BST and you get a "tree" that is a straight line: height n, so O(n). That's why real libraries use
+<b>self-balancing</b> trees (red-black trees in C++ <code>std::map</code> and Java <code>TreeMap</code>), which rotate nodes to keep the height O(log n).</p>
+
+<h2>6. Recursion on lists, and backtracking</h2>
+<p>A linked list is also recursive: a node followed by a (smaller) list. Reversing a list recursively: "reverse the rest, then attach me at the end". Iterative versions are preferred in production because of stack depth,
+but the recursive view helps you think.</p>
+<p><b>Backtracking</b> is recursion that explores choices: "choose, recurse, undo the choice". Generating all subsets of {a, b, c}: at each element, branch into "include" or "exclude".
+The recursion tree has 2<sup>n</sup> leaves, which is why subsets cost O(2<sup>n</sup>) (page 01's table). See <a href="../../dsa/08_backtracking_bits_tries.cpp">dsa/08</a>.</p>
+<pre>
+void subsets(int i, vector&lt;int&gt;&amp; cur) {
+    if (i == n) { output(cur); return; }
+    cur.push_back(a[i]); subsets(i + 1, cur); cur.pop_back();   // choose, explore, UNDO
+    subsets(i + 1, cur);                                         // don't choose
+}
+</pre>
+<p>The "undo" step is what makes it backtracking: <code>cur</code> is shared, so after exploring a branch you restore it before trying the next.</p>
+
+<h2>7. When recursion gets slow</h2>
+<p>Naive Fibonacci, <code>fib(n) = fib(n−1) + fib(n−2)</code>, recomputes the same values exponentially many times (fib(3) is computed again and again). Remembering answers (memoisation) fixes it,
+and that's the doorway to dynamic programming, page <a href="05_dynamic_programming.html">05</a>.</p>
+
+<h2>Common confusions</h2>
+<ul>
+<li><b>"I need to trace every call to be sure."</b> Trace one small example to check the base case and the combine step, then trust induction.</li>
+<li><b>"Recursive solutions use no extra space."</b> They use O(depth) stack. A skewed tree has depth n.</li>
+<li><b>"Global variables in recursion are bad style."</b> A shared "best so far" (as in diameter) is a standard, accepted pattern. Pass it by reference or make it a member if you prefer.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>Write, in words, what a function should return to solve "count nodes in a tree".
+<details><summary>answer</summary>count(node) = 0 if null, else 1 + count(left) + count(right). O(n) time, O(height) space.</details></li>
+<li>Why is checking only immediate children insufficient to validate a BST?
+<details><summary>answer</summary>The BST property constrains whole subtrees. A deep node can satisfy its parent but violate an ancestor's bound, so you must pass down the (low, high) range.</details></li>
+<li>Diameter: what does the helper return, and what does it record?
+<details><summary>answer</summary>It returns the height (what the parent needs) and records L + R at each node as a candidate diameter (the path bending there).</details></li>
+<li>Which traversal gives a BST's values in sorted order, and why?
+<details><summary>answer</summary>Inorder: everything in the left subtree is smaller than the node, which is smaller than everything in the right, so left-node-right visits values in increasing order.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>Read <a href="../../dsa/03_trees_bst.cpp">dsa/03_trees_bst.cpp</a>. For each function, first write in words "what does it return?" and classify it as top-down or bottom-up.</li>
+<li>Solve from the <a href="../../dsa/README.md">problem list</a>: maximum depth, diameter, validate BST, lowest common ancestor, binary tree maximum path sum (in that order).</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

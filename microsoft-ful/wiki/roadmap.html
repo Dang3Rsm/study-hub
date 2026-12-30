@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Roadmap: 20 weeks to Microsoft SDE</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | <a href="../index.html">Root index</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/index.html">index</a>. This page is the short reference to revise from afterwards.</p>
+<h1>Roadmap: 20 weeks to interview-ready (Microsoft SDE / new grad)</h1>
+<p>Assumes you know one programming language at a basic level and have about 4–5 focused hours a day alongside final-year coursework.
+Short on time? Phases 1–2 and 4 matter most: coding rounds decide most loops.</p>
+
+<h2>Daily routine (non-negotiable)</h2>
+<ul>
+<li><b>2 DSA problems</b> (1 new pattern problem + 1 re-solve from your error log). Speak your approach aloud before coding.</li>
+<li><b>45 min of the week's topic</b>: read the wiki page, run the code, do one exercise.</li>
+<li><b>10 min of flashcards</b> from the <a href="glossary.html">glossary</a> and the interview Q&amp;A pages.</li>
+<li>Weekly: one timed contest (LeetCode weekly or Codeforces Div 2/3) and one mock interview from week 8.</li>
+</ul>
+
+<h2>Phase 1: Foundations (weeks 1–4)</h2>
+<table border="1" cellpadding="4">
+<tr><th>Week</th><th>DSA (<a href="../dsa/README.md">dsa/</a>)</th><th>Topic</th><th>Deliverable</th></tr>
+<tr><td>1</td><td>arrays, strings, hashing, two pointers (01)</td><td><a href="languages.html">your interview language</a> + <a href="../python/notebooks/00_python_for_coding_interviews.ipynb">NB 00</a></td><td>30 easy problems; can write without an IDE</td></tr>
+<tr><td>2</td><td>sliding window, matrices (01), binary search (05)</td><td>complexity analysis, recursion</td><td>pattern notes for windows and binary search on the answer</td></tr>
+<tr><td>3</td><td>linked lists (02)</td><td><a href="oop_lld.html">OOP pillars, SOLID</a> (S01, S02)</td><td>all of 02 re-implemented from memory</td></tr>
+<tr><td>4</td><td>stacks, queues, monotonic stack, heaps (04)</td><td>sorting algorithms by hand (05)</td><td>merge/quick/heap sort from scratch, timed</td></tr>
+</table>
+
+<h2>Phase 2: Core DSA + CS fundamentals (weeks 5–11)</h2>
+<table border="1" cellpadding="4">
+<tr><th>Week</th><th>DSA</th><th>Topic</th><th>Deliverable</th></tr>
+<tr><td>5</td><td>trees and BSTs (03)</td><td><a href="os.html">OS 1</a>: processes, threads, scheduling + <a href="../os/simulators.py">simulators</a></td><td>OS experiments 01–02 run and explained</td></tr>
+<tr><td>6</td><td>trees continued (serialize, LCA, BST to DLL)</td><td><a href="os.html">OS 2</a>: synchronisation, deadlock (experiments 03–06)</td><td>explain producer-consumer and deadlock fixes on a whiteboard</td></tr>
+<tr><td>7</td><td>graphs: BFS, DFS, topological sort (06)</td><td><a href="os.html">OS 3</a>: memory, paging, VM (07), IPC (08), <a href="../python/notebooks/02_os_scheduling_and_memory.ipynb">NB 02</a></td><td>solve 10 numerical OS questions by hand</td></tr>
+<tr><td>8</td><td>graphs: union-find, Dijkstra, MST</td><td><a href="dbms.html">DBMS 1</a>: SQL, <a href="../dbms_sql/README.md">30 exercises</a></td><td>SQL exercises 1–20 pass in practice mode; first mock interview</td></tr>
+<tr><td>9</td><td>DP 1: 1D, knapsack, grid (07)</td><td><a href="dbms.html">DBMS 2</a>: normalisation, indexing, transactions (<a href="../dbms_sql/internals_demo.py">demo</a>)</td><td>all 30 SQL exercises; explain ACID and isolation anomalies</td></tr>
+<tr><td>10</td><td>DP 2: strings, intervals, state machines</td><td><a href="networks.html">Networks</a> + <a href="../python/notebooks/03_computer_networks_hands_on.ipynb">NB 03</a></td><td>"what happens when you type a URL" in 5 minutes</td></tr>
+<tr><td>11</td><td>backtracking, bits, tries, greedy (08)</td><td><a href="oop_lld.html">patterns</a> (S03) + concurrency (C01)</td><td>contest rating moving up; 150 problems total</td></tr>
+</table>
+
+<h2>Phase 3: Design + projects (weeks 12–16)</h2>
+<table border="1" cellpadding="4">
+<tr><th>Week</th><th>DSA</th><th>Topic</th><th>Deliverable</th></tr>
+<tr><td>12</td><td>design data structures (09): LRU, LFU...</td><td>LLD case studies L01–L03</td><td>parking lot designed in 45 min without looking</td></tr>
+<tr><td>13</td><td>mixed medium sets (timed)</td><td>LLD L04–L06 + 2 self-designed LLDs</td><td><a href="../projects/01_url_shortener/README.md">project 01</a> built by you</td></tr>
+<tr><td>14</td><td>mixed medium/hard</td><td><a href="system_design.html">system design</a> framework + <a href="../python/notebooks/01_system_design_building_blocks.ipynb">NB 01</a></td><td>URL shortener and rate limiter designs</td></tr>
+<tr><td>15</td><td>company-tagged problem list</td><td>distributed concepts (<a href="../python/notebooks/04_distributed_systems_concepts.ipynb">NB 04</a>), <a href="cloud_azure.html">cloud</a></td><td><a href="../projects/README.md">project 02 or 04</a> built by you</td></tr>
+<tr><td>16</td><td>re-solve the error log</td><td><a href="engineering_practices.html">engineering practices</a>, resume</td><td>resume final; GitHub READMEs polished; 250 problems</td></tr>
+</table>
+
+<h2>Phase 4: Interview mode (weeks 17–20)</h2>
+<ul>
+<li>Two mock interviews a week (peers, seniors, Pramp-style platforms). Record one and watch it: you'll fix habits quickly.</li>
+<li>Work through the <a href="../interview/index.html">interview hub</a>: every Q&amp;A page answered aloud.</li>
+<li>Prepare 6 STAR stories (<a href="../interview/behavioral_and_resume.html">behavioural page</a>) and 2 project deep-dives with numbers.</li>
+<li>Timed online assessments: 2 problems in 60–90 min, on an unfamiliar editor.</li>
+</ul>
+
+<h2>Readiness checklist</h2>
+<ul>
+<li>[ ] I solve an unseen LeetCode medium in under 25 minutes, including talking, testing and edge cases, about 70% of the time.</li>
+<li>[ ] I can write LRU cache, BST to DLL, serialize a tree, merge k lists, and Dijkstra without help, compiled first try.</li>
+<li>[ ] I can design a parking lot / elevator / file system with clean classes in 45 minutes and discuss thread safety.</li>
+<li>[ ] I can explain process vs thread, paging, deadlock, mutex vs semaphore, ACID, isolation levels, indexes, TCP vs UDP, DNS, HTTPS, each in 2 minutes.</li>
+<li>[ ] I can sketch a URL shortener, rate limiter, chat and news feed design with estimates and trade-offs.</li>
+<li>[ ] I can talk for 10 minutes about two projects: design, hardest bug, testing, numbers, what I'd change.</li>
+<li>[ ] I have 6 behavioural stories, including a failure and a conflict, each ending with what I learned.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

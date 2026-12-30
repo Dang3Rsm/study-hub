@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Data Structures &amp; Algorithms</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | <a href="../index.html">Root index</a> | Code: <a href="../dsa/">dsa/</a> | Problem list: <a href="../dsa/README.md">dsa/README.md</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> The intuition-first DSA guides (complexity, recursion, patterns, dynamic programming) are in the sibling folder: <a href="../../microsoft-ful/wiki/explained/index.html">microsoft-ful explained</a>.</p>
+<h1>Data Structures &amp; Algorithms</h1>
+<p>Every quant dev process has 1–3 coding rounds. Expect LeetCode medium/hard in C++ or Python, with follow-ups on complexity, memory layout and streaming.</p>
+
+<h2>Study plan (8 weeks alongside other topics)</h2>
+<table border="1" cellpadding="4">
+<tr><th>Week</th><th>Patterns</th><th>Code</th></tr>
+<tr><td>1</td><td>Arrays, hashing, two pointers, prefix sums, Kadane, sliding window</td><td><a href="../dsa/01_arrays_two_pointers_sliding_window.cpp">01</a></td></tr>
+<tr><td>2</td><td>Binary search (incl. on the answer), sorting algorithms, quickselect</td><td><a href="../dsa/02_binary_search_sorting.cpp">02</a></td></tr>
+<tr><td>3</td><td>Linked lists, stacks, monotonic stack/deque, LRU cache</td><td><a href="../dsa/03_linked_lists_stacks_queues.cpp">03</a></td></tr>
+<tr><td>4</td><td>Trees, BST, heaps (top-k, k-way merge, streaming median), tries</td><td><a href="../dsa/04_trees_heaps_tries.cpp">04</a></td></tr>
+<tr><td>5</td><td>Fenwick / segment trees; graphs: BFS/DFS, topo sort, union-find</td><td><a href="../dsa/04_trees_heaps_tries.cpp">04</a>, <a href="../dsa/05_graphs.cpp">05</a></td></tr>
+<tr><td>6</td><td>Shortest paths (Dijkstra, Bellman-Ford = FX arbitrage), MST</td><td><a href="../dsa/05_graphs.cpp">05</a></td></tr>
+<tr><td>7</td><td>Dynamic programming, including the stock-trading family</td><td><a href="../dsa/06_dynamic_programming.cpp">06</a></td></tr>
+<tr><td>8</td><td>Bit manipulation, math, reservoir sampling, KMP, backtracking, intervals, greedy</td><td><a href="../dsa/07_bits_math_strings.cpp">07</a>, <a href="../dsa/08_backtracking_intervals_greedy.cpp">08</a></td></tr>
+</table>
+
+<h2>Quant-flavoured problems (practise these specifically)</h2>
+<ul>
+<li>Design an order book (add/cancel/modify/match, best bid/ask in O(1)). See <a href="../projects/01_order_book/README.md">project 01</a>.</li>
+<li>Streaming median / percentile of latencies (two heaps; or a histogram when values are bounded).</li>
+<li>Moving average / VWAP over the last N trades or last T seconds (ring buffer / deque).</li>
+<li>Sliding window maximum (monotonic deque) for a rolling high.</li>
+<li>Best time to buy and sell stock, all 6 variants (DP state machine).</li>
+<li>Merge K sorted tick streams by timestamp (heap).</li>
+<li>Currency arbitrage detection (Bellman-Ford on −log rates).</li>
+<li>Top-K symbols by volume in a stream (heap + hash map; Count-Min sketch for approximate answers).</li>
+<li>Rate limiter / message throttle (token bucket, sliding window log).</li>
+<li>Implement an LRU cache and an LFU cache.</li>
+<li>Time-based key-value store (binary search on timestamps), i.e. "price as of time t".</li>
+<li>Random pick with weights (prefix sums + binary search); reservoir sampling.</li>
+</ul>
+
+<h2>Theory you should be able to state</h2>
+<ul>
+<li>Big-O, Θ, Ω; amortised analysis (vector doubling: O(1) amortised push_back); master theorem for divide and conquer.</li>
+<li>Lower bound for comparison sorting Ω(n log n) (decision-tree argument).</li>
+<li>Hash tables: chaining vs open addressing, load factor, rehashing, hash flooding attacks.</li>
+<li>Balanced BSTs: red-black (std::map), AVL; B-trees (databases); skip lists.</li>
+<li>Heaps: sift up/down, build-heap in O(n).</li>
+<li>Graph representations: adjacency list vs matrix; when Dijkstra fails (negative edges).</li>
+<li>DP vs greedy (optimal substructure + overlapping subproblems vs greedy-choice property).</li>
+<li>P vs NP, NP-complete examples (knapsack, TSP, SAT) and pseudo-polynomial DP.</li>
+</ul>
+<p>Book: <i>Introduction to Algorithms</i> (CLRS) as a reference; <i>The Algorithm Design Manual</i> (Skiena) for intuition; <i>Elements of Programming Interviews in C++</i> for practice.</p>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

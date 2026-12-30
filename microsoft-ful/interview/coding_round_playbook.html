@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Coding round playbook</title></head>
+<body>
+<p><a href="index.html">Interview hub</a> | <a href="../wiki/dsa.html">DSA wiki</a> | <a href="../dsa/README.md">problem list</a></p>
+<hr>
+<h1>Coding round playbook (45 minutes)</h1>
+
+<h2>The script</h2>
+<table border="1" cellpadding="4">
+<tr><th>Minute</th><th>Step</th><th>What you say or do</th></tr>
+<tr><td>0–5</td><td>Understand</td><td>Restate the problem. Ask: input size? Value range (negatives, overflow)? Duplicates? Empty input? Sorted? Return format? Can I modify the input? Work through 1–2 examples, including an edge case.</td></tr>
+<tr><td>5–10</td><td>Brute force</td><td>"The simplest approach is ..., which is O(n²) time and O(1) space." Don't code it unless asked; it proves you have a baseline.</td></tr>
+<tr><td>10–17</td><td>Optimise</td><td>Name the bottleneck ("we recompute the window sum"), pick a pattern ("a sliding window removes the repeated work"), state the new complexity. <b>Get the interviewer's agreement before coding.</b></td></tr>
+<tr><td>17–35</td><td>Code</td><td>Clean code, helper functions, meaningful names. Narrate briefly ("this loop keeps the window valid..."). Leave a TODO rather than stalling on minor details.</td></tr>
+<tr><td>35–42</td><td>Test</td><td>Dry-run line by line with a small example, tracking variables aloud. Then edge cases: empty, one element, all the same, max values, negatives. Fix bugs calmly.</td></tr>
+<tr><td>42–45</td><td>Follow-ups</td><td>Complexity again; "what if the data doesn't fit in memory / arrives as a stream / multiple threads call it?"</td></tr>
+</table>
+
+<h2>Edge-case checklist by data type</h2>
+<ul>
+<li><b>Arrays:</b> empty, size 1, all equal, sorted or reverse-sorted, negatives, zeros, duplicates, int overflow in sums or products.</li>
+<li><b>Strings:</b> empty, one character, all the same character, case sensitivity, spaces and punctuation, Unicode (mention it).</li>
+<li><b>Linked lists:</b> null head, one node, two nodes, cycles, the operation at the head or tail (use a dummy node).</li>
+<li><b>Trees:</b> null root, single node, skewed (it's a list: recursion depth!), duplicates in a BST, negative values in path sums.</li>
+<li><b>Graphs:</b> disconnected components, cycles, self-loops, multiple edges, unreachable target.</li>
+<li><b>Numbers:</b> 0, negative, INT_MIN (−INT_MIN overflows), division by zero, floating-point comparison.</li>
+<li><b>Intervals:</b> touching endpoints ([1,2] and [2,3]: do they overlap?), nested, unsorted input.</li>
+</ul>
+
+<h2>When you're stuck</h2>
+<ol>
+<li>Work a bigger example by hand and watch what <i>you</i> do. That's the algorithm.</li>
+<li>Ask "what if the input were sorted?" or "what would a hash map give me?" or "can I binary search the answer?"</li>
+<li>Solve a simpler version: smaller constraints, 1D instead of 2D, k = 1.</li>
+<li>Say your partial idea aloud. Interviewers hint more readily when they hear your direction.</li>
+<li>Run through the <a href="../wiki/dsa.html">pattern table</a> of signals.</li>
+</ol>
+
+<h2>Things that cost points</h2>
+<ul>
+<li>Coding in silence; not testing; claiming "it works" without a dry run.</li>
+<li>Over-clever one-liners; single-letter names everywhere; copy-pasted blocks instead of a helper.</li>
+<li>Ignoring a hint, or arguing with it. Say "Good point, let me reconsider" and do so.</li>
+<li>Getting complexity wrong, especially forgetting recursion stack space or hidden O(n) operations (string concatenation, <code>list.pop(0)</code>, slicing).</li>
+</ul>
+
+<h2>Practice set: frequently reported Microsoft-style problems, with one-line approach hints</h2>
+<p>Try each first. Open the hint only after 10 minutes. Reference code is in <a href="../dsa/README.md">dsa/</a>.</p>
+<ol>
+<li>Reverse a linked list in groups of k. <details><summary>hint</summary>Count k nodes ahead; reverse that segment; connect the previous group's tail; dummy head. (02)</details></li>
+<li>Convert a BST into a sorted circular doubly linked list in place. <details><summary>hint</summary>Inorder traversal, keeping <code>prev</code>; link prev↔cur; at the end link head↔tail. (03)</details></li>
+<li>LRU cache with O(1) get and put. <details><summary>hint</summary>Hash map key → list iterator; list front = most recent; splice on access. (09)</details></li>
+<li>Serialize and deserialize a binary tree. <details><summary>hint</summary>Preorder with null markers; deserialise by consuming tokens recursively. (03)</details></li>
+<li>Spiral order of a matrix; rotate an image in place. <details><summary>hint</summary>Four boundaries shrinking / transpose then reverse rows. (01)</details></li>
+<li>String to integer (atoi). <details><summary>hint</summary>Skip spaces, read the sign, accumulate digits in 64-bit, clamp on overflow, stop at a non-digit. (01)</details></li>
+<li>Lowest common ancestor of a binary tree. <details><summary>hint</summary>Return the node if it matches p or q; if both subtrees return non-null, the current node is the LCA. (03)</details></li>
+<li>Merge k sorted lists. <details><summary>hint</summary>Min-heap of list heads, O(N log k); or divide and conquer pairwise merging. (02)</details></li>
+<li>Number of islands; rotting oranges. <details><summary>hint</summary>BFS or DFS flood fill / multi-source BFS counting levels. (06)</details></li>
+<li>Copy a list with random pointers. <details><summary>hint</summary>Interleave copies after the originals, set randoms via <code>orig.random.next</code>, unweave. O(1) extra space. (02)</details></li>
+<li>Longest palindromic substring. <details><summary>hint</summary>Expand around 2n−1 centres, O(n²) time, O(1) space; Manacher's is O(n). (01)</details></li>
+<li>Course schedule / alien dictionary. <details><summary>hint</summary>Build a graph, Kahn's topological sort; fewer than n nodes output means a cycle. (06)</details></li>
+<li>Minimum window substring. <details><summary>hint</summary>Sliding window with a need-count and a "missing" counter; shrink while valid. (01)</details></li>
+<li>Design a Twitter-style feed / hit counter / time-based KV store. <details><summary>hint</summary>Heap merge of per-user lists / queue of timestamps / map with upper_bound per key. (09)</details></li>
+<li>Edit distance; word break. <details><summary>hint</summary>dp[i][j] = min(insert, delete, replace) / dp[i] = any dp[j] with s[j..i] in the dictionary. (07)</details></li>
+</ol>
+<p>Timed practice: <code>python3 interview/mock_oa.py</code> picks random problems from the curated list and runs a countdown.</p>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

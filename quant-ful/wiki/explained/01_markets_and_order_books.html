@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>01 · Markets from zero</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="00_big_picture.html">00</a> | next: <a href="02_how_computers_really_run_code.html">02</a> | reference: <a href="../markets_and_trading.html">markets_and_trading.html</a></p>
+<hr>
+<h1>01 · Markets from zero: exchanges, the order book, and why prices move</h1>
+<p><i>Read time: about 45 minutes. Prerequisites: page 00.</i></p>
+
+<h2>The question this page answers</h2>
+<p>"The price of Infosys is ₹1500." What does that sentence actually mean? Who decided it? Why does it change every second?
+By the end of this page you will be able to <b>simulate an exchange by hand on paper</b>, and that is exactly what
+<a href="../../projects/01_order_book/README.md">project 01</a> asks you to code.</p>
+
+<h2>1. What is a share, and why does anyone trade it?</h2>
+<p>A company like Infosys is split into many equal pieces called <b>shares</b>. Owning one share means owning a tiny piece of the company:
+a claim on its future profits. People disagree about what that piece is worth. Someone who thinks Infosys will grow wants to buy;
+someone who needs cash for a house, or thinks it's overpriced, wants to sell.</p>
+<p><b>A market exists because people disagree and have different needs.</b> If everyone agreed on the value and nobody needed cash, nobody would trade.</p>
+
+<h2>2. Why do we need an exchange?</h2>
+<p>You could find a buyer yourself: post on social media "selling 10 Infosys shares". Three problems appear immediately:</p>
+<ol>
+<li><b>Finding each other</b> is slow. You might wait days.</li>
+<li><b>Trust</b>: will the buyer actually pay? Will you actually deliver the shares?</li>
+<li><b>Fair price</b>: how do you know ₹1500 is fair if you only talked to one person?</li>
+</ol>
+<p>An exchange solves all three:</p>
+<ol>
+<li>Everyone sends orders to <b>one place</b>, so buyers and sellers find each other instantly.</li>
+<li>A <b>clearing house</b> stands between every buyer and seller and guarantees the trade settles (NSE Clearing in India). You never need to trust the stranger.</li>
+<li>Because everyone's orders are visible in one place, the trade price reflects <b>everyone's</b> opinion. This is called <b>price discovery</b>.</li>
+</ol>
+
+<h2>3. Orders: how you tell the exchange what you want</h2>
+<p>There are two basic kinds of order, and the difference between them is the most important idea on this page.</p>
+<table border="1" cellpadding="4">
+<tr><th></th><th>Limit order</th><th>Market order</th></tr>
+<tr><td>What you say</td><td>"Buy 100 shares, but pay <b>at most</b> ₹1500 each."</td><td>"Buy 100 shares <b>right now</b>, at whatever price it takes."</td></tr>
+<tr><td>What you control</td><td>the price</td><td>the timing</td></tr>
+<tr><td>Risk</td><td>might never execute (nobody sells that cheap)</td><td>might execute at a bad price if few sellers are around</td></tr>
+<tr><td>Effect on the book</td><td>if it can't match now, it <b>waits in the book</b>: it <i>adds</i> liquidity</td><td>executes immediately against waiting orders: it <i>removes</i> liquidity</td></tr>
+<tr><td>Name of the trader</td><td><b>maker</b> (makes the market others can trade against)</td><td><b>taker</b> (takes what's offered)</td></tr>
+</table>
+<p>Hold on to this: <b>you can have a guaranteed price or a guaranteed execution, never both.</b> That trade-off shows up everywhere in trading.</p>
+
+<h2>4. Building an order book by hand</h2>
+<p>The order book is two lists of waiting limit orders:</p>
+<ul>
+<li><b>Bids</b>: people waiting to <b>buy</b>, sorted <b>highest price first</b> (the most eager buyer is on top).</li>
+<li><b>Asks</b> (also called offers): people waiting to <b>sell</b>, sorted <b>lowest price first</b> (the most eager seller is on top).</li>
+</ul>
+<p>Let's play it out. Prices are in rupees; "A buys 100 @ 99" means trader A sends a limit order to buy 100 shares at ₹99.</p>
+
+<h3>Step 1: the book starts empty. Orders arrive.</h3>
+<pre>
+Order 1: A buys  100 @ 99
+Order 2: B buys   50 @ 98
+Order 3: C sells  80 @ 101
+Order 4: D sells  40 @ 102
+Order 5: E buys   30 @ 99      (same price as A, but arrived later)
+</pre>
+<p>Nobody's price crosses (the best buyer wants to pay 99; the best seller wants 101), so nothing trades. Everyone waits:</p>
+<pre>
+        BIDS (buyers)               ASKS (sellers)
+   price  orders (in time order)    price  orders
+   99     A:100, E:30               101    C:80
+   98     B:50                      102    D:40
+</pre>
+<ul>
+<li><b>Best bid</b> = 99 (highest anyone will pay). <b>Best ask</b> = 101 (lowest anyone will sell for).</li>
+<li><b>Spread</b> = 101 − 99 = ₹2. <b>Mid price</b> = (99 + 101) / 2 = ₹100.</li>
+<li>When people say "the price is ₹100" they usually mean the mid, or the last trade price. Notice <b>no trade has happened yet</b>: the "price" is just the gap between two crowds.</li>
+</ul>
+
+<p><b>Pause and predict:</b> Trader F sends "sell 120 @ 99". What happens? Who trades with whom, and what is left?</p>
+
+<h3>Step 2: an aggressive order arrives and matches</h3>
+<p>F wants to sell at 99 or higher. The best bid is 99, so they <b>cross</b>: a trade can happen.
+The exchange walks the bid side from the best price downward, and within a price, <b>oldest order first</b>:</p>
+<ol>
+<li>F trades with A (the first order at 99): 100 shares at ₹99. A is completely filled and removed. F still has 20 left.</li>
+<li>F trades with E (next at 99): 20 shares at ₹99. E had 30, so E still waits with 10.</li>
+<li>F is completely filled. Nothing of F rests in the book.</li>
+</ol>
+<pre>
+        BIDS                         ASKS
+   99     E:10                      101    C:80
+   98     B:50                      102    D:40
+Trades printed to market data: 100 @ 99, 20 @ 99
+</pre>
+<p>This rule, <b>best price first, then earliest time first</b>, is called <b>price-time priority</b> (FIFO). It is why speed matters:
+A and E offered the same price, but A was earlier, so A got filled first. If you're a market maker, being early in the queue at a
+price level is valuable.</p>
+<p>Note also: <b>the trade happened at the resting order's price (99)</b>, not at some average. The aggressive order "takes" the price that was waiting.</p>
+
+<h3>Step 3: a big market order "walks the book"</h3>
+<p>G sends a <b>market order to buy 100</b>. The exchange matches against asks from the cheapest upward:</p>
+<ol>
+<li>80 shares from C at ₹101 (C is done).</li>
+<li>20 shares from D at ₹102 (D has 20 left).</li>
+</ol>
+<p>G paid an average of (80×101 + 20×102) / 100 = ₹101.20 per share. The best ask moved from 101 to 102.
+<b>G's own order moved the price.</b> That effect is called <b>market impact</b>, and it's why big investors split large orders into
+small pieces over time (execution algorithms such as TWAP and VWAP).</p>
+
+<h2>5. So why do prices move?</h2>
+<p>Look at what just happened. Nobody "set" the price. The best ask went from 101 to 102 because <b>buyers consumed all the sellers at 101</b>.
+Prices move for exactly two reasons:</p>
+<ol>
+<li><b>Aggressive orders eat through a price level.</b> More urgent buying than selling pushes the best ask up, and vice versa.</li>
+<li><b>Waiting orders get cancelled or added.</b> If sellers at 101 cancel because they heard good news, the best ask jumps even without any trade.</li>
+</ol>
+<p>And <i>why</i> do people suddenly become urgent or cancel? <b>New information</b> (earnings, news, a big trade elsewhere, an index move) or
+<b>needs</b> (a fund must invest new money today). The order book is where information turns into price.</p>
+<p>This also explains a deep idea: the <b>imbalance</b> of the book predicts the next move slightly. If there are 10,000 shares bid at 99 and only
+50 offered at 101, the 50 will likely be eaten soon, so the price is more likely to tick up. Page <a href="09_market_making_and_strategies.html">09</a> and
+<a href="../../python/notebooks/07_market_microstructure.ipynb">notebook 07</a> measure this.</p>
+
+<h2>6. Liquidity: the word everyone uses</h2>
+<p><b>Liquidity</b> = how easily you can trade a meaningful amount without moving the price much. A liquid book has a <b>tight spread</b>
+(₹0.05 rather than ₹2) and <b>lots of depth</b> (many shares at each level). Reliance is liquid; a tiny company's stock is not.
+Market makers <i>provide</i> liquidity (their limit orders are what others trade against). That's why exchanges often pay them a small
+<b>rebate</b> (maker-taker fee model) and why regulators like them.</p>
+
+<h2>7. Details that matter once you build one</h2>
+<ul>
+<li><b>Tick size</b>: prices can only be multiples of a minimum step (₹0.05 for many NSE stocks). So prices are really <b>integers</b> (number of ticks). That's why code stores prices as integers, never <code>double</code>: 0.1 + 0.2 ≠ 0.3 in floating point. See <a href="../../cpp/08_low_latency/06_fixed_point_and_numerics.cpp">fixed point lesson</a>.</li>
+<li><b>Order IDs, cancel, modify</b>: every order has an ID. Cancelling must find it fast, which is why the order book needs a hash map from ID to order, not just sorted lists.</li>
+<li><b>Modify rules</b>: reducing quantity usually keeps your queue position; increasing it or changing the price loses it (you go to the back). Fair, because otherwise people would reserve a good spot with 1 share and later grow it.</li>
+<li><b>Time-in-force</b>: <b>IOC</b> (immediate-or-cancel: fill what you can now, cancel the rest), <b>FOK</b> (fill-or-kill: all now or nothing), <b>GTC</b> (stay until cancelled), DAY.</li>
+<li><b>Auctions</b>: at the open and close, many exchanges collect orders for a few minutes and then match them all at one price that maximises traded volume. This avoids chaos at the open.</li>
+<li><b>Market data levels</b>: <b>L1</b> = best bid/ask only. <b>L2</b> = total quantity at each price level. <b>L3</b> = every individual order. A feed handler rebuilds L2/L1 from an L3 stream (<a href="../../projects/02_feed_handler/README.md">project 02</a>).</li>
+</ul>
+
+<h2>8. How the data structure follows from the rules</h2>
+<p>Now read the rules again as a programmer. Each one forces a design choice:</p>
+<table border="1" cellpadding="4">
+<tr><th>Rule</th><th>Operation needed</th><th>Data structure</th></tr>
+<tr><td>Match against the best price first</td><td>find max bid / min ask fast</td><td>sorted by price: a <code>std::map</code>, or since prices are integer ticks in a narrow range, an <b>array indexed by price</b> (much faster)</td></tr>
+<tr><td>Within a price, oldest first</td><td>FIFO queue per price level</td><td>a linked list or deque per level</td></tr>
+<tr><td>Cancel by order ID</td><td>find an order anywhere, remove it from the middle of its queue</td><td>hash map ID → order, plus an <b>intrusive</b> doubly linked list so removal is O(1)</td></tr>
+<tr><td>Millions of orders per second</td><td>no slow memory allocation in the hot path</td><td>a pre-allocated <b>pool</b> of order objects</td></tr>
+</table>
+<p>That table <i>is</i> the design of the FastBook in <a href="../../projects/01_order_book/README.md">project 01</a>. When an interviewer says
+"design an order book", they want to hear you derive the structures from the rules, exactly like this.</p>
+
+<h2>9. India-specific notes</h2>
+<ul>
+<li>Main exchanges: <b>NSE</b> (dominant in equity derivatives) and <b>BSE</b>. Regulator: <b>SEBI</b>.</li>
+<li>Index options on NIFTY and BANKNIFTY are among the most traded contracts in the world by number of contracts. Retail participation is huge, which is why SEBI has tightened rules on derivatives in recent years (check current rules: they change).</li>
+<li>Settlement for stocks is T+1 (the trade is settled one business day later), and India has been piloting same-day settlement.</li>
+<li>Colocation: firms rent rack space inside the exchange's data centre so their servers are physically close to the matching engine.</li>
+</ul>
+
+<h2>Common confusions</h2>
+<ul>
+<li><b>"The price is what the last trade was."</b> Partly. There is no single price: there is a bid, an ask, a mid and a last trade. Which one you use matters (marking positions at the last trade price can be misleading in an illiquid stock).</li>
+<li><b>"A market order gets the price I see."</b> No. It gets whatever liquidity is there when it arrives, which may have changed, and big orders walk the book.</li>
+<li><b>"Market makers bet on direction."</b> Mostly not. They try to stay flat (no big inventory) and earn the spread many times. Direction is a risk they manage, not their goal.</li>
+<li><b>"Every buy has a seller, so there can't be more buyers than sellers."</b> Every <i>trade</i> has both sides. But there can be more <i>urgency</i> on one side, which is what moves the price.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>Book: bids 50@100 (X, earliest), 30@100 (Y), 40@99 (Z); asks 60@101. A market sell for 100 arrives. List the fills and the new best bid.
+<details><summary>answer</summary>X 50 @ 100, Y 30 @ 100, Z 20 @ 99. Z keeps 20 at 99, which becomes the new best bid. The average sale price is (80×100 + 20×99)/100 = 99.80.</details></li>
+<li>Why does price-time priority reward speed?
+<details><summary>answer</summary>Among orders at the same price, the earliest fills first. Arriving earlier at a good price means you trade first and more often.</details></li>
+<li>Why store prices as integers?
+<details><summary>answer</summary>Prices are multiples of the tick size, so they are naturally integers (number of ticks). Floating point can't represent values like 0.1 exactly, which breaks equality checks and sorting by price level.</details></li>
+<li>A sell limit order at 98 arrives when the best bid is 99. Does it trade at 98 or 99?
+<details><summary>answer</summary>At 99: the trade happens at the resting order's price. The seller asked for "at least 98" and got 99.</details></li>
+<li>Why does cancelling an order need a hash map?
+<details><summary>answer</summary>A cancel message only gives the order ID. Without an ID → order map you'd have to search every price level, which is O(n).</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>Play the order book in <a href="../../projects/01_order_book/README.md">project 01</a>: read <code>simple_book.hpp</code> first (it mirrors this page directly), then <code>fast_book.hpp</code>.</li>
+<li>Run <a href="../../python/notebooks/07_market_microstructure.ipynb">notebook 07</a> and watch a simulated book evolve.</li>
+<li>Look up any unfamiliar word in the <a href="../glossary.html">glossary</a>.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

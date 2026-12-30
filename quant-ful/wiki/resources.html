@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Resources: books, papers, courses, practice</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | <a href="../index.html">Root index</a></p>
+<hr>
+<h1>Curated resources</h1>
+<p>Do not try to read everything. Starred (★) items are the core; read those fully.</p>
+
+<h2>C++ and systems</h2>
+<ul>
+<li>★ <i>Effective Modern C++</i>, Scott Meyers</li>
+<li>★ <i>C++ Concurrency in Action</i> (2nd ed.), Anthony Williams</li>
+<li>★ <i>Computer Systems: A Programmer's Perspective</i>, Bryant &amp; O'Hallaron</li>
+<li><i>A Tour of C++</i>, Stroustrup · <i>C++ Templates: The Complete Guide</i> · <i>The C++ Standard Library</i>, Josuttis</li>
+<li><i>Building Low Latency Applications with C++</i>, Sourav Ghosh · <i>C++ High Performance</i>, Andrist &amp; Sehr</li>
+<li><i>What Every Programmer Should Know About Memory</i>, Ulrich Drepper (free paper)</li>
+<li>Agner Fog's optimisation manuals (free) · Intel 64 and IA-32 Optimization Reference Manual</li>
+<li>★ <i>Operating Systems: Three Easy Pieces</i> (free) · <i>The Linux Programming Interface</i>, Kerrisk</li>
+<li><i>Unix Network Programming</i>, Stevens · <i>TCP/IP Illustrated</i></li>
+<li>CppCon / Meeting C++ talks: Carl Cook "When a Microsecond Is an Eternity" (CppCon 2017), David Gross "When Nanoseconds Matter" (CppCon 2024), Timur Doumler on low-latency audio (same principles), Chandler Carruth "Tuning C++", Fedor Pikus on lock-free programming, Herb Sutter "atomic&lt;&gt; Weapons".</li>
+<li>Blogs: Mechanical Sympathy (Martin Thompson), Preshing on Programming (memory ordering), Erik Rigtorp (SPSC queue, latency tuning), Jane Street tech blog, Daniel Lemire's blog.</li>
+</ul>
+
+<h2>Algorithms and interviews</h2>
+<ul>
+<li>★ LeetCode (use the list in <a href="../dsa/README.md">dsa/README.md</a>) · NeetCode 150 roadmap · Codeforces div 2 for speed</li>
+<li><i>Elements of Programming Interviews</i> (C++ edition) · <i>The Algorithm Design Manual</i>, Skiena · CLRS (reference)</li>
+</ul>
+
+<h2>Probability, maths and quant interviews</h2>
+<ul>
+<li>★ <i>A Practical Guide to Quantitative Finance Interviews</i>, Xinfeng Zhou ("green book")</li>
+<li>★ <i>Heard on the Street</i>, Timothy Crack</li>
+<li><i>Fifty Challenging Problems in Probability</i>, Mosteller · <i>Quant Job Interview Questions and Answers</i>, Joshi et al.</li>
+<li>Blitzstein &amp; Hwang, <i>Introduction to Probability</i> + Harvard Stat 110 lectures (free)</li>
+<li>Zetamac arithmetic game (mental maths), plus <a href="../interview/mental_math_drill.py">our drill script</a></li>
+<li>Jane Street puzzles (monthly) · Optiver/IMC/SIG published sample tests and game descriptions (check firms' career pages)</li>
+</ul>
+
+<h2>Finance and markets</h2>
+<ul>
+<li>★ <i>Trading and Exchanges</i>, Larry Harris</li>
+<li>★ <i>Options, Futures and Other Derivatives</i>, John Hull</li>
+<li><i>Option Volatility and Pricing</i>, Natenberg · <i>Volatility Trading</i>, Sinclair</li>
+<li><i>Inside the Black Box</i>, Rishi Narang · <i>Quantitative Trading</i> and <i>Algorithmic Trading</i>, Ernie Chan</li>
+<li><i>Algorithmic and High-Frequency Trading</i>, Cartea, Jaimungal, Penalva · <i>Trades, Quotes and Prices</i>, Bouchaud et al.</li>
+<li><i>Advances in Financial Machine Learning</i>, López de Prado · <i>Active Portfolio Management</i>, Grinold &amp; Kahn</li>
+<li><i>Stochastic Calculus for Finance I &amp; II</i>, Shreve · <i>Paul Wilmott Introduces Quantitative Finance</i></li>
+<li>Free: NSE academy material, NSE circulars (regulation updates), Investopedia for quick definitions, MIT OCW 18.S096 "Topics in Mathematics with Applications in Finance".</li>
+</ul>
+
+<h2>Key papers</h2>
+<ul>
+<li>Black &amp; Scholes (1973); Merton (1973) · Heston (1993) · Dupire (1994)</li>
+<li>Kyle (1985) "Continuous Auctions and Insider Trading" · Glosten &amp; Milgrom (1985) · Roll (1984)</li>
+<li>Almgren &amp; Chriss (2000) "Optimal Execution of Portfolio Transactions"</li>
+<li>Avellaneda &amp; Stoikov (2008) "High-frequency trading in a limit order book"</li>
+<li>Cont, Kukanov &amp; Stoikov (2014) "The Price Impact of Order Book Events" · Stoikov (2018) "The Micro-Price"</li>
+<li>Budish, Cramton &amp; Shim (2015) "The High-Frequency Trading Arms Race"</li>
+<li>Bailey &amp; López de Prado (2014) "The Deflated Sharpe Ratio" · Lo (2002) "The Statistics of Sharpe Ratios"</li>
+<li>Thompson et al. "Disruptor: High performance alternative to bounded queues" (LMAX)</li>
+</ul>
+
+<h2>Data sources for projects</h2>
+<ul>
+<li>NSE bhavcopy (daily EOD, free) · NSE historical data pages · Yahoo Finance via yfinance (daily)</li>
+<li>NASDAQ ITCH sample files (emi.nasdaq.com/ITCH) for feed handler practice</li>
+<li>Crypto exchange public WebSocket APIs (Binance, Coinbase, Deribit) for free live L2 data. Great for building a real feed handler and recorder.</li>
+<li>LOBSTER (academic L3 NASDAQ data; samples are free)</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

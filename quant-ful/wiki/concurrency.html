@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Concurrency &amp; the C++ Memory Model</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | <a href="../index.html">Root index</a> | Code: <a href="../cpp/07_concurrency/">cpp/07_concurrency</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/04_concurrency_from_scratch.html">explained/04 concurrency from scratch</a>. This page is the short reference to revise from afterwards.</p>
+<h1>Concurrency &amp; the C++ Memory Model</h1>
+
+<h2>Beginner: threads and locks</h2>
+<ul>
+<li><b>Thread</b>: an independent flow of execution sharing the process's memory. <code>std::thread</code>, <code>join()</code>, <code>std::jthread</code> (auto-join, stop token).</li>
+<li><b>Data race</b>: two threads access the same memory, at least one writes, with no synchronisation. This is <b>undefined behaviour</b>, not just "wrong numbers". See <a href="../cpp/07_concurrency/01_threads_mutex.cpp">01</a> (lost updates).</li>
+<li><b>Mutex</b>: mutual exclusion. Always lock through RAII: <code>lock_guard</code>, <code>unique_lock</code>, <code>scoped_lock</code> (locks many without deadlock).</li>
+<li><b>Deadlock</b> needs all four Coffman conditions: mutual exclusion, hold-and-wait, no preemption, circular wait. Break one of them, e.g. a global lock ordering.</li>
+<li><b>Condition variable</b>: wait for a predicate. Always wait in a loop or with a predicate, because spurious wakeups happen. See <a href="../cpp/07_concurrency/02_condvar_producer_consumer.cpp">02</a>.</li>
+<li><b>Reader-writer lock</b>: <code>std::shared_mutex</code>.</li>
+</ul>
+
+<h2>Intermediate: atomics</h2>
+<ul>
+<li><code>std::atomic&lt;T&gt;</code>: load, store, exchange, fetch_add, compare_exchange_weak/strong (CAS).</li>
+<li><code>is_lock_free()</code>: large atomics may be implemented with a hidden lock.</li>
+<li>CAS loop pattern: read, compute, CAS; on failure the current value is reloaded, so loop. See <a href="../cpp/07_concurrency/03_atomics_memory_order.cpp">03</a> (best-bid update).</li>
+<li><code>compare_exchange_weak</code> may fail spuriously (LL/SC architectures). Use it in loops.</li>
+</ul>
+
+<h2>Advanced: memory ordering</h2>
+<p>Both the compiler and the CPU reorder memory operations. Memory orders say which reorderings are forbidden.</p>
+<table border="1" cellpadding="4">
+<tr><th>Order</th><th>Guarantee</th><th>Typical use</th></tr>
+<tr><td>relaxed</td><td>atomicity only</td><td>statistics counters</td></tr>
+<tr><td>release (store)</td><td>earlier reads/writes cannot move after it</td><td>publish data: write payload, then flag.store(release)</td></tr>
+<tr><td>acquire (load)</td><td>later reads/writes cannot move before it</td><td>consume data: flag.load(acquire), then read payload</td></tr>
+<tr><td>acq_rel</td><td>both, for read-modify-write</td><td>CAS in lock-free structures</td></tr>
+<tr><td>seq_cst (default)</td><td>a single global order of all seq_cst operations</td><td>when in doubt; Dekker/Peterson-style algorithms; costs a full fence on x86 stores</td></tr>
+</table>
+<ul>
+<li><b>Happens-before / synchronizes-with</b>: a release store that is read by an acquire load creates a happens-before edge.</li>
+<li><b>x86-TSO</b>: hardware only reorders store→load (the store buffer), so acquire/release are free in hardware there (but still constrain the compiler). ARM is weak, so ordering costs real barriers.</li>
+<li><b>Store-buffer litmus test</b>: can both threads read 0? Yes, unless seq_cst (see <a href="../cpp/07_concurrency/03_atomics_memory_order.cpp">03</a>).</li>
+<li><code>volatile</code> is <b>not</b> a synchronisation tool in C++ (unlike Java). It only prevents the compiler from removing accesses (MMIO).</li>
+</ul>
+
+<h2>Lock-free data structures</h2>
+<ul>
+<li><b>SPSC ring buffer</b> (<a href="../cpp/07_concurrency/04_spsc_lockfree_queue.cpp">04</a>): power-of-two capacity, head and tail on separate cache lines, cached copies of the other side's index. ~3 ns/msg throughput, ~60 ns round trip on our test machine.</li>
+<li><b>MPSC / MPMC</b>: Vyukov's bounded MPMC queue (per-slot sequence numbers), LMAX Disruptor.</li>
+<li><b>Seqlock</b>: one writer, many readers that retry. See <a href="../os/experiments/04_shared_memory_ipc.c">os/04</a> (0 torn reads across processes).</li>
+<li><b>Memory reclamation</b>: the hard part of lock-free linked structures. Approaches: hazard pointers, epoch-based reclamation, RCU. The ABA problem and tagged pointers.</li>
+<li><b>Progress guarantees</b>: blocking &lt; obstruction-free &lt; lock-free &lt; wait-free.</li>
+</ul>
+
+<h2>Performance pathologies</h2>
+<ul>
+<li><b>False sharing</b> (<a href="../cpp/07_concurrency/05_false_sharing.cpp">05</a>): 819 ms vs 219 ms just from padding to 64 bytes.</li>
+<li><b>Contention</b>: cache line ping-pong on a shared atomic counter. Shard it per thread.</li>
+<li><b>Spinlocks</b> (<a href="../cpp/07_concurrency/06_spinlock_backoff.cpp">06</a>): use test-and-test-and-set plus <code>_mm_pause</code>. They collapse with oversubscription.</li>
+<li><b>Lock convoys and priority inversion.</b></li>
+<li><b>Amdahl's law</b>: speedup ≤ 1 / (s + (1−s)/N), where s is the serial fraction.</li>
+</ul>
+
+<h2>Interview tasks to practise</h2>
+<ol>
+<li>Implement a thread-safe bounded queue with mutex + condition variables (from memory).</li>
+<li>Implement the SPSC queue and explain each memory order.</li>
+<li>Print "ping"/"pong" alternately from two threads.</li>
+<li>Implement a thread pool with a task queue and futures.</li>
+<li>Implement a reader-writer lock with mutex + condvars, writer-preferring.</li>
+<li>Explain why double-checked locking was broken pre-C++11 and how to write it correctly (or just use a function-local static).</li>
+</ol>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

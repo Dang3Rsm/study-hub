@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Design interview questions</title></head>
+<body>
+<p><a href="index.html">Interview hub</a> | <a href="../wiki/system_design.html">System design wiki</a> | <a href="../wiki/oop_lld.html">LLD wiki</a></p>
+<hr>
+<h1>Design interview question bank</h1>
+<p>Practise each in 45 minutes against a timer, aloud, sketching on paper or a whiteboard tool. Then compare with the checklist in its hint.</p>
+
+<h2>Low-level / object-oriented design (most likely for new grads)</h2>
+<ol>
+<li>Parking lot. <details><summary>checklist</summary>Spot sizes and vehicle types; allocation and pricing Strategies; tickets; multiple floors; concurrent entry gates (atomic spot claim); payments; extensibility (EV charging spots). Reference: <a href="../oop_lld/java/L01_ParkingLot.java">L01</a>.</details></li>
+<li>Elevator system. <details><summary>checklist</summary>Car state machine; hall calls vs car calls; dispatcher Strategy (nearest suitable); LOOK scheduling; capacity limits; emergency mode; simulation for testing. <a href="../oop_lld/java/L02_Elevator.java">L02</a>.</details></li>
+<li>Vending machine / ATM. <details><summary>checklist</summary>State pattern; inventory; making change with limited coins (check before committing); cancel and refund; ATM: card/PIN states, cash dispenser denominations, transaction rollback. <a href="../oop_lld/java/L03_VendingMachine.java">L03</a>.</details></li>
+<li>Splitwise. <details><summary>checklist</summary>Users and groups; split strategies (equal, exact, percent) with rounding in paise; net balances; simplify debts with heaps; expense history and audit. <a href="../oop_lld/java/L04_Splitwise.java">L04</a>.</details></li>
+<li>In-memory file system. <details><summary>checklist</summary>Composite pattern; path parsing; mkdir -p, ls, read/write, delete, size, find; permissions; concurrent access (per-node locks). <a href="../oop_lld/java/L05_FileSystem.java">L05</a>.</details></li>
+<li>Tic-tac-toe / snake and ladder / chess. <details><summary>checklist</summary>Board, Piece, Player (human or bot Strategy), Game controller, move validation, O(1) win check, undo (Command), extensibility to N×N. <a href="../oop_lld/java/L06_TicTacToe.java">L06</a>.</details></li>
+<li>Library management. <details><summary>checklist</summary>Book vs BookCopy; Member; loans; reservations queue; fines Strategy; search by title or author (indexes); notifications (Observer).</details></li>
+<li>Movie ticket booking. <details><summary>checklist</summary>Theatre → screen → show → seats; seat <b>hold with timeout</b> (state AVAILABLE/HELD/BOOKED); concurrency on the same seat (optimistic lock or per-seat lock); payment flow; idempotent booking.</details></li>
+<li>Logger library. <details><summary>checklist</summary>Levels; Appender/Sink interface (console, file, network); Formatter; async logging with a bounded queue and a drop policy; Singleton vs injected; thread safety; log rotation.</details></li>
+<li>Rate limiter / LRU cache / LFU cache as classes. <details><summary>checklist</summary>Interface plus pluggable algorithm; O(1) operations; thread safety (striped locks); TTL; metrics. <a href="../dsa/09_design_data_structures.cpp">dsa/09</a>.</details></li>
+<li>Meeting room / calendar scheduler. <details><summary>checklist</summary>Interval conflicts (sorted map / interval tree); recurring events; time zones (store UTC); invitations and RSVPs; free/busy queries.</details></li>
+<li>Notification service (class level). <details><summary>checklist</summary>Channel interface (email/SMS/push); templates; user preferences; retries with backoff; Observer for events; Factory for channels.</details></li>
+</ol>
+
+<h2>High-level system design</h2>
+<ol>
+<li>URL shortener. <details><summary>checklist</summary>See <a href="../projects/01_url_shortener/DESIGN.md">DESIGN.md</a>: estimates, ID ranges plus base62, 302, cache-aside, async analytics, expiry, abuse prevention.</details></li>
+<li>Distributed rate limiter. <details><summary>checklist</summary>Token bucket vs sliding window; Redis plus Lua for atomicity; keys per user/IP/API key; local caches to cut Redis calls; 429 + Retry-After; fail-open vs fail-closed.</details></li>
+<li>Chat application (Teams/WhatsApp). <details><summary>checklist</summary>WebSocket gateways; presence; per-conversation sequence numbers; message store partitioned by conversation; fan-out via pub/sub; offline push; receipts; group sizes; E2E encryption mention.</details></li>
+<li>News feed. <details><summary>checklist</summary>Fan-out on write vs read, hybrid for celebrities; feed cache of post IDs; ranking; cursor pagination; media on a CDN.</details></li>
+<li>File sync service (OneDrive). <details><summary>checklist</summary>Chunking and content hashes (dedup, resumable upload); metadata DB vs blob storage; versioning; sync notifications; conflict handling; sharing ACLs.</details></li>
+<li>Web crawler. <details><summary>checklist</summary>Frontier with politeness per host; robots.txt; dedup (Bloom filter of URLs, SimHash of content); distributed fetchers partitioned by host; recrawl policy; traps.</details></li>
+<li>Search autocomplete. <details><summary>checklist</summary>Trie with top-k per node; offline aggregation of query logs plus a trending stream; sharding by prefix; caching; debounce; personalisation. <a href="../projects/03_autocomplete/README.md">project 03</a>.</details></li>
+<li>Notification system at scale. <details><summary>checklist</summary>Ingestion API, then a queue per channel and priority; preference service; template rendering; third-party providers with retries and DLQ; dedup with idempotency keys; analytics.</details></li>
+<li>Distributed cache. <details><summary>checklist</summary>Consistent hashing plus virtual nodes; replication; eviction; hot keys; cache stampede protection; invalidation strategies.</details></li>
+<li>Video streaming (YouTube/Stream). <details><summary>checklist</summary>Upload to blob storage, then transcoding pipeline (queue + workers), multiple bitrates (HLS/DASH), CDN delivery, metadata DB, view counts via stream processing.</details></li>
+<li>Online collaborative editor (Word/Loop). <details><summary>checklist</summary>OT vs CRDT; operation log per document; WebSocket sessions; presence and cursors; snapshots plus incremental ops; offline edits merging.</details></li>
+<li>Job scheduler / cron at scale. <details><summary>checklist</summary>Job store; partitioned scheduler with leader election; queue to workers; leases and visibility timeouts; at-least-once plus idempotent jobs; retries and DLQ; monitoring.</details></li>
+<li>Ride hailing / food delivery (matching). <details><summary>checklist</summary>Location updates (geohash/quadtree index), matching service, trip state machine, surge pricing, notifications, consistency for driver assignment (one ride per driver: a conditional update).</details></li>
+<li>Metrics and monitoring system. <details><summary>checklist</summary>Agents push or pull; time-series DB (compression, downsampling, retention); query and alerting engine; cardinality limits; dashboards.</details></li>
+</ol>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

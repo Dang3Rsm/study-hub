@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Research &amp; Backtesting Infrastructure</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | <a href="../index.html">Root index</a> | Code: <a href="../projects/05_python_backtester/README.md">backtester</a>, <a href="../python/notebooks/10_ml_for_alpha_research.ipynb">notebook 10</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/10_backtesting_why_it_lies.html">explained/10 backtesting why it lies</a>. This page is the short reference to revise from afterwards.</p>
+<h1>Research &amp; Backtesting</h1>
+<p>Quant devs build the research stack: data pipelines, backtesters, simulators, analytics. Bugs here silently produce fake alpha, which is expensive.</p>
+
+<h2>Data</h2>
+<ul>
+<li>Types: tick (trades and quotes), order book (L2/L3), bars, reference data, corporate actions, fundamentals, alternative data.</li>
+<li>Storage: Parquet/Arrow columnar files, kdb+/q (industry classic), ClickHouse, HDF5, custom memory-mapped binary formats.</li>
+<li>Quality: missing data, bad ticks (spikes), crossed books, timestamp clock drift, duplicates, exchange outages, timezones and DST.</li>
+<li><b>Point-in-time correctness</b>: only use data that was available at that moment (restated fundamentals, index membership changes).</li>
+<li>Adjustments: splits and dividends (adjusted vs raw prices), futures continuous contracts (back-adjust vs ratio-adjust).</li>
+</ul>
+
+<h2>Backtester types</h2>
+<ul>
+<li><b>Vectorised</b> (pandas/numpy): fast for daily signals and research iteration, but easy to leak future data.</li>
+<li><b>Event-driven</b> (<a href="../projects/05_python_backtester/README.md">project 05</a>): bars or ticks fed as events, shared code with live trading, realistic order handling.</li>
+<li><b>Order-book / tick-level simulator</b>: replays L3 data through a matching engine, models queue position and latency. Required for HFT research. The hardest part is modelling your own impact and queue position.</li>
+</ul>
+
+<h2>Biases and pitfalls checklist</h2>
+<ol>
+<li>Look-ahead bias (shift your signals; next-bar fills).</li>
+<li>Survivorship bias (delisted stocks).</li>
+<li>Overfitting / data snooping / p-hacking (count your trials; deflated Sharpe; hold-out set touched only once).</li>
+<li>Unrealistic execution (fills at mid, no spread, no fees, infinite liquidity, zero latency, fills for limit orders that never traded through).</li>
+<li>Leakage in ML (normalising with full-sample statistics; overlapping labels without purging).</li>
+<li>Regime dependence (test across periods, volatility regimes, and crises).</li>
+<li>Capacity (does the strategy still work at 10× size?).</li>
+<li>Bugs in P&amp;L accounting (signs, fees, FX conversion, corporate actions). Write unit tests! See <a href="../projects/05_python_backtester/tests/test_backtester.py">tests</a>. The project README documents a real sizing bug caught by running multiple seeds.</li>
+</ol>
+
+<h2>Metrics</h2>
+<p>Total return, CAGR, annualised vol, Sharpe, Sortino, Calmar, max drawdown and its duration, hit rate, win/loss ratio, turnover, average holding period,
+capacity, IC and IC IR, alpha decay, P&amp;L per share or contract, markouts. Implemented in <a href="../projects/05_python_backtester/backtester/metrics.py">metrics.py</a>.</p>
+
+<h2>Research workflow</h2>
+<ol>
+<li>Hypothesis (economic rationale first: why should this work, and who is on the other side?).</li>
+<li>Data collection and cleaning.</li>
+<li>Exploratory analysis; feature construction; IC analysis.</li>
+<li>Backtest with costs; walk-forward; robustness (parameter sensitivity, sub-periods).</li>
+<li>Paper trading or simulation; compare live fills vs backtest assumptions (slippage analysis).</li>
+<li>Small live allocation; monitoring; scale up or kill.</li>
+</ol>
+<p>Reading: López de Prado, <i>Advances in Financial Machine Learning</i>; Chan, <i>Quantitative Trading</i> and <i>Algorithmic Trading</i>; Grinold &amp; Kahn, <i>Active Portfolio Management</i>; Isichenko, <i>Quantitative Portfolio Management</i>.</p>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

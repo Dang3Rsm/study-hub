@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>04 · Graphs from one idea</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="03_dsa_patterns_how_to_recognise.html">03</a> | next: <a href="05_dynamic_programming.html">05</a> | code: <a href="../../dsa/06_graphs.cpp">dsa/06_graphs.cpp</a></p>
+<hr>
+<h1>04 · Graphs: BFS, DFS, topological sort, Dijkstra and union-find from one idea</h1>
+<p><i>Read time: about 60 minutes. Prerequisites: pages 02 and 03.</i></p>
+
+<h2>The question this page answers</h2>
+<p>Graph algorithms look like a zoo of separate techniques. They're really one idea, <b>"explore from where you are, and don't visit anything twice"</b>, with different choices of
+<i>which place to explore next</i>. Once you see that, choosing an algorithm becomes a single question.</p>
+
+<h2>1. What a graph is, and why so many problems are graphs</h2>
+<p>A graph is <b>things</b> (nodes, or vertices) and <b>connections</b> (edges). Edges may have a direction (one-way streets) and a weight (distance, cost).</p>
+<ul>
+<li>A city map: junctions are nodes, roads are edges, lengths are weights.</li>
+<li>LinkedIn: people are nodes, connections are edges ("degrees of separation" = shortest path).</li>
+<li>Course prerequisites: "Data Structures before Algorithms" is a directed edge.</li>
+<li>A grid maze: each cell is a node, connected to its 4 neighbours. <b>Many interview "grid" problems are graph problems in disguise</b> (number of islands, rotting oranges, shortest path in a maze).</li>
+<li>Word ladder (hit → hot → dot → dog): words are nodes, edges join words differing by one letter.</li>
+</ul>
+<p>The skill is spotting the graph: <b>what are the nodes, and what makes two of them neighbours?</b></p>
+
+<h3>Storing a graph</h3>
+<p><b>Adjacency list</b>: for each node, a list of its neighbours (<code>vector&lt;vector&lt;int&gt;&gt; adj</code>). Memory O(V + E). This is the default.
+An <b>adjacency matrix</b> (V×V booleans) is only worth it for small, dense graphs. For grids, don't build anything: compute the neighbours on the fly with direction arrays.</p>
+
+<h2>2. The one idea: a frontier and a visited set</h2>
+<pre>
+put start in FRONTIER; mark start VISITED
+while FRONTIER not empty:
+    take a node u out of FRONTIER        ← which one? This choice IS the algorithm.
+    for each neighbour v of u:
+        if v not VISITED: mark it, put it in FRONTIER
+</pre>
+<p>Why the visited set? Graphs, unlike trees, can have cycles. Without it you'd walk round a loop forever, or revisit nodes exponentially many times.</p>
+<table border="1" cellpadding="4">
+<tr><th>Frontier is a...</th><th>So you take out...</th><th>Algorithm</th><th>Gives you</th></tr>
+<tr><td>queue (FIFO)</td><td>the oldest discovered node</td><td><b>BFS</b></td><td>shortest paths when every edge costs the same</td></tr>
+<tr><td>stack (LIFO) or recursion</td><td>the newest discovered node</td><td><b>DFS</b></td><td>deep exploration: connectivity, cycles, ordering</td></tr>
+<tr><td>priority queue (min-heap by distance)</td><td>the closest node so far</td><td><b>Dijkstra</b></td><td>shortest paths with non-negative weights</td></tr>
+</table>
+
+<h2>3. BFS: ripples in a pond</h2>
+<p>Drop a stone in water: the ripple reaches everything 1 metre away, then everything 2 metres away, and so on. BFS explores in exactly these rings: all nodes 1 edge away, then 2, then 3.
+So <b>the first time BFS reaches a node is via a shortest path</b> (in number of edges). That's the whole reason to use BFS.</p>
+<p><b>Worked example: rotting oranges.</b> In a grid, rotten oranges rot their fresh neighbours each minute. How long until all are rotten?</p>
+<ul>
+<li>Nodes: cells. Neighbours: 4 directions. "Minutes" = BFS layers.</li>
+<li>Trick: put <b>all</b> rotten oranges in the queue at the start (<b>multi-source BFS</b>), as if they were ripples from many stones at once.</li>
+<li>Process the queue layer by layer, counting layers. If any fresh orange remains unreached, answer −1.</li>
+</ul>
+<p>Complexity: each cell enters the queue once, so O(rows × cols).</p>
+<p><b>Signal for BFS:</b> "minimum number of steps/moves/transformations", unweighted shortest path, "level by level", "nearest".</p>
+
+<h2>4. DFS: walking a maze with one hand on the wall</h2>
+<p>DFS goes as deep as possible, then backs up to the last junction with an unexplored path. It doesn't find shortest paths, but it's perfect for questions about <b>structure</b>:</p>
+<ul>
+<li><b>Connected components / number of islands</b>: loop over all cells; each time you find unvisited land, increment the count and DFS to "sink" the whole island. (BFS works too; DFS is shorter to write.)</li>
+<li><b>Cycle detection in a directed graph</b>: colour nodes white (unvisited), grey (on the current path), black (finished). Meeting a <b>grey</b> node means you've walked back into your own path: a cycle.
+Why not just "visited"? Because in a directed graph you may reach an already-finished node through a different route without any cycle (A→B, A→C, C→B).</li>
+<li>Path existence, flood fill, all paths (with backtracking).</li>
+</ul>
+<p>Warning: recursive DFS on a 1000×1000 grid can be a million frames deep and overflow the stack. Use an explicit stack (or BFS) for big grids.</p>
+
+<h2>5. Topological sort: an order that respects dependencies</h2>
+<p><b>Problem:</b> courses with prerequisites. In what order can you take them? (And is it even possible?)</p>
+<p><b>Kahn's algorithm (intuition):</b> a course with <b>no remaining prerequisites</b> can be taken now. Take it, and cross it off everyone else's prerequisite lists. That may free up new courses. Repeat.</p>
+<ol>
+<li>Count incoming edges (in-degree) for each node.</li>
+<li>Queue every node with in-degree 0.</li>
+<li>Pop a node, append it to the order, decrement each neighbour's in-degree; enqueue any that reach 0.</li>
+<li>If the order has fewer than V nodes, some nodes never reached 0: they're stuck in a <b>cycle</b> (A needs B, B needs A), so no valid order exists.</li>
+</ol>
+<p>Real uses: build systems (compile dependencies first), package installers, spreadsheet recalculation, task schedulers. <b>Signal:</b> "prerequisites", "dependencies", "order of tasks", "alien dictionary".</p>
+
+<h2>6. Dijkstra: BFS when edges have different lengths</h2>
+<p>With weights, BFS fails: a path with 3 short edges may beat 1 long edge. Dijkstra fixes this by always expanding <b>the closest unfinished node</b>, using a min-heap.</p>
+<p><b>Why it's correct (intuition):</b> imagine water flowing out from the start through pipes whose lengths are the weights. Water reaches nodes in order of distance. When the heap gives you the closest unfinished node,
+no other route can reach it sooner, because every other route would pass through some node that is already at least as far, and weights can't be negative, so going further never makes it shorter.
+That's why Dijkstra <b>breaks with negative weights</b> (then use Bellman-Ford).</p>
+<pre>
+dist[start] = 0; heap = {(0, start)}
+while heap:
+    d, u = pop smallest
+    if d &gt; dist[u]: continue            # stale entry; we already found better
+    for (v, w) in adj[u]:
+        if d + w &lt; dist[v]: dist[v] = d + w; push (dist[v], v)
+</pre>
+<p>Complexity O((V + E) log V). The "stale entry" check replaces the decrease-key operation that heaps in most libraries don't have.</p>
+<p><b>Variants:</b> 0-1 BFS (weights only 0 or 1: use a deque, push 0-edges to the front); "cheapest flights within k stops" (the state becomes (node, stops used)).
+The general lesson: <b>if the plain graph doesn't capture the problem, add information to the node</b> ("state space"): (cell, keys held), (node, stops), (position, direction).</p>
+
+<h2>7. Union-find: "are these two in the same group?"</h2>
+<p>Sometimes you don't need paths, only groups, and edges arrive over time. <b>Union-find</b> (disjoint set union) keeps each group as a tree with a representative at the root:</p>
+<ul>
+<li><code>find(x)</code>: follow parents to the root. Two items are in the same group iff they have the same root.</li>
+<li><code>union(a, b)</code>: attach one root under the other.</li>
+<li>Two tricks make it nearly O(1) per operation: <b>path compression</b> (after a find, point everything on the path directly at the root) and <b>union by size/rank</b> (attach the smaller tree under the larger, so trees stay shallow).</li>
+</ul>
+<p>Analogy: companies merging. Each employee knows their boss; to find their company, ask upward until you reach the CEO. After a merger, one CEO reports to the other. Path compression is everyone updating their records to point straight at the top CEO.</p>
+<p>Uses: number of connected components as edges arrive, detecting a redundant edge (a cycle in an undirected graph: both ends already share a root), accounts merge, and <b>Kruskal's minimum spanning tree</b>
+(sort edges by weight; add each edge unless it joins two nodes already in the same group).</p>
+
+<h2>8. Choosing the algorithm: one question at a time</h2>
+<ol>
+<li>Is it a graph? What are the nodes and neighbours? Do I need extra state in the node?</li>
+<li>Shortest path? Unweighted → BFS. Non-negative weights → Dijkstra. Negative → Bellman-Ford. All pairs, small V → Floyd-Warshall.</li>
+<li>Ordering with dependencies? → topological sort (and cycle detection).</li>
+<li>Grouping/connectivity, especially with edges arriving over time? → union-find (or DFS/BFS for a static graph).</li>
+<li>Just "explore everything reachable"? → DFS or BFS, whichever is easier.</li>
+</ol>
+
+<h2>Common confusions</h2>
+<ul>
+<li><b>"Mark visited when popping."</b> In BFS, mark when <b>pushing</b>; otherwise the same node can be queued many times. (In Dijkstra, use the stale-entry check instead.)</li>
+<li><b>"DFS finds shortest paths."</b> No. It finds <i>a</i> path.</li>
+<li><b>"Dijkstra works with negative edges if I'm careful."</b> No. Its correctness depends on non-negative weights.</li>
+<li><b>"Trees and graphs need different thinking."</b> A tree is a connected graph without cycles; tree DFS is graph DFS without needing a visited set.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>Why does BFS give shortest paths in unweighted graphs?
+<details><summary>answer</summary>It explores in layers of increasing distance, so the first time it reaches a node is via a path with the fewest edges.</details></li>
+<li>How does Kahn's algorithm detect a cycle?
+<details><summary>answer</summary>Nodes in a cycle never reach in-degree 0, so they're never output. If the output has fewer than V nodes, there's a cycle.</details></li>
+<li>Why does directed cycle detection need three colours instead of a visited flag?
+<details><summary>answer</summary>Reaching an already-finished (black) node via another route isn't a cycle. Only reaching a node still on the current DFS path (grey) is.</details></li>
+<li>A grid with keys and doors: what's the BFS state?
+<details><summary>answer</summary>(row, col, set of keys held), often as a bitmask. The same cell with different keys is a different state.</details></li>
+<li>What two optimisations make union-find fast?
+<details><summary>answer</summary>Path compression and union by rank/size, giving nearly constant amortised time (inverse Ackermann).</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>Read <a href="../../dsa/06_graphs.cpp">dsa/06_graphs.cpp</a> with this page open. Label each function with its frontier type.</li>
+<li>Solve, in order: number of islands, rotting oranges, course schedule I and II, network delay time, number of provinces (with union-find), word ladder.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

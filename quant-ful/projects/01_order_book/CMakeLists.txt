@@ -1,0 +1,20 @@
+cmake_minimum_required(VERSION 3.16)
+project(order_book CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+set(CMAKE_CXX_FLAGS_RELEASE "-O3 -march=native -DNDEBUG")
+add_compile_options(-Wall -Wextra)
+
+add_library(ob INTERFACE)
+target_include_directories(ob INTERFACE include)
+
+add_executable(test_book tests/test_book.cpp)
+target_link_libraries(test_book ob)
+add_executable(bench_book bench/bench_book.cpp)
+target_link_libraries(bench_book ob)
+
+enable_testing()
+add_test(NAME test_book COMMAND test_book)

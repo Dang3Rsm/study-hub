@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Computer networks</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | Hands-on: <a href="../python/notebooks/03_computer_networks_hands_on.ipynb">NB 03</a>, <a href="../projects/04_http_server/README.md">HTTP server project</a> | Q&amp;A: <a href="../interview/cs_fundamentals_questions.html">CS fundamentals</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/09_networking_what_happens_url.html">09 networking what happens url</a>. This page is the short reference to revise from afterwards.</p>
+<h1>Computer networks</h1>
+
+<h2>1. Beginner: layers</h2>
+<table border="1" cellpadding="4">
+<tr><th>OSI layer</th><th>TCP/IP layer</th><th>Unit</th><th>Examples</th><th>Devices</th></tr>
+<tr><td>7 Application, 6 Presentation, 5 Session</td><td>Application</td><td>message</td><td>HTTP, DNS, SMTP, TLS (roughly 5–6), SSH, gRPC</td><td>L7 load balancer, API gateway</td></tr>
+<tr><td>4 Transport</td><td>Transport</td><td>segment / datagram</td><td>TCP, UDP, QUIC (over UDP)</td><td>L4 load balancer</td></tr>
+<tr><td>3 Network</td><td>Internet</td><td>packet</td><td>IPv4, IPv6, ICMP, routing (OSPF, BGP)</td><td>router</td></tr>
+<tr><td>2 Data link</td><td>Link</td><td>frame</td><td>Ethernet, Wi-Fi, ARP, VLAN</td><td>switch</td></tr>
+<tr><td>1 Physical</td><td>Link</td><td>bits</td><td>copper, fibre, radio</td><td>hub, repeater</td></tr>
+</table>
+<p>Encapsulation: each layer wraps the payload with its header on the way down and unwraps it on the way up.</p>
+
+<h2>2. TCP vs UDP</h2>
+<table border="1" cellpadding="4">
+<tr><th></th><th>TCP</th><th>UDP</th></tr>
+<tr><td>Connection</td><td>connection-oriented (3-way handshake)</td><td>connectionless</td></tr>
+<tr><td>Reliability</td><td>acks, retransmission, ordering, checksums</td><td>checksum only; may drop, duplicate or reorder</td></tr>
+<tr><td>Data model</td><td><b>byte stream</b> (no message boundaries: you frame messages)</td><td>datagrams (boundaries preserved)</td></tr>
+<tr><td>Control</td><td>flow control (receive window) and congestion control</td><td>none</td></tr>
+<tr><td>Header</td><td>20–60 bytes</td><td>8 bytes</td></tr>
+<tr><td>Use</td><td>web, email, file transfer, databases</td><td>DNS, video calls, games, streaming, QUIC</td></tr>
+</table>
+<ul>
+<li><b>3-way handshake:</b> SYN (seq=x), SYN-ACK (seq=y, ack=x+1), ACK (ack=y+1). It synchronises sequence numbers. Why not 2 steps? The server must know the client received its SYN, and a 3rd step protects against stale duplicate SYNs.</li>
+<li><b>Teardown:</b> FIN, ACK, FIN, ACK (4 steps, half-close possible). <b>TIME_WAIT</b> lasts 2×MSL on the side that closes first, so late packets don't corrupt a new connection on the same port tuple.</li>
+<li><b>Flow control:</b> the receiver advertises a window. <b>Congestion control:</b> slow start (exponential growth up to ssthresh), congestion avoidance (additive increase), multiplicative decrease on loss (Reno/CUBIC). BBR models bandwidth and RTT instead.</li>
+<li>Retransmission: timeout (RTO from smoothed RTT) and fast retransmit after 3 duplicate ACKs; SACK.</li>
+<li><b>Nagle's algorithm</b> plus delayed ACKs can add ~40 ms; latency-sensitive apps set <code>TCP_NODELAY</code> (measured in NB 03).</li>
+<li>A socket is identified by the 5-tuple (protocol, src IP, src port, dst IP, dst port). Ephemeral ports; <code>SO_REUSEADDR</code>.</li>
+</ul>
+
+<h2>3. IP, addressing and routing</h2>
+<ul>
+<li>IPv4 is 32 bits; <b>CIDR</b> <code>10.0.0.0/24</code> means a 24-bit network part and 256 addresses (254 usable hosts). Private ranges: 10/8, 172.16/12, 192.168/16. IPv6 is 128 bits.</li>
+<li><b>Subnet mask</b>, default gateway, <b>NAT</b> (many private addresses share one public address; PAT maps ports), <b>DHCP</b> (DORA: discover, offer, request, ack).</li>
+<li><b>ARP</b> resolves IP to MAC on the local network. A switch forwards by MAC (L2); a router by IP (L3) using a routing table with longest-prefix match.</li>
+<li>TTL prevents loops (traceroute exploits it); ICMP (ping, destination unreachable); MTU and fragmentation.</li>
+<li>Routing: intra-domain (OSPF, link-state) vs inter-domain (<b>BGP</b>, path-vector between autonomous systems).</li>
+</ul>
+
+<h2>4. DNS</h2>
+<ul>
+<li>Resolution: browser cache, OS stub resolver, <b>recursive resolver</b>, then root servers, the TLD servers (.com) and the <b>authoritative</b> server. Results are cached according to TTLs.</li>
+<li>Records: A (IPv4), AAAA (IPv6), CNAME (alias), MX (mail), NS (delegation), TXT (verification, SPF), SRV, PTR (reverse lookup).</li>
+<li>UDP port 53 (TCP for large responses and zone transfers). DNS-based load balancing and geo-routing (Azure Traffic Manager, Route 53). DNSSEC, DoH/DoT.</li>
+</ul>
+
+<h2>5. HTTP and HTTPS</h2>
+<ul>
+<li>Methods: GET (safe, idempotent), POST (not idempotent), PUT (idempotent replace), PATCH (partial), DELETE (idempotent), HEAD, OPTIONS (CORS preflight).</li>
+<li>Status codes: 200, 201, 204; 301 vs 302 vs 304 (not modified); 400, 401 (unauthenticated) vs 403 (unauthorised), 404, 409, 429; 500, 502, 503, 504.</li>
+<li>Headers: Content-Type, Content-Length, Cache-Control, ETag/If-None-Match, Authorization, Cookie/Set-Cookie (HttpOnly, Secure, SameSite), Host, Accept-Encoding.</li>
+<li><b>HTTP/1.1:</b> keep-alive, pipelining (head-of-line blocking). <b>HTTP/2:</b> binary framing, multiplexed streams over one TCP connection, header compression (HPACK), but TCP-level head-of-line blocking remains. <b>HTTP/3:</b> over QUIC (UDP), with independent streams, 0-RTT/1-RTT setup and connection migration.</li>
+<li>REST principles: resources and nouns, statelessness, cacheability, uniform interface. Alternatives: gRPC (protobuf over HTTP/2, streaming), GraphQL, WebSockets (full duplex after an HTTP upgrade), server-sent events, long polling.</li>
+<li><b>Cookies vs sessions vs tokens:</b> server-side session id in a cookie vs a stateless JWT (signed, not encrypted; revocation is hard). OAuth 2.0 (authorisation) and OpenID Connect (authentication). Microsoft Entra ID (formerly Azure AD) implements these.</li>
+<li><b>CORS:</b> browsers block cross-origin reads unless the server allows them with headers.</li>
+</ul>
+
+<h2>6. TLS</h2>
+<ul>
+<li>Goals: confidentiality (symmetric encryption, AES-GCM/ChaCha20), integrity (AEAD), authentication (certificates).</li>
+<li><b>TLS 1.3 handshake (1 RTT):</b> ClientHello (supported ciphers, key share, SNI) → ServerHello (key share) + certificate + Finished. Both derive session keys with (EC)DHE, giving <b>forward secrecy</b>.</li>
+<li>Certificate chain: the server cert is signed by an intermediate CA, which is signed by a root CA in the trust store. Check hostname, validity dates and revocation.</li>
+<li>Asymmetric crypto is used only for key exchange and signatures (slow); symmetric crypto for the bulk data (fast). Hashing (SHA-256) vs encryption vs encoding (base64 is not security).</li>
+</ul>
+
+<h2>7. Advanced: networking at scale</h2>
+<ul>
+<li><b>Load balancers:</b> L4 (TCP/UDP: fast, no content awareness; Azure Load Balancer) vs L7 (HTTP: path routing, TLS termination, sticky sessions, WAF; Azure Application Gateway, Front Door). Algorithms: round robin, least connections, consistent hashing, power of two choices.</li>
+<li><b>CDN:</b> edge caches near users; cache keys, TTLs, purge; also absorb DDoS.</li>
+<li><b>Proxies:</b> a forward proxy acts for clients; a reverse proxy for servers (nginx, Envoy, YARP).</li>
+<li>Anycast; VPN; VNet/VPC, subnets, security groups (NSGs), peering, private endpoints.</li>
+<li>Latency numbers: same datacentre ~0.5 ms RTT, cross-country ~30–70 ms, intercontinental ~150 ms. The speed of light in fibre is ~200 km/ms.</li>
+<li>Socket programming: blocking vs non-blocking, select/poll/epoll/IOCP, C10k, backpressure, timeouts on every network call.</li>
+</ul>
+
+<h2>Interview must-knows</h2>
+<ol>
+<li>What happens when you type a URL and press Enter (DNS, TCP, TLS, HTTP, server path, rendering). See NB 03 section 8.</li>
+<li>TCP vs UDP, the 3-way handshake, why TIME_WAIT exists, flow vs congestion control.</li>
+<li>HTTP methods and idempotency, the important status codes, HTTP/1.1 vs 2 vs 3.</li>
+<li>How HTTPS protects data; what a certificate is; symmetric vs asymmetric encryption.</li>
+<li>Subnetting arithmetic (hosts in a /26?), NAT, ARP, DNS record types.</li>
+</ol>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

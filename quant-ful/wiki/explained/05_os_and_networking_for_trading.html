@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>05 · The OS and the network</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="04_concurrency_from_scratch.html">04</a> | next: <a href="06_low_latency_tick_to_trade.html">06</a> | reference: <a href="../os.html">os.html</a>, <a href="../networking.html">networking.html</a> | code: <a href="../../os/experiments/">os/experiments</a></p>
+<hr>
+<h1>05 · The operating system and the network: syscalls, page faults, packets, and why HFT bypasses the kernel</h1>
+<p><i>Read time: about 60 minutes. Prerequisites: pages 02 and 04.</i></p>
+
+<h2>The question this page answers</h2>
+<p>Your strategy code might take 200 ns. Yet the time from "packet arrives at the server" to "your code sees it" can be 5–10 µs through a normal
+Linux setup: 25–50 times longer than your code. Where does that time go, and how do trading firms get it back?</p>
+
+<h2>1. What the operating system is for</h2>
+<p>Many programs share one machine. Without a referee, any program could read another's memory, hog the CPU forever or scribble on the disk.
+The <b>operating system kernel</b> is that referee. It does three main jobs:</p>
+<ol>
+<li><b>Sharing the CPU</b>: the <b>scheduler</b> decides which thread runs on which core, and for how long.</li>
+<li><b>Sharing memory</b>: each process gets its own private <b>virtual address space</b>, so it can't see anyone else's memory.</li>
+<li><b>Controlling devices</b>: disks and network cards are touched only by the kernel, on behalf of programs.</li>
+</ol>
+<p>To enforce this, the CPU has two modes. <b>User mode</b> (your program) can't touch hardware or other processes' memory. <b>Kernel mode</b> can.
+When your program needs something only the kernel can do (read from a socket, open a file), it makes a <b>system call</b>: a controlled doorway into the kernel.</p>
+<p>Analogy: a bank. Customers (programs) can't walk into the vault. They go to a teller window (a system call), the teller checks the request, goes into the vault (kernel mode)
+and comes back. Safe, but every trip to the window takes time: a system call costs roughly 100 ns to several µs, compared with ~1 ns for a function call.</p>
+
+<h2>2. The scheduler and "jitter"</h2>
+<p>If there are more runnable threads than cores, the scheduler time-slices: each thread runs a few milliseconds, then gets paused (<b>preempted</b>) so another can run.
+Switching costs a few microseconds directly (<b>context switch</b>: save registers, load another thread's), plus the hidden cost that the new thread finds the caches full of the old thread's data.</p>
+<p>Even a thread alone on a core gets interrupted: timer ticks, hardware interrupts, kernel housekeeping. Each interruption delays your thread by microseconds at random moments.
+That randomness is <b>jitter</b>, and it's what ruins your p99 latency (the worst 1% of cases). The quant-ful experiment
+<a href="../../os/experiments/06_cpu_affinity_scheduling.c">06_cpu_affinity_scheduling</a> measured 296 interruptions over 5 µs in 2 seconds, the worst being 228 µs,
+on an ordinary desktop.</p>
+<p>How trading servers fight jitter:</p>
+<ul>
+<li><b>Isolate cores</b> (<code>isolcpus</code>, <code>nohz_full</code>): tell the kernel "don't schedule anything else here and stop the timer tick".</li>
+<li><b>Pin</b> each critical thread to its own isolated core (page 04 §7).</li>
+<li>Route hardware interrupts to other cores (IRQ affinity); turn off CPU power-saving states (waking from a deep sleep state takes tens of µs).</li>
+</ul>
+
+<h2>3. Virtual memory and page faults: the surprise pause</h2>
+<p>Each process sees addresses from 0 to a huge number, but those are <b>virtual</b> addresses. The CPU translates each one to a <b>physical</b> RAM address using
+<b>page tables</b> maintained by the kernel, in chunks called <b>pages</b> (usually 4 KB). The <b>TLB</b> is a small cache of recent translations.</p>
+<p>The kernel is lazy: when you allocate 1 GB, it just notes "this range is yours" and gives you <b>no physical memory</b> yet. The first time you touch each page,
+the CPU finds no translation, traps into the kernel (a <b>page fault</b>), the kernel finds a free physical page, zeroes it, maps it, and returns. That costs about
+1–2 µs per page (<a href="../../os/experiments/03_mmap_page_faults.c">03_mmap_page_faults</a> measured ~1.7 µs).</p>
+<p>Laziness is great for normal programs (memory you never touch costs nothing). For trading it's a trap: the first market data burst of the day touches fresh pages,
+and each touch pauses your thread. Fixes:</p>
+<ul>
+<li><b>Pre-fault</b> at startup: touch every page of your buffers (or <code>MAP_POPULATE</code>), then <code>mlock</code> so the kernel never swaps them out.</li>
+<li><b>Huge pages</b> (2 MB instead of 4 KB): 512× fewer pages means far fewer TLB misses.</li>
+<li><b>Warm-up</b>: run fake messages through the whole system before the market opens, so code and data are in cache and every branch predictor has history.</li>
+</ul>
+
+<h2>4. The journey of one network packet (the normal way)</h2>
+<p>The exchange sends a market data packet. Follow it into your program through a standard Linux network stack:</p>
+<ol>
+<li><b>Wire to network card (NIC).</b> The packet arrives as electrical or optical signals; the NIC checks it and copies it into RAM by itself using <b>DMA</b> (direct memory access: the device writes memory without the CPU).</li>
+<li><b>Interrupt.</b> The NIC signals the CPU, "new packet". The CPU stops what it was doing and runs the kernel's interrupt handler. (Under high load Linux switches to polling batches, called NAPI.)</li>
+<li><b>Kernel network stack.</b> The kernel parses Ethernet, IP and UDP headers, finds which socket the packet belongs to, and appends it to that socket's receive buffer.</li>
+<li><b>Wake-up.</b> If your thread was sleeping in <code>recv()</code>, the scheduler wakes it: more microseconds.</li>
+<li><b>Copy to user.</b> <code>recv()</code> copies the bytes from the kernel buffer into your buffer and returns.</li>
+</ol>
+<p>Each step is reasonable alone, but together they add up to several microseconds, with jitter at every stage. For a web server that's nothing.
+For a firm competing at 1 µs, it's most of the budget.</p>
+
+<h2>5. Kernel bypass: skip the bank teller</h2>
+<p>The idea: <b>let your program talk to the network card directly</b>, with the kernel out of the data path.</p>
+<ul>
+<li>The NIC's receive ring (the memory where it DMAs packets) is <b>mapped into your process</b>.</li>
+<li>Your thread <b>spins</b>, polling the ring for new packets: no interrupts, no wake-ups, no system calls, no copies.</li>
+<li>Products and libraries: Solarflare/AMD <b>OpenOnload</b> and <b>ef_vi</b>, Mellanox/NVIDIA <b>VMA</b>, Intel <b>DPDK</b>. Onload can even accelerate unmodified socket programs.</li>
+</ul>
+<p>This cuts receive latency from microseconds to a few hundred nanoseconds. The cost: a whole core spinning, special hardware, and you lose some of
+the kernel's conveniences. Beyond this, firms put logic on <b>FPGAs</b> in the network card itself to react in tens of nanoseconds.</p>
+<p>Analogy: instead of queueing at the teller window, you get your own key to a private safe-deposit box and check it constantly.</p>
+
+<h2>6. TCP and UDP: why trading uses both</h2>
+<p><b>UDP</b> sends individual packets (datagrams) with no guarantees: they may be lost, duplicated or reordered, and the receiver never says "got it". It's fast and simple.
+<b>TCP</b> builds a reliable, ordered byte stream on top of IP using sequence numbers, acknowledgements and retransmission. It's reliable, but a lost packet stalls everything
+behind it until it's resent (<b>head-of-line blocking</b>).</p>
+<table border="1" cellpadding="4">
+<tr><th>Flow</th><th>Protocol</th><th>Why</th></tr>
+<tr><td>Market data (exchange → everyone)</td><td><b>UDP multicast</b></td><td>The exchange sends each packet <b>once</b> and the network switches copy it to every subscriber, like a TV broadcast. It's fair (everyone gets it at the same moment) and scales to thousands of listeners. With TCP, the exchange would need a separate connection per client and slow clients would hold it up.</td></tr>
+<tr><td>Orders (you → exchange)</td><td><b>TCP</b></td><td>An order must never be silently lost or reordered. It's one-to-one, and reliability matters more than a few hundred nanoseconds.</td></tr>
+</table>
+<h3>But what if a multicast packet is lost?</h3>
+<p>Every market data message carries a <b>sequence number</b>. If you receive 1001, 1002, then 1004, you know 1003 is missing: a <b>gap</b>. Your book may now be wrong,
+so you must not trade on it. Recovery options: exchanges send <b>two identical feeds</b> on different networks (A and B lines) and you take whichever copy arrives first
+(<b>arbitration</b>); or you request the missing messages from a retransmission server, or rebuild from a periodic <b>snapshot</b>. See
+<a href="../../os/experiments/08_udp_multicast.c">08_udp_multicast</a> (gap detection) and <a href="../../projects/02_feed_handler/README.md">project 02</a>.</p>
+
+<h3>Nagle's algorithm: a TCP setting that adds delay</h3>
+<p>By default TCP may hold back small writes, waiting to combine them into a bigger packet (Nagle's algorithm), which is efficient for chatty programs.
+For an order gateway, holding an order back for even a moment is unacceptable, so gateways set <code>TCP_NODELAY</code>. Microsoft-ful's networking notebook measured
+~41 ms of delay without it on loopback in a write-write-read pattern.</p>
+
+<h2>7. epoll: one thread, many connections</h2>
+<p>A gateway may hold connections to several exchanges. A thread blocked in <code>recv()</code> on one socket can't notice another. Options:</p>
+<ul>
+<li>One thread per connection: simple, but threads are expensive and context switches add jitter.</li>
+<li><b>epoll</b>: one thread asks the kernel "tell me which of these sockets have data", then handles only those. Analogy: a waiter who watches all the tables and only walks to the ones where a customer has raised a hand.</li>
+</ul>
+<p>See <a href="../../os/experiments/07_epoll_tcp_echo.c">07_epoll_tcp_echo</a>. With kernel bypass, the same pattern becomes "spin-poll every ring", with no kernel involved.</p>
+
+<h2>8. Processes, shared memory and the seqlock</h2>
+<p>Sometimes separate <i>processes</i> must share data, for example one market data process feeding several strategy processes. The fastest way is <b>shared memory</b>:
+the same physical pages mapped into both processes. No copying, no kernel on the data path. But now you need the synchronisation tricks of page 04 across processes.
+A <b>seqlock</b> is ideal for one writer and many readers of a small struct (such as the current best bid/ask):</p>
+<ol>
+<li>The writer increments a counter (now odd, meaning "writing"), writes the data, then increments again (even, meaning "stable").</li>
+<li>A reader reads the counter, copies the data, and reads the counter again. If the counter was odd, or changed, the read may be torn, so it retries.</li>
+</ol>
+<p>Readers never block the writer; the writer never waits for readers. <a href="../../os/experiments/04_shared_memory_ipc.c">04_shared_memory_ipc</a> runs this across processes with 0 torn reads.</p>
+
+<h2>Common confusions</h2>
+<ul>
+<li><b>"UDP is unreliable, so it's bad."</b> It's unreliable at the transport layer; reliability is added where needed (sequence numbers, A/B feeds, retransmission requests) without TCP's head-of-line blocking.</li>
+<li><b>"Kernel bypass means no OS."</b> The OS still runs everything else (startup, logging, management). Only the hot data path skips it.</li>
+<li><b>"A page fault means a crash."</b> No. A segmentation fault is an <i>invalid</i> access. Ordinary page faults happen constantly and are how lazy allocation works; they just cost time.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>List the steps between "packet hits the NIC" and "recv() returns" in a normal Linux stack.
+<details><summary>answer</summary>DMA into a kernel ring buffer, interrupt (or NAPI poll), kernel protocol processing and socket lookup, queue to the socket buffer, wake the sleeping thread (scheduler), copy into the user buffer.</details></li>
+<li>Why does market data use UDP multicast while orders use TCP?
+<details><summary>answer</summary>Market data is one-to-many and must be fast and fair, so multicast sends once and the network fans out; gaps are handled by sequence numbers and recovery. Orders are one-to-one and must never be lost or reordered, so TCP provides that reliability.</details></li>
+<li>What is jitter and name two ways to reduce it.
+<details><summary>answer</summary>Unpredictable variation in latency caused by interruptions (scheduler, interrupts, timer ticks, page faults). Reduce it by isolating and pinning cores, routing IRQs elsewhere, pre-faulting and locking memory, disabling deep power-saving states.</details></li>
+<li>Why pre-fault memory at startup?
+<details><summary>answer</summary>The kernel allocates physical pages lazily on first touch, and each first touch is a page fault costing about 1–2 µs. Touching (and locking) everything before trading starts moves that cost out of the hot path.</details></li>
+<li>How does a seqlock reader detect a torn read?
+<details><summary>answer</summary>It reads the sequence counter before and after copying the data. An odd value (a write in progress) or a changed value means a writer interfered, so it retries.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>Run quant-ful's <a href="../../os/experiments/">os/experiments</a> 02, 03, 06, 07, 08 and 04, predicting each output first.</li>
+<li>Read <a href="../../projects/02_feed_handler/README.md">project 02</a> and find where it checks sequence numbers.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

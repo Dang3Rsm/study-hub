@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Computer Architecture for Quant Devs</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | <a href="../index.html">Root index</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/02_how_computers_really_run_code.html">explained/02 how computers really run code</a>. This page is the short reference to revise from afterwards.</p>
+<h1>Computer Architecture (what the CPU actually does)</h1>
+
+<h2>Beginner</h2>
+<ul>
+<li><b>Von Neumann model</b>: CPU, memory, I/O. Instructions and data both live in memory.</li>
+<li><b>Registers</b> (x86-64: rax, rbx, ..., r15; SIMD xmm/ymm/zmm), <b>ALU</b>, <b>program counter</b>.</li>
+<li><b>Instruction cycle</b>: fetch, decode, execute, memory, write-back.</li>
+<li><b>Binary, two's complement, IEEE-754</b> floating point (sign, exponent, mantissa; double has 53 bits of precision).</li>
+<li><b>Memory hierarchy</b>: registers &lt; L1 (32–48 KB/core) &lt; L2 (256 KB–2 MB/core) &lt; L3 (shared, MBs) &lt; DRAM &lt; SSD &lt; network.</li>
+</ul>
+
+<h2>Intermediate</h2>
+<ul>
+<li><b>Pipelining</b>: overlapping stages. Hazards: data (RAW), control (branches), structural.</li>
+<li><b>Superscalar / out-of-order execution</b>: several instructions per cycle, a reorder buffer, register renaming. IPC (instructions per cycle) of 2–4 is good. Measure it with <code>perf stat</code>.</li>
+<li><b>Branch prediction</b>: pattern history tables. A mispredict flushes the pipeline (~15–20 cycles). See <a href="../cpp/08_low_latency/02_branch_prediction.cpp">experiment</a>.</li>
+<li><b>Caches</b>: 64-byte lines; set-associative; replacement (LRU-ish); write-back; inclusive vs exclusive L3.</li>
+<li><b>Locality</b>: temporal (reuse soon) and spatial (neighbours). <b>Hardware prefetchers</b> detect sequential and strided access.</li>
+<li><b>Cache miss types (3 Cs)</b>: compulsory, capacity, conflict (plus coherence misses on multicore).</li>
+<li><b>Virtual memory</b>: page tables (4-level), <b>TLB</b>, page size 4 KB / 2 MB / 1 GB. A TLB miss means a page walk (tens of cycles).</li>
+</ul>
+
+<h2>Advanced</h2>
+<ul>
+<li><b>Cache coherence (MESI/MOESI/MESIF)</b>: how cores agree on memory. Writes invalidate other cores' copies, which is the root of false sharing and contention costs.</li>
+<li><b>Memory consistency models</b>: x86-TSO vs ARM's weak model. Store buffers, load forwarding, fences (mfence, lfence, sfence). See <a href="concurrency.html">concurrency</a>.</li>
+<li><b>Memory-level parallelism</b>: independent loads overlap (~10 outstanding misses via line fill buffers). Pointer chasing serialises them.</li>
+<li><b>SIMD</b>: SSE (128-bit), AVX2 (256-bit), AVX-512 (512-bit; may lower clock frequency on some CPUs). FMA. Gather/scatter. See <a href="../cpp/08_low_latency/05_simd_intro.cpp">SIMD lesson</a>.</li>
+<li><b>NUMA</b>: multi-socket servers; local vs remote memory; QPI/UPI interconnect.</li>
+<li><b>Speculative execution</b> and side channels (Spectre/Meltdown). The mitigations cost syscall performance, which is why some trading boxes tune them.</li>
+<li><b>Hyper-threading</b>: two hardware threads share execution units and L1/L2. Bad for latency-critical code.</li>
+<li><b>Frequency scaling</b>: turbo, AVX offsets, thermal throttling. A source of latency variance.</li>
+<li><b>PCIe and DMA</b>: how NICs and FPGAs move data into memory. DDIO (direct cache access) on Intel puts packets straight into L3.</li>
+<li><b>Microarchitecture resources</b>: Agner Fog's instruction tables and microarchitecture guide; uops.info; Intel optimisation manual; <code>llvm-mca</code> to analyse loops.</li>
+</ul>
+
+<h2>Exercises</h2>
+<ol>
+<li>Run <a href="../cpp/08_low_latency/01_cache_hierarchy.cpp">cache_hierarchy</a> and plot latency vs working set. Mark L1, L2, L3 and DRAM. Compare with <code>lscpu</code> cache sizes.</li>
+<li>Use <code>perf stat -e cycles,instructions,L1-dcache-load-misses,LLC-load-misses</code> on the AoS vs SoA example.</li>
+<li>Explain why matrix multiplication with loop order i-k-j beats i-j-k. Then implement cache blocking (tiling).</li>
+<li>Write a loop with a long dependency chain vs 4 independent chains and measure the IPC difference.</li>
+</ol>
+<p>Books: <i>Computer Systems: A Programmer's Perspective</i> (Bryant &amp; O'Hallaron) (<b>the</b> book for this role), <i>Computer Architecture: A Quantitative Approach</i> (Hennessy &amp; Patterson),
+Ulrich Drepper's paper <i>What Every Programmer Should Know About Memory</i>.</p>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>07 · Operating systems through one story</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="06_oop_and_design.html">06</a> | next: <a href="08_databases.html">08</a> | reference: <a href="../os.html">os.html</a> | code: <a href="../../os/README.md">os/</a>, <a href="../../python/notebooks/02_os_scheduling_and_memory.ipynb">notebook 02</a></p>
+<hr>
+<h1>07 · Operating systems: processes, threads, memory, scheduling and deadlock through one story</h1>
+<p><i>Read time: about 75 minutes. Prerequisites: page 00. For a deeper, hardware-level take on races and atomics, also read
+<a href="../../../quant-ful/wiki/explained/04_concurrency_from_scratch.html">quant-ful: concurrency from scratch</a>.</i></p>
+
+<h2>The question this page answers</h2>
+<p>OS questions (process vs thread, paging, deadlock conditions, semaphores) are often memorised as definitions. Interviewers then ask "why?" and the definitions don't help.
+Every OS concept is a solution to one problem: <b>many programs must share one machine safely, fairly and efficiently</b>. We'll use one story for all of it: <b>a busy restaurant kitchen</b>.</p>
+
+<h2>1. The kitchen</h2>
+<table border="1" cellpadding="4">
+<tr><th>Kitchen</th><th>Computer</th></tr>
+<tr><td>Cooks</td><td>CPU cores (they do the actual work)</td></tr>
+<tr><td>Orders (recipes being cooked)</td><td>processes (programs being run)</td></tr>
+<tr><td>Counter space</td><td>RAM</td></tr>
+<tr><td>Storeroom</td><td>disk</td></tr>
+<tr><td>Head chef who assigns cooks to orders and settles disputes</td><td>the OS kernel</td></tr>
+<tr><td>Shared tools: one oven, one blender</td><td>shared resources: files, printers, locks</td></tr>
+</table>
+<p>Without a head chef: cooks grab each other's ingredients, one order hogs the oven for an hour, and two cooks each hold one tool the other needs and stand there forever. Every OS topic is the head chef's rule for one of these.</p>
+
+<h2>2. Processes: an order with its own station</h2>
+<p>A <b>program</b> is a recipe on paper (a file on disk). A <b>process</b> is that recipe <i>being cooked</i>: with its own ingredients (memory), its current step (program counter, registers) and its tools (open files).
+You can run the same program twice as two processes, just as two tables can order the same dish.</p>
+<p>The OS gives each process its own <b>private memory space</b>: like each order having its own walled-off station. One process can't accidentally (or maliciously) touch another's memory.
+That's why a crashing browser tab doesn't take down your editor.</p>
+<p>A process moves between states: <b>new → ready</b> (waiting for a cook) <b>→ running</b> (a cook is on it) <b>→ waiting</b> (the oven is busy, i.e. waiting for I/O) <b>→ ready → ... → terminated</b>.
+The OS keeps a <b>PCB</b> (process control block) per process: its state, saved registers, memory map, open files. It's the order ticket clipped to the rail.</p>
+<p>Creating a process on Linux: <code>fork()</code> makes a near-identical copy of the current process, and <code>exec()</code> replaces the copy's recipe with a new program. Copying all memory would be slow, so the OS uses
+<b>copy-on-write</b>: parent and child share the pages until one writes, and only then is that page copied. See <a href="../../os/experiments/01_process_lifecycle.c">experiment 01</a>.</p>
+
+<h2>3. Threads: several cooks on the same order</h2>
+<p>A big order (a wedding feast) is faster with several cooks working <b>at the same station, sharing the same ingredients</b>. Those are <b>threads</b>: multiple flows of execution inside one process, sharing its memory and files,
+each with its own current step and own stack (its own notepad).</p>
+<table border="1" cellpadding="4">
+<tr><th></th><th>Processes</th><th>Threads</th></tr>
+<tr><td>Memory</td><td>separate (isolated)</td><td>shared</td></tr>
+<tr><td>Creating / switching</td><td>slower (new address space)</td><td>cheaper</td></tr>
+<tr><td>Communicating</td><td>needs IPC (pipes, sockets, shared memory)</td><td>just read/write shared variables</td></tr>
+<tr><td>One crashes</td><td>others survive</td><td>the whole process dies</td></tr>
+<tr><td>Main danger</td><td>overhead</td><td><b>race conditions</b> (two cooks grab the same ingredient)</td></tr>
+</table>
+<p>Chrome uses one process per tab for isolation (one tab crashing doesn't kill others). A web server uses many threads to serve many requests cheaply.</p>
+
+<h2>4. Scheduling: which order does each cook work on?</h2>
+<p>There are more orders than cooks. The head chef decides who cooks what, and for how long. Different goals pull in different directions:</p>
+<ul>
+<li><b>Throughput</b>: finish as many orders as possible.</li>
+<li><b>Turnaround / waiting time</b>: each customer waits as little as possible.</li>
+<li><b>Response time</b>: interactive things (you typing) react quickly.</li>
+<li><b>Fairness</b>: no order waits forever (<b>starvation</b>).</li>
+</ul>
+<table border="1" cellpadding="4">
+<tr><th>Algorithm</th><th>Kitchen version</th><th>Good at</th><th>Bad at</th></tr>
+<tr><td>FCFS</td><td>cook orders in arrival order, each to completion</td><td>simple, fair in order</td><td>one huge biryani order makes ten quick teas wait (<b>convoy effect</b>)</td></tr>
+<tr><td>SJF / SRTF</td><td>shortest dish first (SRTF: switch if a shorter one arrives)</td><td>provably minimises average waiting time</td><td>needs to know dish lengths in advance; long dishes may starve</td></tr>
+<tr><td>Round robin</td><td>each order gets 2 minutes of a cook, then goes to the back of the queue</td><td>responsiveness, fairness</td><td>too short a slice wastes time switching; too long becomes FCFS</td></tr>
+<tr><td>Priority</td><td>VIP orders first</td><td>importance</td><td>starvation of low priority; fix with <b>aging</b> (priority grows while waiting)</td></tr>
+<tr><td>Multilevel feedback queue</td><td>quick tasks stay high priority; anything that keeps using its whole slice drops down</td><td>approximates SJF without knowing lengths</td><td>complex to tune</td></tr>
+</table>
+<p><b>Pause and predict:</b> why does SJF minimise average waiting time? Think about who waits behind whom.</p>
+<p>Every job waits for all jobs scheduled before it. Putting a short job first makes everyone behind it wait a little; putting a long job first makes everyone wait a lot. So shortest first adds the least waiting in total.</p>
+<p>Switching a cook between orders isn't free: they must put away one order's things and set out another's. That's a <b>context switch</b>: saving and restoring registers and, indirectly, losing cache warmth.
+Work the textbook numbers in <a href="../../python/notebooks/02_os_scheduling_and_memory.ipynb">notebook 02</a> or <code>os/simulators.py</code> (the Gantt charts make this visual).</p>
+
+<h2>5. Memory: the counter is small, the storeroom is big</h2>
+<h3>Virtual memory: every order thinks it has the whole counter</h3>
+<p>Each process sees addresses from 0 upward as if it owned all of memory. These are <b>virtual addresses</b>. The hardware (MMU) translates them to real (<b>physical</b>) addresses using the process's <b>page table</b>.
+Memory is managed in fixed-size chunks: <b>pages</b> (virtual) map to <b>frames</b> (physical), typically 4 KB.</p>
+<p>Why the indirection? Three wins:</p>
+<ol>
+<li><b>Isolation</b>: a process can only reach frames its page table maps, so it can't touch others.</li>
+<li><b>No fragmentation headaches</b>: a process's pages can be scattered anywhere in RAM but look contiguous to it.</li>
+<li><b>Memory bigger than RAM</b>: rarely used pages can live on disk (swap) and be brought in when needed.</li>
+</ol>
+<p>Translation on every access would be slow, so the CPU caches recent translations in the <b>TLB</b>.</p>
+<h3>Page faults and page replacement</h3>
+<p>If a process touches a page that isn't in RAM, the hardware raises a <b>page fault</b>. The OS fetches the page from disk (or creates a zeroed page if it's new), updates the table and resumes the process.
+If RAM is full, the OS must <b>evict</b> a page: send an ingredient back to the storeroom to make room. Which one?</p>
+<ul>
+<li><b>OPT</b>: evict the page that won't be needed for the longest time. Perfect, but requires knowing the future. Used as a benchmark.</li>
+<li><b>LRU</b>: evict the least recently used page, assuming the recent past predicts the near future. Very good, but exact tracking is expensive, so real OSes approximate it (the <b>clock</b> algorithm).</li>
+<li><b>FIFO</b>: evict the oldest loaded page. Simple, but suffers <b>Belady's anomaly</b>: giving it <i>more</i> frames can cause <i>more</i> faults (shown in notebook 02: 9 faults with 3 frames, 10 with 4).</li>
+</ul>
+<p><b>Thrashing</b>: if processes need more pages than RAM can hold, the system spends all its time swapping pages in and out and does no useful work. It's like a counter so small that cooks spend all their time running to the storeroom.
+The fix is to run fewer processes at once, or add RAM. See <a href="../../os/experiments/07_virtual_memory.c">experiment 07</a> (measures page faults directly).</p>
+
+<h2>6. Synchronisation: two cooks, one ingredient</h2>
+<p>Two cooks each read "3 eggs left", each use one, each write "2 eggs left". One egg vanished from the count: a <b>race condition</b>. The section of code that touches shared data is the <b>critical section</b>; only one thread may be in it at a time
+(<b>mutual exclusion</b>). See <a href="../../os/experiments/02_race_mutex_atomic.c">experiment 02</a>, which loses millions of updates without a lock.</p>
+<ul>
+<li><b>Mutex (lock)</b>: the one key to the spice cabinet. Take it, use it, return it. Only the holder can unlock it.</li>
+<li><b>Semaphore</b>: a counter of available resources. "The kitchen has 3 knives": <code>wait()</code> takes one (blocking if zero), <code>signal()</code> returns one. A binary semaphore (0/1) behaves like a lock; a counting semaphore manages a pool.
+The classic use is producer-consumer with a bounded buffer: one semaphore counts empty slots, one counts full slots, and a mutex protects the buffer (<a href="../../os/experiments/03_producer_consumer_semaphores.c">experiment 03</a>).</li>
+<li><b>Condition variable</b>: "wake me when the oven is free." A thread waits (releasing the lock while asleep) until another signals that the condition might now hold. Always re-check the condition in a loop after waking, because wake-ups can be spurious or someone else may have got there first.</li>
+<li><b>Reader-writer lock</b>: many cooks may read the recipe board at once, but someone rewriting it needs it alone (<a href="../../os/experiments/06_reader_writer.c">experiment 06</a>).</li>
+</ul>
+
+<h2>7. Deadlock: everyone waits forever</h2>
+<p>Cook A holds the knife and waits for the cutting board. Cook B holds the cutting board and waits for the knife. Neither will let go. Nothing moves, ever. That's <b>deadlock</b>. It needs <b>all four</b> of these (the Coffman conditions):</p>
+<ol>
+<li><b>Mutual exclusion</b>: the tools can't be shared.</li>
+<li><b>Hold and wait</b>: a cook holds one tool while waiting for another.</li>
+<li><b>No preemption</b>: you can't snatch a tool from someone.</li>
+<li><b>Circular wait</b>: A waits for B, who waits for A (or a longer cycle).</li>
+</ol>
+<p>Because all four are needed, <b>breaking any one prevents deadlock</b>. That's the key insight, and interviewers love it:</p>
+<table border="1" cellpadding="4">
+<tr><th>Break...</th><th>How</th><th>Cost</th></tr>
+<tr><td>Circular wait</td><td><b>Lock ordering</b>: everyone takes tools in the same global order (knife before board). Then no cycle can form.</td><td>the most practical fix; needs discipline</td></tr>
+<tr><td>Hold and wait</td><td>grab all tools at once, or none</td><td>hard to know everything in advance; lower utilisation</td></tr>
+<tr><td>No preemption</td><td><code>try_lock</code> with timeout: if you can't get the second tool, put down the first and retry later</td><td>possible <b>livelock</b> (both keep politely backing off); add random backoff</td></tr>
+<tr><td>Mutual exclusion</td><td>make resources shareable (read-only data, lock-free structures)</td><td>not always possible</td></tr>
+</table>
+<p>Other strategies: <b>avoidance</b> (Banker's algorithm: only grant a request if the system stays in a "safe state" where everyone can still finish in some order; it's elegant but needs maximum demands in advance, so it's rarely used in real OSes)
+and <b>detection and recovery</b> (find cycles in the wait-for graph, then kill or roll back a process; databases do this).</p>
+<p><b>Dining philosophers</b> is this whole section in one puzzle: five philosophers, five forks, each needs two. If everyone picks up the left fork first, deadlock. Fix: one philosopher picks up the right fork first (breaking the cycle), or number the forks and always take the lower number first.
+<a href="../../os/experiments/04_deadlock_and_fixes.c">Experiment 04</a> creates a real deadlock and then fixes it; <a href="../../os/experiments/05_dining_philosophers.c">experiment 05</a> does the philosophers.</p>
+
+<h2>8. Inter-process communication (IPC)</h2>
+<p>Separate processes can't share variables, so the OS provides channels: <b>pipes</b> (one-way byte streams, like a pneumatic tube between stations), <b>message queues</b>, <b>sockets</b> (also across machines),
+<b>shared memory</b> (fastest: both map the same frames, but they must synchronise themselves) and <b>signals</b> (tiny notifications like "stop" or "child exited"). See <a href="../../os/experiments/08_ipc_pipe_shm.c">experiment 08</a>.</p>
+
+<h2>Common confusions</h2>
+<ul>
+<li><b>"Threads run at the same time."</b> Only on multiple cores. On one core they take turns (concurrency without parallelism).</li>
+<li><b>"A mutex and a binary semaphore are identical."</b> Close, but a mutex has an owner (only the locker may unlock); a semaphore is a counter anyone may signal. Semaphores are for signalling and counting; mutexes are for protecting data.</li>
+<li><b>"Page fault = error."</b> No, it's routine. A segmentation fault is an <i>invalid</i> access.</li>
+<li><b>"Deadlock and starvation are the same."</b> Deadlock: nobody in the cycle can ever proceed. Starvation: the system makes progress, but one unlucky thread never gets its turn.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>Process vs thread: give one reason to choose each.
+<details><summary>answer</summary>Processes for isolation and fault tolerance (a crash doesn't spread, e.g. browser tabs). Threads for cheap creation and fast shared-memory communication (e.g. serving requests in one server).</details></li>
+<li>Why does virtual memory improve security?
+<details><summary>answer</summary>Each process can only access physical frames mapped in its own page table, which the kernel controls, so it can't read or write other processes' memory.</details></li>
+<li>Name the four deadlock conditions and the most practical one to break.
+<details><summary>answer</summary>Mutual exclusion, hold and wait, no preemption, circular wait. Break circular wait with a global lock ordering.</details></li>
+<li>Why can FIFO page replacement get worse with more frames?
+<details><summary>answer</summary>Belady's anomaly: FIFO isn't a stack algorithm (the pages held with k frames aren't always a subset of those held with k+1), so some reference strings fault more with more frames. LRU and OPT never do this.</details></li>
+<li>In producer-consumer with semaphores, what do the two counting semaphores count?
+<details><summary>answer</summary>One counts empty slots (producers wait on it), the other counts filled slots (consumers wait on it). A mutex protects the buffer itself.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li><code>cd os/experiments &amp;&amp; make run</code>: run all 8 experiments, predicting each outcome first.</li>
+<li><code>python3 os/simulators.py</code> and <a href="../../python/notebooks/02_os_scheduling_and_memory.ipynb">notebook 02</a>: work each textbook example by hand first, then compare.</li>
+<li>Then practise the OS questions in <a href="../../interview/cs_fundamentals_questions.html">CS fundamentals Q&amp;A</a>, answering aloud.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

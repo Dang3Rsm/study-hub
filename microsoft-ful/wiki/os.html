@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Operating systems</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | Code: <a href="../os/README.md">os/</a> | <a href="../python/notebooks/02_os_scheduling_and_memory.ipynb">NB 02</a> | Q&amp;A: <a href="../interview/cs_fundamentals_questions.html">CS fundamentals</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/07_operating_systems.html">07 operating systems</a>. This page is the short reference to revise from afterwards.</p>
+<h1>Operating systems</h1>
+
+<h2>1. Beginner: what an OS does</h2>
+<ul>
+<li>It <b>manages resources</b> (CPU, memory, devices, files) and <b>provides abstractions</b> (process, address space, file, socket).</li>
+<li><b>Kernel mode vs user mode:</b> privileged instructions run only in the kernel. Programs enter the kernel via <b>system calls</b> (read, write, fork, mmap), <b>interrupts</b> (hardware events) and <b>exceptions</b> (page fault, divide by zero).</li>
+<li>Kernel types: monolithic (Linux; the Windows NT kernel is a hybrid), microkernel (minimal kernel, services in user space: QNX, seL4), hybrid.</li>
+<li><b>Booting:</b> firmware (BIOS/UEFI), then bootloader, kernel, init process (systemd) and user services.</li>
+</ul>
+
+<h2>2. Processes and threads</h2>
+<ul>
+<li><b>Process:</b> a program in execution, with its own virtual address space (code, data, heap, stack), open files and a PCB (process control block: pid, state, registers, scheduling info, memory maps).</li>
+<li><b>States:</b> new, ready, running, waiting (blocked), terminated. A <b>zombie</b> has exited but hasn't been reaped (wait). An <b>orphan</b> lost its parent and is adopted by init. (<a href="../os/experiments/01_process_lifecycle.c">experiment 01</a>)</li>
+<li><b>fork()</b> duplicates the process with <b>copy-on-write</b>; <b>exec()</b> replaces the program image; <b>wait()</b> reaps the child.</li>
+<li><b>Thread:</b> a unit of execution inside a process. Threads share the address space, heap and files; each has its own stack and registers. Cheaper to create and switch than processes, but a bug in one can corrupt all.</li>
+<li><b>Context switch:</b> save registers and the PC into the PCB/TCB, switch the address space (process switch only: TLB flush or ASID), load the next one. It costs microseconds directly, plus cache and TLB pollution.</li>
+<li>User threads (green threads, goroutines, async tasks) vs kernel threads; mappings 1:1 (Linux, Windows), N:1, M:N.</li>
+</ul>
+
+<h2>3. CPU scheduling (<a href="../os/simulators.py">simulators</a>)</h2>
+<ul>
+<li>Metrics: CPU utilisation, throughput, <b>turnaround</b> (completion − arrival), <b>waiting</b> (turnaround − burst), <b>response</b> (first run − arrival).</li>
+<li><b>FCFS:</b> simple; suffers the convoy effect. <b>SJF:</b> optimal average wait (non-preemptive); needs burst prediction (exponential averaging). <b>SRTF:</b> preemptive SJF. <b>Priority:</b> starvation, fixed by aging. <b>Round robin:</b> quantum q; good response time. <b>Multilevel (feedback) queue:</b> separate queues, with demotion for CPU-bound jobs.</li>
+<li>Linux: CFS (virtual runtime in a red-black tree), replaced by <b>EEVDF</b> in 6.6. Windows: priority-based preemptive scheduling with dynamic boosts.</li>
+<li>Multiprocessor: per-CPU run queues, load balancing, <b>affinity</b>, NUMA awareness.</li>
+</ul>
+
+<h2>4. Synchronisation (experiments 02–06)</h2>
+<ul>
+<li><b>Race condition:</b> the result depends on interleaving. <b>Critical section</b> requirements: mutual exclusion, progress, bounded waiting.</li>
+<li><b>Mutex</b> (owned lock; only the owner unlocks) vs <b>semaphore</b> (a counter; wait/P decrements, signal/V increments; a binary semaphore is not quite a mutex because there's no ownership).</li>
+<li><b>Spinlock</b> (busy-wait; fine for very short sections on multicore) vs <b>blocking lock</b> (sleeps; costs a context switch).</li>
+<li><b>Condition variable:</b> wait in a <code>while (!condition)</code> loop, because of spurious wakeups. A <b>monitor</b> is a mutex plus condition variables built into the language (Java's <code>synchronized</code>, wait/notify).</li>
+<li><b>Atomic operations</b> (CAS, fetch-add) underlie lock-free structures. Know the <b>ABA problem</b>.</li>
+<li>Classic problems: producer-consumer (bounded buffer), readers-writers (reader vs writer preference, starvation), dining philosophers, sleeping barber.</li>
+<li>Peterson's algorithm (software mutual exclusion for 2 threads; needs memory barriers on modern CPUs); test-and-set; compare-and-swap.</li>
+</ul>
+
+<h2>5. Deadlock (<a href="../os/experiments/04_deadlock_and_fixes.c">experiment 04</a>)</h2>
+<ul>
+<li>The four <b>Coffman conditions</b> (all are needed): mutual exclusion, hold and wait, no preemption, circular wait.</li>
+<li><b>Prevention</b> breaks one condition: lock ordering breaks circular wait; requesting everything at once breaks hold-and-wait.</li>
+<li><b>Avoidance:</b> grant a request only if the state stays safe (Banker's algorithm).</li>
+<li><b>Detection and recovery:</b> find a cycle in the wait-for graph, then kill or roll back. <b>Ignore</b> it (the ostrich algorithm): most desktop OSes.</li>
+<li>Livelock (threads keep reacting to each other without progress) and starvation are different things from deadlock.</li>
+</ul>
+
+<h2>6. Memory management (<a href="../os/experiments/07_virtual_memory.c">experiment 07</a>)</h2>
+<ul>
+<li><b>Virtual memory:</b> each process sees a private address space. The MMU translates virtual to physical addresses through <b>page tables</b> (multi-level, 4 KB pages). The <b>TLB</b> caches translations.</li>
+<li><b>Paging</b> (fixed-size pages, no external fragmentation, some internal) vs <b>segmentation</b> (variable segments, external fragmentation).</li>
+<li><b>Page fault:</b> minor (page in memory, just map it, ~µs) vs major (needs disk I/O, ~ms). <b>Demand paging</b> loads pages lazily.</li>
+<li><b>Page replacement:</b> FIFO (Belady's anomaly), LRU, OPT (theoretical), Clock/second chance. Dirty bit: write back only modified pages.</li>
+<li><b>Thrashing:</b> the sum of working sets exceeds RAM, so the system faults constantly. Fixes: the working-set model, page-fault frequency control, fewer processes.</li>
+<li><b>Copy-on-write</b> after fork; <b>memory-mapped files</b>; <b>shared memory</b>; <b>huge pages</b> reduce TLB misses.</li>
+<li>Allocation: buddy system (kernel pages), slab allocator (kernel objects); malloc uses <code>brk</code>/<code>mmap</code> with free lists.</li>
+<li><b>Stack vs heap:</b> the stack is automatic, LIFO, fast and limited (~1–8 MB); the heap is dynamic and fragmentation-prone. Stack overflow, memory leaks, dangling pointers.</li>
+</ul>
+
+<h2>7. Storage and file systems</h2>
+<ul>
+<li>File = inode (metadata and block pointers) plus data blocks; a directory maps names to inodes. Hard link vs symbolic link.</li>
+<li>Allocation: contiguous, linked (FAT), indexed (inodes, with direct and indirect blocks), extents (ext4, NTFS).</li>
+<li><b>Journaling</b> (ext4, NTFS) writes metadata intent to a log for crash consistency; copy-on-write file systems (btrfs, ZFS, ReFS) are the alternative.</li>
+<li><b>Page cache</b> and write-back; <code>fsync</code> forces durability (<a href="../projects/02_kv_store/README.md">KV store project</a>: 62 ms per fsync measured).</li>
+<li>Disk scheduling: FCFS, SSTF, SCAN, C-SCAN, LOOK, C-LOOK. SSDs have no seek, but they have erase blocks, the FTL and write amplification.</li>
+<li>RAID 0 (striping), 1 (mirroring), 5 (striping with parity), 10.</li>
+</ul>
+
+<h2>8. I/O and IPC</h2>
+<ul>
+<li>Polling vs interrupts vs DMA. Blocking, non-blocking and asynchronous I/O. Multiplexing: select/poll/<b>epoll</b> (Linux), <b>IOCP</b> (Windows), io_uring.</li>
+<li>IPC: pipes, named pipes (FIFOs), message queues, shared memory with semaphores, sockets, signals (<a href="../os/experiments/08_ipc_pipe_shm.c">experiment 08</a>).</li>
+</ul>
+
+<h2>9. Advanced topics that impress</h2>
+<ul>
+<li>Memory ordering: CPUs and compilers reorder; acquire/release semantics; why <code>volatile</code> isn't a synchronisation primitive in C/C++.</li>
+<li>False sharing (two threads writing to the same cache line), cache coherence (MESI).</li>
+<li>Containers = namespaces + cgroups (process isolation without a VM); VMs use hypervisors (type 1: Hyper-V, ESXi; type 2: VirtualBox).</li>
+<li>Windows concepts: processes and threads, handles, the registry, services, DLLs, WSL2 (a real Linux kernel in a lightweight VM).</li>
+</ul>
+
+<h2>Interview must-knows</h2>
+<ol>
+<li>Process vs thread vs program; what is shared between threads.</li>
+<li>What happens on fork(); copy-on-write; zombie vs orphan.</li>
+<li>Mutex vs semaphore vs spinlock vs condition variable, with the use case for each.</li>
+<li>The deadlock conditions and how to prevent each.</li>
+<li>Virtual memory, paging, TLB, page faults; what thrashing is.</li>
+<li>Compute average waiting time for FCFS/SJF/RR, and page faults for FIFO/LRU/OPT, by hand.</li>
+</ol>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

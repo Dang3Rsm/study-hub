@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Study hub</title></head>
+<body>
+<h1>Study hub</h1>
+<ul>
+<li><a href="quant-ful/index.html">quant-ful</a>: quant developer preparation (C++, probability, finance, systems, interviews). <a href="quant-ful/progress.html">My progress</a></li>
+<li><a href="microsoft-ful/index.html">microsoft-ful</a>: software engineer preparation (DSA, OS, DBMS, networks, design, interviews). <a href="microsoft-ful/progress.html">My progress</a></li>
+<li id="gate"><a href="gate-ful/index.html">gate-ful</a>: GATE CS/IT preparation (readings, remember sheets, important questions, practice). <a href="gate-ful/progress.html">My progress</a></li>
+</ul>
+<h2>Using it on your phone</h2>
+<ul>
+<li>Open this page in Chrome, then menu (⋮) → <b>Add to Home screen</b> to get an app-like icon.</li>
+<li>Pages you can open once online are saved for <b>offline</b> reading too.</li>
+<li>Code files, Markdown notes and notebooks open in GitHub's viewer, which shows them formatted.</li>
+</ul>
+<h2>Keeping progress in sync</h2>
+<p>Read/review marks are saved in each browser. To see the same marks on your phone and laptop, open any <b>My progress</b> page and follow
+<b>Sync between your devices</b> once on each device. One setup covers all three folders.</p>
+<script>
+/* hide folders that haven't been published yet */
+Array.prototype.forEach.call(document.querySelectorAll("li[id]"), function (li) {
+  fetch(li.querySelector("a").href, { method: "HEAD" }).then(function (r) { if (!r.ok) li.hidden = true; }, function () {});
+});
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
+</script>
+</body>
+</html>

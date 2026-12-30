@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>C++ for Quant Dev — beginner to advanced</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | <a href="../index.html">Root index</a> | Code: <a href="../cpp/">cpp/</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/03_cpp_why_and_how.html">explained/03 cpp why and how</a>. This page is the short reference to revise from afterwards.</p>
+<h1>C++ for Quant Developers</h1>
+<p>C++ is the production language of HFT and most pricing and risk libraries. Interviews test <b>language depth</b> (what really happens),
+<b>performance intuition</b> (what it costs) and <b>correctness</b> (UB, lifetimes, concurrency).
+Build everything with <code>cd cpp &amp;&amp; make</code> (binaries in <code>cpp/bin/</code>), or one file:
+<code>g++ -std=c++20 -O2 -Wall -Wextra file.cpp -pthread &amp;&amp; ./a.out</code>.</p>
+
+<h2>How to study each lesson file</h2>
+<ol>
+<li>Read the header comment (goals), then the code, top to bottom.</li>
+<li>Predict the output before running. Run it. Explain every difference.</li>
+<li>Do the EXERCISES at the bottom of the file.</li>
+<li>Re-type the key parts from memory a few days later (spaced repetition).</li>
+<li>Paste interesting functions into <b>godbolt.org</b> and read the assembly.</li>
+</ol>
+
+<h2>Level 1: Beginner (weeks 1–3)</h2>
+<table border="1" cellpadding="4">
+<tr><th>Topic</th><th>File</th><th>You must be able to explain</th></tr>
+<tr><td>Types, sizes, overflow, floating point, endianness</td><td><a href="../cpp/01_basics/01_types_and_io.cpp">01_basics/01</a></td><td>LP64; why <code>int8_t</code> prints as a char; signed overflow is UB and unsigned wraps; 0.1+0.2≠0.3; why prices are integer ticks</td></tr>
+<tr><td>Control flow, functions, overloading, enum class, ODR</td><td><a href="../cpp/01_basics/02_control_and_functions.cpp">01_basics/02</a></td><td>pass by value / ref / const ref; declaration vs definition; static locals</td></tr>
+<tr><td>Pointers, references, heap vs stack, const-correctness</td><td><a href="../cpp/01_basics/03_pointers_references_memory.cpp">01_basics/03</a></td><td>pointer arithmetic; dangling and double free; memcpy vs reinterpret_cast</td></tr>
+<tr><td>Arrays, vector growth, string, string_view, parsing</td><td><a href="../cpp/01_basics/04_arrays_strings_vectors.cpp">01_basics/04</a></td><td>reserve vs resize; iterator invalidation; from_chars</td></tr>
+<tr><td>Structs and classes, invariants, constructors</td><td><a href="../cpp/01_basics/05_structs_classes.cpp">01_basics/05</a></td><td>member init order; explicit; a position/PnL class</td></tr>
+</table>
+
+<h2>Level 2: Intermediate (weeks 3–6)</h2>
+<table border="1" cellpadding="4">
+<tr><th>Topic</th><th>File</th><th>Key points</th></tr>
+<tr><td>RAII, rule of 0/3/5, copy-and-swap</td><td><a href="../cpp/02_oop/01_raii_rule_of_five.cpp">02_oop/01</a></td><td>why move ctor must be <code>noexcept</code> for vector growth; RVO</td></tr>
+<tr><td>Inheritance, virtual, vtable, slicing</td><td><a href="../cpp/02_oop/02_inheritance_virtual_vtable.cpp">02_oop/02</a></td><td>cost of virtual calls; virtual dtor; final</td></tr>
+<tr><td>Operator overloading, strong types, &lt;=&gt;</td><td><a href="../cpp/02_oop/03_operator_overloading_value_types.cpp">02_oop/03</a></td><td>a Price type that can't be added to a Qty</td></tr>
+<tr><td>Containers and complexity, measured</td><td><a href="../cpp/03_stl/01_containers_complexity.cpp">03_stl/01</a></td><td>vector vs list vs map vs unordered_map in real ns</td></tr>
+<tr><td>Algorithms, iterators, ranges</td><td><a href="../cpp/03_stl/02_algorithms_iterators_ranges.cpp">03_stl/02</a></td><td>stable_sort, nth_element for percentiles, views</td></tr>
+<tr><td>Custom hash, comparators, open addressing</td><td><a href="../cpp/03_stl/03_custom_hash_comparators.cpp">03_stl/03</a></td><td>strict weak ordering; flat hash maps</td></tr>
+<tr><td>Value categories, move, forwarding</td><td><a href="../cpp/04_modern/01_value_categories_move.cpp">04_modern/01</a></td><td>std::move is a cast; reference collapsing</td></tr>
+<tr><td>Smart pointers</td><td><a href="../cpp/04_modern/02_smart_pointers.cpp">04_modern/02</a></td><td>shared_ptr's atomic refcount cost; custom deleters</td></tr>
+<tr><td>Lambdas, std::function</td><td><a href="../cpp/04_modern/03_lambdas_functional.cpp">04_modern/03</a></td><td>captures; std::function overhead measured</td></tr>
+<tr><td>constexpr, consteval, constinit</td><td><a href="../cpp/04_modern/04_constexpr_compile_time.cpp">04_modern/04</a></td><td>compile-time tables; switch on string hash</td></tr>
+<tr><td>optional, variant, expected</td><td><a href="../cpp/04_modern/05_optional_variant_expected.cpp">04_modern/05</a></td><td>visit with the overloaded idiom; errors without exceptions</td></tr>
+</table>
+
+<h2>Level 3: Advanced (weeks 6–12)</h2>
+<table border="1" cellpadding="4">
+<tr><th>Topic</th><th>File</th><th>Key points</th></tr>
+<tr><td>Templates, NTTP, specialisation, CTAD</td><td><a href="../cpp/05_templates/01_function_class_templates.cpp">05_templates/01</a></td><td>power-of-2 ring buffer via NTTP</td></tr>
+<tr><td>SFINAE vs concepts</td><td><a href="../cpp/05_templates/02_sfinae_concepts.cpp">05_templates/02</a></td><td>enable_if, void_t detection, requires-expressions</td></tr>
+<tr><td>CRTP static polymorphism</td><td><a href="../cpp/05_templates/03_crtp_static_polymorphism.cpp">05_templates/03</a></td><td>feed handler base class with no virtual calls; deducing this (C++23)</td></tr>
+<tr><td>Variadics and fold expressions</td><td><a href="../cpp/05_templates/04_variadic_fold.cpp">05_templates/04</a></td><td>type-safe logging; index_sequence</td></tr>
+<tr><td>Type traits and metaprogramming</td><td><a href="../cpp/05_templates/05_type_traits_metaprogramming.cpp">05_templates/05</a></td><td>trivially copyable wire structs; tag dispatch</td></tr>
+<tr><td>Object layout, alignment, AoS vs SoA</td><td><a href="../cpp/06_memory/01_object_layout_alignment.cpp">06_memory/01</a></td><td>padding; hot/cold split</td></tr>
+<tr><td>Pool allocator</td><td><a href="../cpp/06_memory/02_pool_allocator.cpp">06_memory/02</a></td><td>free list + placement new</td></tr>
+<tr><td>Arena, std::pmr</td><td><a href="../cpp/06_memory/03_arena_pmr.cpp">06_memory/03</a></td><td>monotonic buffer resource</td></tr>
+<tr><td>Concurrency (6 files)</td><td><a href="concurrency.html">concurrency page</a></td><td>memory model, SPSC, false sharing</td></tr>
+<tr><td>Low latency (7 files)</td><td><a href="low_latency.html">low latency page</a></td><td>caches, branches, timing, SIMD</td></tr>
+<tr><td>Tooling, UB, sanitizers, perf, gdb</td><td><a href="../cpp/09_tooling/README.md">09_tooling</a></td><td>find bugs and hotspots</td></tr>
+</table>
+
+<h2>Top C++ interview questions (answers in <a href="../interview/cpp_questions.html">interview/cpp_questions.html</a>)</h2>
+<ul>
+<li>What happens, step by step, when you call a virtual function? What does it cost?</li>
+<li>Explain move semantics. When is a move not cheaper than a copy?</li>
+<li>Implement <code>unique_ptr</code>, <code>shared_ptr</code> (with control block), <code>vector</code>, a string class.</li>
+<li>What is UB? Give 5 examples. Why do compilers exploit it?</li>
+<li>How does <code>std::unordered_map</code> work? Why can a single insert take milliseconds?</li>
+<li>Explain <code>memory_order_acquire/release</code> with an example.</li>
+<li>Why is <code>std::list</code> almost never the right choice?</li>
+<li>What is the size of an empty class? Of a class with one virtual function? (1; 8 on 64-bit)</li>
+<li>Difference between <code>new</code> and <code>malloc</code>? <code>delete</code> vs <code>delete[]</code>?</li>
+<li><code>static</code>: four different meanings. <code>inline</code>: two meanings (ODR vs inlining hint). <code>volatile</code> is NOT for threads.</li>
+</ul>
+
+<h2>Recommended reading</h2>
+<ul>
+<li><i>A Tour of C++</i> (Stroustrup), then <i>Effective Modern C++</i> (Meyers)</li>
+<li><i>C++ Concurrency in Action</i> (Williams), the reference for threads and atomics</li>
+<li><i>C++ Templates: The Complete Guide</i> (Vandevoorde, Josuttis, Gregor) for depth</li>
+<li>cppreference.com (daily use); CppCon talks: Carl Cook "When a Microsecond Is an Eternity", Chandler Carruth on benchmarking, Fedor Pikus on performance</li>
+<li><i>Building Low Latency Applications with C++</i> (Sourav Ghosh), a full trading system walk-through</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

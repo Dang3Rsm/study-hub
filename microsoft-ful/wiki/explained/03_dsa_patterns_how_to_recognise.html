@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>03 · DSA patterns: why they work and how to spot them</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="02_recursion_and_trees.html">02</a> | next: <a href="04_graphs.html">04</a> | reference: <a href="../dsa.html">dsa.html</a> | code: <a href="../../dsa/">dsa/</a></p>
+<hr>
+<h1>03 · Patterns: why they work, and how to spot them</h1>
+<p><i>Read time: about 70 minutes. Prerequisites: pages 01 and 02.</i></p>
+
+<h2>The question this page answers</h2>
+<p>People memorise "use two pointers for this problem" and then freeze on a new problem. Patterns only transfer when you understand <b>why they're correct</b>, because the "why" is
+also the clue that tells you when they apply. For each pattern below: the brute force, the wasted work in it, the insight that removes the waste, and the signal in the problem statement.</p>
+<p>The common thread: <b>every speed-up comes from not redoing work, or from proving that some work can be skipped.</b></p>
+
+<h2>1. Hashing: "have I seen this before?"</h2>
+<p><b>Problem:</b> find two numbers in an array that add up to k.</p>
+<ul>
+<li><b>Brute force:</b> check every pair, O(n²).</li>
+<li><b>Waste:</b> for each x, we scan the whole array looking for k − x. We keep searching for things we've already walked past.</li>
+<li><b>Insight:</b> remember what we've walked past in a hash set, so "is k − x here?" is an O(1) question. One pass: O(n).</li>
+</ul>
+<p><b>Why a hash map is O(1):</b> a hash function turns a key into an array index, so you jump straight to the right bucket instead of searching. Like a library where the book's title tells you the exact shelf.
+Collisions (two keys, same bucket) are handled with short lists; good hashing keeps them short on average.</p>
+<p><b>Signal:</b> "find a pair/duplicate/complement", "count frequencies", "group things that are equivalent" (anagrams: key = sorted letters), or any time the brute force's inner loop is a <i>search</i>.</p>
+
+<h2>2. Prefix sums: precompute once, answer fast</h2>
+<p><b>Problem:</b> many queries "sum of arr[l..r]".</p>
+<ul>
+<li><b>Brute force:</b> add up each range: O(n) per query.</li>
+<li><b>Insight:</b> store P[i] = sum of the first i elements. Then sum(l..r) = P[r+1] − P[l]. Like the odometer in a car: distance between two towns = reading at the second − reading at the first.</li>
+</ul>
+<p><b>Combined with hashing</b> (a very common Microsoft question): count subarrays summing to k. A subarray (l..r) sums to k exactly when P[r+1] − P[l] = k, i.e. an <b>earlier prefix equals current − k</b>.
+So walk once, keep a hash map of "how many times each prefix sum has appeared", and at each step add count[current − k]. O(n). This works even with negative numbers, where sliding window fails (see §4).</p>
+<p><b>Signal:</b> "sum of a subarray/range", "number of subarrays with sum/xor equal to...", 2D "sum of a rectangle".</p>
+
+<h2>3. Two pointers: proving work can be skipped</h2>
+<p><b>Problem:</b> in a <b>sorted</b> array, find a pair summing to k (without extra memory).</p>
+<p>Put pointer L at the start and R at the end. Look at arr[L] + arr[R]:</p>
+<ul>
+<li>Equal to k: done.</li>
+<li><b>Too big:</b> move R left.</li>
+<li><b>Too small:</b> move L right.</li>
+</ul>
+<p><b>Pause and predict:</b> why is it safe to move R left when the sum is too big? Couldn't arr[R] pair with some other element?</p>
+<p><b>Proof.</b> arr[L] is the <i>smallest</i> remaining element. If even arr[L] + arr[R] is too big, then arr[R] plus <i>anything</i> remaining is too big. So arr[R] can't be in any answer; discard it.
+Each step rules out one element for good, so at most n steps: O(n). Picture all pairs as an n×n grid: each step crosses out a whole row or column, not one cell. That's where the speed comes from.</p>
+<p>Other two-pointer forms:</p>
+<ul>
+<li><b>Same direction (fast/slow)</b>: remove duplicates in place (slow = write position, fast = read position); linked list middle (fast moves 2, slow moves 1); cycle detection (if there's a loop, the fast runner laps the slow one).</li>
+<li><b>Container with most water</b>: move the pointer at the <i>shorter</i> wall, because the area is limited by the shorter wall, and moving the taller one can never help.</li>
+</ul>
+<p><b>Signal:</b> sorted input (or you may sort), pairs/triplets, "in place", palindromes, linked list positions.</p>
+
+<h2>4. Sliding window: reusing the previous answer</h2>
+<p><b>Problem:</b> longest substring without repeating characters.</p>
+<ul>
+<li><b>Brute force:</b> every substring, check for repeats: O(n²) or O(n³).</li>
+<li><b>Waste:</b> substrings overlap heavily. When we know s[3..9] has no repeats, checking s[4..9] from scratch is silly.</li>
+<li><b>Insight:</b> keep a window [L, R] that is always valid. Extend R by one. If the new character makes it invalid, move L forward until it's valid again. Track what's inside with a hash map or count array.</li>
+</ul>
+<p><b>Why O(n):</b> R moves forward n times, and L moves forward at most n times in total (it never moves back). So about 2n steps, even though there's a loop inside a loop.</p>
+<p><b>When it works:</b> the window property must be <b>monotonic</b>: if a window is valid, every smaller window inside it is valid too (and if invalid, growing it won't fix it). "No repeated characters" has this property.
+"Sum ≤ k with <b>positive</b> numbers" has it. "Sum exactly k with negative numbers" does <b>not</b> (adding a negative number can bring the sum back down), so use prefix sums + hashing there instead.</p>
+<p><b>Signal:</b> "longest/shortest <b>contiguous</b> subarray or substring such that...", "at most k distinct", "minimum window containing...".</p>
+
+<h2>5. Binary search, including "binary search on the answer"</h2>
+<p>Binary search isn't only for finding a value in a sorted array. It works on any <b>yes/no question that flips once</b>: no, no, no, ..., yes, yes, yes. Find the first "yes" in O(log range).</p>
+<p><b>Problem (Koko eating bananas):</b> piles of bananas, h hours. What's the minimum eating speed s so she finishes in time?</p>
+<ul>
+<li>Question: "can she finish at speed s?" If yes at s, then yes at every faster speed. Monotonic: no, no, ..., yes, yes.</li>
+<li>So binary search on s from 1 to max(pile). Each check costs O(n). Total O(n log max).</li>
+</ul>
+<p>Thinking template: <b>"if I guessed the answer, could I check it easily? Is the check monotonic?"</b> If both are yes, binary search on the answer. This solves "minimise the maximum" and "maximise the minimum" problems
+(split array largest sum, ship packages within D days, aggressive cows).</p>
+<p>Off-by-one errors are the main danger. Use one template consistently: <code>lo, hi = smallest possible, largest possible; while lo &lt; hi: mid = (lo+hi)//2; if ok(mid): hi = mid else: lo = mid+1</code>, which finds the first "yes". See <a href="../../dsa/05_binary_search_sorting.cpp">dsa/05</a>.</p>
+<p><b>Signal:</b> sorted or rotated array; "minimum X such that"; huge answer range (10<sup>9</sup>) with an easy check.</p>
+
+<h2>6. Stacks and the monotonic stack</h2>
+<p>A stack is the right tool when <b>the most recent unfinished thing must be dealt with first</b>: matching brackets (the latest open bracket must close first), undo, evaluating expressions, DFS.</p>
+<p><b>Problem:</b> for each day's temperature, how many days until a warmer one? Brute force: for each day scan forward, O(n²).</p>
+<p><b>Insight:</b> keep a stack of days still "waiting for a warmer day". Their temperatures are decreasing from bottom to top (if a warmer day were above a cooler one, the cooler one would already have its answer).
+When a new day arrives, it's the answer for every waiting day that is cooler. Pop them, record the answer, then push today. Each day is pushed once and popped once: O(n).</p>
+<p>Analogy: people in a queue looking for someone taller. When a tall person arrives, everyone shorter in front of them has found their answer and leaves.</p>
+<p><b>Signal:</b> "next greater/smaller element", "previous smaller", "largest rectangle in histogram", "stock span", "remove k digits to make the smallest number".</p>
+
+<h2>7. Heaps: "give me the best one, repeatedly"</h2>
+<p>A heap gives you the minimum (or maximum) in O(1) and lets you insert or remove in O(log n). It's not fully sorted; it only guarantees each parent beats its children. That's cheaper than sorting and enough when you only need the top.</p>
+<ul>
+<li><b>Top k largest of n:</b> keep a <b>min-heap of size k</b>. For each new item, if it beats the smallest of the current top k (the heap's root), replace it. O(n log k). The counter-intuitive part is using a <i>min</i>-heap for the <i>largest</i>: the root is the weakest member of the club, the one to kick out.</li>
+<li><b>Merge k sorted lists:</b> a heap holding the current head of each list; pop the smallest, push its successor. O(N log k).</li>
+<li><b>Running median:</b> two heaps, a max-heap for the lower half and a min-heap for the upper half, kept balanced. The median is at their tops.</li>
+<li>Scheduling: always process the next earliest deadline or the shortest job; Dijkstra (page 04).</li>
+</ul>
+<p><b>Signal:</b> "k largest/smallest/closest/most frequent", "merge k", "median of a stream", "always process the next smallest".</p>
+
+<h2>8. Greedy: when the locally best choice is globally best</h2>
+<p>Greedy picks the best-looking option at each step and never reconsiders. It's fast and simple, but often wrong, so you must have a reason it's right.</p>
+<p><b>Example where it works:</b> maximum number of non-overlapping meetings. Always pick the meeting that <b>ends earliest</b>. Why? It leaves the most room for the rest: any solution can swap its first meeting for the earliest-ending one without losing anything (the "exchange argument").</p>
+<p><b>Example where it fails:</b> coins {1, 3, 4}, make 6. Greedy takes 4 + 1 + 1 (3 coins); optimal is 3 + 3 (2 coins). So coin change needs DP (page <a href="05_dynamic_programming.html">05</a>).</p>
+<p><b>Signal:</b> intervals sorted by end, "minimum number of X to cover", and a convincing exchange argument. If you can't find one, suspect DP.</p>
+
+<h2>9. The recognition table</h2>
+<table border="1" cellpadding="4">
+<tr><th>The problem says...</th><th>Think first of</th></tr>
+<tr><td>pair/complement/duplicate, count frequencies, group equivalent items</td><td>hash map / set</td></tr>
+<tr><td>sorted array, pairs/triplets, in place</td><td>two pointers</td></tr>
+<tr><td>contiguous subarray/substring, longest/shortest with a condition</td><td>sliding window (if monotonic), else prefix sums + hash</td></tr>
+<tr><td>range sums, subarray sums equal to k</td><td>prefix sums (+ hash map)</td></tr>
+<tr><td>sorted/rotated, "minimum X such that", huge answer range</td><td>binary search (on index or on answer)</td></tr>
+<tr><td>next greater/smaller, brackets, histogram</td><td>(monotonic) stack</td></tr>
+<tr><td>top k, merge k, median, "next smallest repeatedly"</td><td>heap</td></tr>
+<tr><td>tree</td><td>DFS recursion (what does it return?) or BFS for levels (page 02)</td></tr>
+<tr><td>grid, network, dependencies, shortest path</td><td>graph BFS/DFS/topo sort/Dijkstra/union-find (page 04)</td></tr>
+<tr><td>all combinations/permutations/subsets, n ≤ 20</td><td>backtracking</td></tr>
+<tr><td>"number of ways", "min/max cost", choices with overlapping subproblems</td><td>dynamic programming (page 05)</td></tr>
+<tr><td>prefix matching of words</td><td>trie</td></tr>
+</table>
+
+<h2>10. A process for an unseen problem</h2>
+<ol>
+<li><b>Clarify</b>: input sizes, ranges, negatives? duplicates? empty input? Ask about n: it tells you the target complexity (page 01 §4).</li>
+<li><b>Brute force first, aloud</b>, with its complexity. It proves you understand the problem and gives a baseline.</li>
+<li><b>Find the waste</b>: what does the brute force recompute or search repeatedly? That points to the pattern (repeated search → hashing; overlapping windows → sliding window; overlapping subproblems → DP).</li>
+<li><b>Work a small example by hand</b> with your idea before coding.</li>
+<li><b>Code cleanly</b>, then <b>test</b> by walking through your example and edge cases (empty, one element, all equal, negatives).</li>
+</ol>
+<p>The full routine is in <a href="../../interview/coding_round_playbook.html">the coding round playbook</a>.</p>
+
+<h2>Check yourself</h2>
+<ol>
+<li>Why does sliding window fail for "subarray sum equals k" with negative numbers, and what replaces it?
+<details><summary>answer</summary>Adding an element can decrease the sum, so the window's validity isn't monotonic and you can't know which way to move L. Use prefix sums with a hash map counting earlier prefixes equal to current − k.</details></li>
+<li>In two-sum on a sorted array, prove that moving L right is safe when the sum is too small.
+<details><summary>answer</summary>arr[R] is the largest remaining value. If arr[L] + arr[R] &lt; k, arr[L] plus anything remaining is also &lt; k, so arr[L] can't be in any answer.</details></li>
+<li>Why use a min-heap of size k to find the k largest elements?
+<details><summary>answer</summary>The root is the smallest of the current top k, which is the one to evict when a bigger element arrives. Each step is O(log k), so O(n log k) total, with only O(k) memory.</details></li>
+<li>What two properties let you binary search on the answer?
+<details><summary>answer</summary>You can check a candidate answer efficiently, and the check is monotonic (once true, true for all larger, or all smaller, candidates).</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>Read <a href="../../dsa/01_arrays_strings_matrix.cpp">dsa/01</a>, <a href="../../dsa/04_stacks_queues_heaps.cpp">dsa/04</a> and <a href="../../dsa/05_binary_search_sorting.cpp">dsa/05</a>. For each function, write the pattern name and the one-sentence "why it's correct" beside it.</li>
+<li>Do 3 problems per pattern from the <a href="../../dsa/README.md">problem list</a>, then mix them with <code>python3 interview/mock_oa.py</code> so you must recognise the pattern without a hint.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

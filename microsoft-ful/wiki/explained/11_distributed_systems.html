@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>11 · Distributed systems</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="10_system_design_one_to_millions.html">10</a> | reference: <a href="../system_design.html">system_design.html</a> | code: <a href="../../python/notebooks/04_distributed_systems_concepts.ipynb">notebook 04</a></p>
+<hr>
+<h1>11 · Distributed systems: why many computers are hard</h1>
+<p><i>Read time: about 70 minutes. Prerequisites: page 10.</i></p>
+
+<h2>The question this page answers</h2>
+<p>Page 10 kept adding machines. That fixed capacity, but created a new kind of problem: machines must <b>agree</b> with each other, over a network that loses messages, while some of them are crashed or slow and nobody can tell which.
+This page explains why that's fundamentally hard, and the handful of ideas (quorums, consensus, idempotency, clocks) that real systems use.</p>
+
+<h2>1. Why one computer is easy and many are hard</h2>
+<p>On one machine, a function call either returns or the whole program crashes. Between machines, a request can have <b>three</b> outcomes: success, failure, or <b>silence</b>. And silence is ambiguous:</p>
+<ul>
+<li>Did the request get lost on the way? (Nothing happened.)</li>
+<li>Did the server crash before doing it? (Nothing happened.)</li>
+<li>Did it do the work, and the <b>reply</b> got lost? (It happened!)</li>
+<li>Is the server just slow, and the reply will arrive in 10 seconds?</li>
+</ul>
+<p>From the sender's side, all four look identical. Analogy: you send a friend money via a payment app and it spins forever. Did the money go? If you press "send" again, you might pay twice. If you don't, maybe it was never sent.
+<b>Almost every distributed systems technique is a way to act sensibly despite this ambiguity.</b></p>
+<p>Three more facts make it worse:</p>
+<ul>
+<li><b>Partial failure</b>: some machines fail while others keep running, which is harder to handle than everything stopping.</li>
+<li><b>No shared clock</b>: each machine's clock drifts. "Which happened first?" can't be answered by comparing timestamps from different machines.</li>
+<li><b>Network partitions</b>: the network can split into groups that can't talk to each other, while each group stays alive.</li>
+</ul>
+
+<h2>2. Retries and idempotency: making "try again" safe</h2>
+<p>The natural response to silence is to retry. But retrying "charge ₹500" might charge twice. The fix is to make operations <b>idempotent</b>: doing them twice has the same effect as once.</p>
+<ul>
+<li>Some operations are naturally idempotent: "set balance to 500", "delete order 42".</li>
+<li>Others are made idempotent with an <b>idempotency key</b>: the client generates a unique ID for the operation ("payment 8f3a..."). The server records processed IDs; a repeated ID returns the stored result instead of charging again. Payment APIs work exactly like this.</li>
+</ul>
+<p>Combined, these give the most practical delivery guarantee: <b>at-least-once delivery + idempotent processing = effectively exactly once</b>. True "exactly once" delivery over an unreliable network is impossible; this combination is how real systems get the same effect.</p>
+<h3>Retrying politely: backoff with jitter</h3>
+<p>If a server is overloaded and 10,000 clients all retry after exactly 1 second, they hit it again all at once (a <b>thundering herd</b>) and keep it down. So clients wait longer after each failure (<b>exponential backoff</b>: 1 s, 2 s, 4 s...) and add <b>randomness (jitter)</b> so retries spread out.
+<a href="../../python/notebooks/04_distributed_systems_concepts.ipynb">Notebook 04</a> plots the herd with and without jitter.</p>
+<h3>Circuit breakers: stop calling a service that's down</h3>
+<p>If a dependency is failing, every call waits for a timeout, tying up your threads until you fail too (a <b>cascading failure</b>). A circuit breaker, like the one in your home's electrical panel, "trips" after repeated failures and fails fast for a while, then lets a test request through to check whether it has recovered.</p>
+
+<h2>3. Replication: keeping copies, and the price of copies</h2>
+<p>We keep several copies (replicas) of data so that losing one machine loses nothing, and so reads can be spread out. The hard part: <b>keeping copies in agreement while writes keep arriving</b>.</p>
+<ul>
+<li><b>Single leader</b> (primary/replica): all writes go to the leader, which streams them to followers. Simple, and the order of writes is clear. If the leader dies, a follower must be promoted (failover), and if replication was asynchronous, the last few writes may be lost.</li>
+<li><b>Synchronous vs asynchronous</b>: wait for followers to confirm before saying "done" (safer, slower, and a slow follower blocks writes) or don't (faster, but followers lag and a failover can lose data). Many systems wait for <i>one</i> follower as a compromise.</li>
+<li><b>Leaderless with quorums</b> (Dynamo-style, Cassandra): write to several replicas and read from several, and let overlap guarantee freshness:</li>
+</ul>
+<h3>Quorums: why R + W &gt; N works</h3>
+<p>N = 3 replicas. A write must be confirmed by W = 2; a read asks R = 2 and takes the newest version it sees. Since 2 + 2 &gt; 3, <b>every read set overlaps every write set in at least one replica</b>, so the read always sees the latest write.
+Picture three notebooks: the latest note is written in two of them, you check two, and since you can't pick two notebooks that both miss it, you'll find it.</p>
+<p>Tuning: W = N and R = 1 gives fast reads and fragile writes; W = 1 and R = N the reverse. R + W ≤ N is faster but may return stale data. Notebook 04 simulates this.</p>
+
+<h2>4. Consistency models: what a reader is promised</h2>
+<table border="1" cellpadding="4">
+<tr><th>Model</th><th>Promise</th><th>Everyday example</th></tr>
+<tr><td><b>Strong</b> (linearisable)</td><td>it behaves like a single copy: once a write is done, every later read sees it</td><td>a bank balance, a seat reservation, a username being unique</td></tr>
+<tr><td><b>Read-your-writes</b></td><td>you always see your own updates (others may lag)</td><td>after editing your profile, you see the edit</td></tr>
+<tr><td><b>Causal</b></td><td>if B was caused by A (a reply to a comment), everyone sees A before B</td><td>comment threads that make sense</td></tr>
+<tr><td><b>Eventual</b></td><td>if writes stop, all replicas eventually agree; meanwhile, reads may be stale</td><td>like counts, view counts, a DNS change spreading</td></tr>
+</table>
+<p>Stronger guarantees need more coordination between machines, so they're slower and less available. The design skill is choosing the <b>weakest model each piece of data can tolerate</b>: likes can be eventual; payments can't.</p>
+
+<h2>5. CAP and PACELC: the trade-off stated precisely</h2>
+<p>Suppose the network splits a system into two halves that can't talk (a <b>partition</b>). A client writes to the left half. A different client reads from the right half. The right half has two choices:</p>
+<ul>
+<li><b>Refuse</b> (return an error or wait) because it can't be sure it has the latest data. It stays <b>consistent</b> but isn't <b>available</b>.</li>
+<li><b>Answer</b> with what it has, possibly stale. It stays <b>available</b> but isn't <b>consistent</b>.</li>
+</ul>
+<p>That's the <b>CAP theorem</b>: during a partition (P), you must choose consistency (C) or availability (A). It isn't "pick any two of three": partitions happen whether you like it or not, so the real choice is what to do when one occurs.
+A bank's ledger chooses C (refuse rather than double-spend). A shopping cart or social feed chooses A (show something, reconcile later).</p>
+<p><b>PACELC</b> adds the everyday case: if there's a Partition, choose A or C; <b>E</b>lse (normal operation), choose <b>L</b>atency or <b>C</b>onsistency. Even without failures, strong consistency costs a round of coordination on every write. That's the trade-off you face daily.</p>
+
+<h2>6. Consensus: getting machines to agree on one thing</h2>
+<p>Some decisions must be made <b>once, by everyone</b>: who is the leader? Was this transaction committed? What's the next entry in the log? <b>Consensus</b> algorithms (Paxos, <b>Raft</b>) achieve this as long as a <b>majority</b> of machines are up and can talk.</p>
+<p><b>Raft intuition</b>, as an election:</p>
+<ol>
+<li>Nodes are followers. If a follower hears nothing from a leader for a random timeout, it becomes a candidate and asks for votes for a new <b>term</b> (an election number).</li>
+<li>Each node votes at most once per term. A candidate with votes from a <b>majority</b> becomes leader. Two majorities of the same group must overlap, so two leaders can't both win the same term.</li>
+<li>The leader appends client commands to its log and replicates them. An entry is <b>committed</b> once a majority has stored it, and then it can never be lost: any future leader must have won a majority vote, and that majority overlaps the one holding the entry (and nodes refuse to vote for candidates whose logs are behind).</li>
+</ol>
+<p>Why majorities? With 5 nodes, a majority is 3, so the system survives 2 failures. During a partition, only the side with a majority can make progress, so the two sides can never make conflicting decisions. (Same overlap idea as quorums.)
+That's why clusters have odd sizes: 4 nodes tolerate only 1 failure, the same as 3.</p>
+<p>You rarely implement consensus; you use systems built on it (etcd, ZooKeeper, the coordination layer inside databases and Kubernetes). But you must know when you need it: leader election, distributed locks, configuration, unique sequence numbers.</p>
+
+<h2>7. Transactions across machines: 2PC and sagas</h2>
+<p>Booking a trip: reserve a flight (service A) and a hotel (service B). Both or neither.</p>
+<ul>
+<li><b>Two-phase commit (2PC)</b>: a coordinator asks everyone "can you commit?" (phase 1: each participant prepares and locks resources, then votes). If all vote yes, it tells everyone "commit" (phase 2); otherwise "abort".
+Like a wedding: "Do you?" "I do." "Do you?" "I do." "I now pronounce you...". The problem: if the coordinator crashes after participants voted yes, they're stuck holding locks, unable to decide on their own. 2PC is a <b>blocking</b> protocol. Notebook 04 simulates this.</li>
+<li><b>Sagas</b>: a sequence of local transactions, each with a <b>compensating action</b> to undo it. Reserve flight → reserve hotel; if the hotel fails, run "cancel flight". No global locks, and it works across microservices, but intermediate states are visible (briefly, the flight is booked without a hotel), and compensations must be designed carefully. Most microservice systems use sagas.</li>
+</ul>
+
+<h2>8. Time and ordering without a shared clock</h2>
+<p>Two replicas receive conflicting updates. "Last write wins" by wall-clock timestamp sounds fine, but clocks drift by milliseconds or more, so the "last" write may actually have happened first, and a write is silently lost.</p>
+<ul>
+<li><b>Lamport clocks</b>: each node keeps a counter, increments it on every event, attaches it to messages, and on receiving sets its counter to max(own, received) + 1. If A caused B, A's number is smaller. That gives an order consistent with cause and effect, without real time.</li>
+<li><b>Vector clocks</b>: each node keeps one counter per node. Comparing two vectors tells you whether one event happened before the other, or whether they were <b>concurrent</b> (neither knew about the other), so you know when there's a real conflict to resolve rather than guessing.</li>
+<li><b>CRDTs</b> (conflict-free replicated data types): data structures designed so that concurrent updates can always be merged automatically, in any order, to the same result. Example: a counter where each node keeps its own count and the total is the sum, so no increment is ever lost. Used in collaborative editing (think co-authoring in Office) and multi-region databases.</li>
+</ul>
+<p>Notebook 04 shows last-write-wins losing updates and a CRDT counter not losing any.</p>
+
+<h2>Common confusions</h2>
+<ul>
+<li><b>"CAP means choose two of three."</b> Partitions aren't optional. The choice is C or A <i>during</i> a partition; otherwise it's latency vs consistency (PACELC).</li>
+<li><b>"Eventual consistency means it's buggy."</b> It's a deliberate guarantee, fine for many kinds of data, and it buys availability and speed.</li>
+<li><b>"Exactly-once delivery is available if I configure it."</b> Systems advertising it implement at-least-once delivery plus deduplication/idempotency internally.</li>
+<li><b>"A timeout means the operation failed."</b> It means you don't know. Design for the operation possibly having happened.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>A payment request times out. Why can't you just retry, and what makes retrying safe?
+<details><summary>answer</summary>The payment may have succeeded and only the reply was lost, so a retry could charge twice. An idempotency key lets the server recognise the duplicate and return the original result.</details></li>
+<li>N = 5. Choose W and R for strong reads with the fastest possible reads.
+<details><summary>answer</summary>R + W &gt; N, so R = 1 requires W = 5 (every write to all replicas: fast reads, but writes fail if any replica is down). A balanced choice is W = 3, R = 3.</details></li>
+<li>Explain CAP with an example of choosing A and one of choosing C.
+<details><summary>answer</summary>During a partition a replica must either refuse requests (C) or answer with possibly stale data (A). A bank ledger chooses C to prevent double-spending; a social feed or shopping cart chooses A and reconciles later.</details></li>
+<li>Why does Raft need a majority, and why use 5 nodes rather than 4?
+<details><summary>answer</summary>Any two majorities overlap, so two leaders can't both be elected in one term, and committed entries survive into every future leader. 5 nodes tolerate 2 failures; 4 tolerate only 1 (majority of 4 is 3), so the extra node adds cost without fault tolerance.</details></li>
+<li>Why is 2PC called blocking, and what do microservices often use instead?
+<details><summary>answer</summary>Participants that voted yes must hold locks until the coordinator's decision arrives. If the coordinator crashes, they're stuck. Sagas (local transactions plus compensating actions) avoid global locks.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>Run <a href="../../python/notebooks/04_distributed_systems_concepts.ipynb">notebook 04</a> section by section, predicting each result first.</li>
+<li>Re-read project 01's <code>DESIGN.md</code> and find every place these ideas appear (or would, at larger scale).</li>
+<li>Practise explaining CAP, quorums and idempotency aloud in under 2 minutes each, as in <a href="../../interview/cs_fundamentals_questions.html">the CS fundamentals Q&amp;A</a>.</li>
+</ul>
+<p>You've finished the microsoft-ful explained series. Return to the <a href="../index.html">reference wiki</a>; the pages should now read like summaries of things you understand.</p>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

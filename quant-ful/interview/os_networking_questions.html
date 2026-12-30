@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OS &amp; Networking Interview Questions</title></head>
+<body>
+<p><a href="index.html">Interview hub</a> | <a href="../wiki/os.html">OS wiki</a> | <a href="../wiki/networking.html">Networking wiki</a> | <a href="../index.html">Root index</a></p>
+<hr>
+<h1>OS &amp; networking interview questions</h1>
+
+<h2>Operating systems</h2>
+<details><summary>1. Process vs thread?</summary><p>A process has its own virtual address space, file descriptor table and credentials; isolation; expensive creation and switching. Threads share the address space, heap, globals and fds,
+but each has its own stack, registers and thread-local storage. Threads are cheaper to create and switch (no page-table change), but a bug in one can corrupt all. On Linux both are tasks (clone with different sharing flags).</p></details>
+<details><summary>2. What happens on fork()? What is copy-on-write?</summary><p>The kernel duplicates the task struct, file descriptor table and page tables, marking writable pages read-only and shared. fork returns 0 in the child and the child's PID in the parent.
+On the first write to a shared page, a page fault copies that page for the writer. So fork is cheap until memory is touched. exec replaces the image.</p></details>
+<details><summary>3. What happens when you run ./a.out in a shell?</summary><p>The shell fork()s; the child calls execve(), and the kernel reads the ELF headers, maps the segments, sets up the stack (argv, envp, auxv) and starts the dynamic loader (ld.so),
+which maps shared libraries and resolves symbols (PLT/GOT). Then _start, then __libc_start_main, then static initialisers, then main. The parent shell waits with waitpid.</p></details>
+<details><summary>4. Explain virtual memory and a page fault.</summary><p>Each process sees a private address space. The MMU translates virtual to physical addresses through multi-level page tables, cached in the TLB.
+If the page-table entry is absent or the access is invalid, the CPU raises a page fault: the kernel checks the VMA. If it is valid, it allocates or zeroes a page (minor fault) or reads it from disk/swap (major fault), updates the PTE and resumes.
+If it is invalid, it sends SIGSEGV.</p></details>
+<details><summary>5. What is the TLB, and why do huge pages help?</summary><p>A small cache of virtual→physical translations (~64 L1 entries, ~1–2K L2 entries). With 4 KB pages it covers only a few MB, so big working sets cause TLB misses and page walks. 2 MB pages cover 512× more memory per entry.</p></details>
+<details><summary>6. Context switch: what happens and what does it cost?</summary><p>Save registers, switch the kernel stack, possibly switch page tables (CR3, with TLB effects mitigated by PCID), restore the other task. Direct cost ~1–3 µs; the indirect cost (cold caches and TLB) can be larger. Triggered by blocking, preemption (timer), or yielding.</p></details>
+<details><summary>7. Mutex vs semaphore vs condition variable vs spinlock?</summary><p>Mutex: ownership-based mutual exclusion. Semaphore: a counter (permits), no ownership, can signal across threads. Condition variable: wait for a predicate while releasing a mutex. Spinlock: busy-waits, for very short critical sections on non-preemptible or pinned contexts.</p></details>
+<details><summary>8. Four conditions for deadlock? How to handle it?</summary><p>Mutual exclusion, hold and wait, no preemption, circular wait. Prevention breaks one (e.g. global lock ordering); avoidance uses the Banker's algorithm; or detect and recover, or ignore it (the ostrich approach).</p></details>
+<details><summary>9. What is a system call and how is it performed?</summary><p>A controlled entry into the kernel: arguments in registers, then the <code>syscall</code> instruction switches to ring 0 and jumps to the kernel entry point, which dispatches by number and returns with sysret.
+Cost ~100 ns+ (more with Spectre/Meltdown mitigations). vDSO avoids it for clock_gettime and similar calls.</p></details>
+<details><summary>10. How does malloc work?</summary><p>glibc ptmalloc: per-thread caches (tcache), arenas with bins of free chunks (fast, small, large, unsorted), splitting and coalescing; it grows the heap via brk/sbrk and uses mmap for large blocks (≥128 KB by default).
+free() returns memory to bins, and only rarely to the OS. Alternatives: jemalloc, tcmalloc, mimalloc. HFT pre-allocates to avoid all of it.</p></details>
+<details><summary>11. Internal vs external fragmentation?</summary><p>Internal: wasted space inside an allocated block (rounding up). External: free memory split into pieces too small to use. Paging eliminates external fragmentation of physical memory; buddy and slab allocators manage it in the kernel.</p></details>
+<details><summary>12. Page replacement algorithms?</summary><p>FIFO, LRU (ideal but expensive), Clock / second chance (an LRU approximation used in practice), LFU, OPT (Belady's, theoretical). Belady's anomaly: with FIFO, more frames can mean more faults.</p></details>
+<details><summary>13. Zombie vs orphan?</summary><p>Zombie: exited but its parent hasn't called wait(), so the process-table entry remains. Orphan: the parent exited first; it gets reparented to init/systemd (or a subreaper), which reaps it.</p></details>
+<details><summary>14. How do you reduce OS jitter for a latency-critical thread?</summary><p>isolcpus/nohz_full/rcu_nocbs, IRQ affinity away from the core, pinning, busy-polling, mlockall + pre-faulting, disabling deep C-states and frequency scaling, avoiding syscalls,
+SCHED_FIFO if needed, no swap, and moving logging and other work to other cores. Measure with a jitter test (<a href="../os/experiments/06_cpu_affinity_scheduling.c">os/06</a>).</p></details>
+<details><summary>15. What is the difference between user-level and kernel-level threads?</summary><p>User-level (green threads / coroutines) are scheduled by a runtime in user space: fast switches, but a blocking syscall blocks all of them unless the runtime uses async I/O. Kernel threads are scheduled by the OS. Linux pthreads are 1:1 kernel threads.</p></details>
+<details><summary>16. Explain select vs poll vs epoll vs io_uring.</summary><p>select: fd_set bitmaps, O(n) scans, 1024 fd limit. poll: an array, O(n). epoll: a kernel-maintained interest list that returns only ready fds, O(ready); edge or level triggered. io_uring: shared submission and completion rings, async I/O with few syscalls (even zero with SQPOLL).</p></details>
+
+<h2>Networking</h2>
+<details><summary>17. TCP vs UDP; why does market data use UDP multicast?</summary><p>TCP: reliable, ordered, flow and congestion control, but retransmission and head-of-line blocking add latency and it's one-to-one. UDP multicast: one packet to all subscribers simultaneously (fair, efficient), no blocking on slow receivers.
+Reliability is handled at the application level (sequence numbers, recovery feeds, A/B lines).</p></details>
+<details><summary>18. TCP three-way handshake and teardown?</summary><p>SYN (seq x), SYN-ACK (seq y, ack x+1), ACK (ack y+1). Teardown: FIN, ACK, FIN, ACK; the active closer stays in TIME_WAIT for 2·MSL to absorb late segments.</p></details>
+<details><summary>19. What is Nagle's algorithm and why disable it?</summary><p>It delays sending small segments while unacknowledged data is in flight, to coalesce them. Combined with delayed ACKs it can add tens of ms. Latency-sensitive apps set TCP_NODELAY.</p></details>
+<details><summary>20. How does TCP congestion control work?</summary><p>Slow start (cwnd doubles per RTT up to ssthresh), congestion avoidance (additive increase), multiplicative decrease on loss (fast retransmit after 3 duplicate ACKs, fast recovery). Variants: Reno, CUBIC (Linux default), BBR (model-based).</p></details>
+<details><summary>21. What happens when you type google.com in a browser?</summary><p>DNS resolution (cache, resolver, root, TLD, authoritative), TCP (or QUIC) connection, TLS handshake, HTTP request, server processing, response, rendering. Each layer: ARP for the next hop MAC, IP routing, etc.</p></details>
+<details><summary>22. How do you detect and handle packet loss on a market data feed?</summary><p>Sequence-number gaps. Options: wait briefly for out-of-order or the B line, request retransmission (TCP rerequest server), or snapshot recovery (stop trading that instrument, rebuild the book from a snapshot plus buffered incrementals). Monitor and alert on gaps.</p></details>
+<details><summary>23. What is kernel bypass and why is it faster?</summary><p>The NIC's rings are mapped into user space (DPDK, ef_vi, OpenOnload). The app busy-polls them: no interrupts, no syscalls, no kernel stack processing, fewer copies. Latency falls from ~5–20 µs to ~1 µs, with much lower jitter.</p></details>
+<details><summary>24. Big-endian vs little-endian; how do you convert?</summary><p>Big-endian stores the most significant byte first (network order); x86 is little-endian. Use ntohl/htonl, be64toh, or __builtin_bswap64 (one instruction). Always memcpy from packet buffers to avoid alignment and aliasing problems.</p></details>
+<details><summary>25. Explain the FIX protocol briefly.</summary><p>A tag=value ASCII protocol with SOH delimiters. A session layer (Logon 35=A, Heartbeat 0, TestRequest 1, ResendRequest 2, SequenceReset 4, Logout 5) plus application messages (NewOrderSingle D, ExecutionReport 8, OrderCancelRequest F, CancelReplace G).
+Header tags 8/9/35/49/56/34/52; trailer 10 = checksum. Binary protocols (SBE, OUCH) are faster.</p></details>
+<details><summary>26. What is PTP and why do trading firms need it?</summary><p>Precision Time Protocol (IEEE 1588): hardware-timestamped sync messages give sub-microsecond clock agreement across machines. It is needed for latency measurement across hosts and for regulatory timestamping (e.g. MiFID II requires 100 µs accuracy for HFT).</p></details>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OOP and low-level design</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | Code: <a href="../oop_lld/README.md">oop_lld/</a> | Q&amp;A: <a href="../interview/cs_fundamentals_questions.html">CS fundamentals</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/06_oop_and_design.html">06 oop and design</a>. This page is the short reference to revise from afterwards.</p>
+<h1>Object-oriented programming &amp; low-level design</h1>
+
+<h2>1. Beginner: the four pillars</h2>
+<table border="1" cellpadding="4">
+<tr><th>Pillar</th><th>Meaning</th><th>Mechanism</th><th>Why it matters</th></tr>
+<tr><td>Encapsulation</td><td>bundle data with methods; hide internal state</td><td>private fields, public methods enforcing invariants</td><td>one place to validate; internals can change safely</td></tr>
+<tr><td>Abstraction</td><td>expose <i>what</i>, hide <i>how</i></td><td>interfaces, abstract classes</td><td>callers depend on contracts, not implementations</td></tr>
+<tr><td>Inheritance</td><td>"is-a" reuse of state and behaviour</td><td><code>extends</code>, <code>: public Base</code></td><td>shared code; but tight coupling. Prefer composition</td></tr>
+<tr><td>Polymorphism</td><td>one interface, many behaviours</td><td>compile time: overloading, templates/generics; run time: virtual dispatch</td><td>add new types without changing callers</td></tr>
+</table>
+<p>See <a href="../oop_lld/java/S01_OopPillars.java">S01_OopPillars.java</a>: <code>kind(o)</code> picks the <code>Object</code> overload even when <code>o</code> holds a String, because the <b>static type</b> decides overloads while the <b>dynamic type</b> decides overrides.</p>
+
+<h2>2. Intermediate: concepts interviewers probe</h2>
+<ul>
+<li><b>Abstract class vs interface:</b> an abstract class can hold state, constructors and partial implementation, with single inheritance. An interface is a pure contract (plus default methods in Java 8+ and C# 8+), and a class can implement many.</li>
+<li><b>Composition vs inheritance:</b> "has-a" vs "is-a". Composition is more flexible: behaviour can be swapped at run time (Strategy) and it avoids the fragile base class problem.</li>
+<li><b>Virtual functions:</b> in C++ they work through a vtable pointer per object and a table per class. Destructors in polymorphic bases must be <code>virtual</code>. In Java every non-final, non-static method is virtual. In C# methods are non-virtual by default (<code>virtual</code>/<code>override</code>).</li>
+<li><b>equals/hashCode contract:</b> equal objects must have equal hash codes. Mutable keys in hash maps break lookups.</li>
+<li><b>Immutability:</b> final fields, no setters, defensive copies (<code>Map.copyOf</code>). Thread-safe for free; records and value objects.</li>
+<li><b>Access modifiers:</b> public, protected, package-private (Java) / internal (C#), private. Friend classes in C++.</li>
+<li><b>Static vs instance:</b> static members belong to the class. Overuse makes code hard to test, because static state is global state.</li>
+<li><b>Coupling and cohesion:</b> aim for low coupling between modules and high cohesion within them.</li>
+<li><b>Diamond problem:</b> C++ solves it with virtual inheritance; Java and C# avoid multiple class inheritance (interfaces only).</li>
+</ul>
+
+<h2>3. SOLID (<a href="../oop_lld/java/S02_Solid.java">S02</a>)</h2>
+<table border="1" cellpadding="4">
+<tr><th>Principle</th><th>One-line meaning</th><th>Smell when violated</th></tr>
+<tr><td>Single responsibility</td><td>a class has one reason to change</td><td>a <code>ReportManager</code> that formats, emails and saves</td></tr>
+<tr><td>Open/closed</td><td>extend by adding code, not editing working code</td><td>growing <code>if (type == ...)</code> chains</td></tr>
+<tr><td>Liskov substitution</td><td>subtypes are usable wherever the base type is expected</td><td>Square extends Rectangle breaks <code>setWidth</code></td></tr>
+<tr><td>Interface segregation</td><td>many small interfaces beat one fat one</td><td>classes throwing <code>UnsupportedOperationException</code></td></tr>
+<tr><td>Dependency inversion</td><td>depend on abstractions; inject concrete classes</td><td><code>new EmailSender()</code> inside business logic, so it can't be tested</td></tr>
+</table>
+<p>Also: <b>DRY</b>, <b>KISS</b>, <b>YAGNI</b>, <b>Law of Demeter</b> (don't write <code>a.getB().getC().doX()</code>), <b>tell, don't ask</b>.</p>
+
+<h2>4. Design patterns (<a href="../oop_lld/java/S03_DesignPatterns.java">S03</a>)</h2>
+<table border="1" cellpadding="4">
+<tr><th>Pattern</th><th>Problem it solves</th><th>Real examples</th></tr>
+<tr><td>Singleton</td><td>exactly one instance (config, registry); beware hidden global state</td><td>logger; holder idiom or enum in Java; <code>Lazy&lt;T&gt;</code> in C#</td></tr>
+<tr><td>Factory / abstract factory</td><td>centralise creation; callers depend on interfaces</td><td>payment method creation; UI toolkit families</td></tr>
+<tr><td>Builder</td><td>many optional params; immutable result</td><td><code>HttpRequest.newBuilder()</code>, <code>StringBuilder</code></td></tr>
+<tr><td>Adapter</td><td>make an incompatible interface fit</td><td>wrapping a legacy XML API</td></tr>
+<tr><td>Decorator</td><td>add behaviour by wrapping, at run time</td><td>Java I/O streams, ASP.NET middleware</td></tr>
+<tr><td>Proxy</td><td>control access: lazy loading, caching, auth, remote calls</td><td>ORM lazy entities, RPC stubs</td></tr>
+<tr><td>Facade</td><td>a simple interface over a complex subsystem</td><td>an SDK client over many REST calls</td></tr>
+<tr><td>Composite</td><td>treat part and whole uniformly (trees)</td><td>file system (<a href="../oop_lld/java/L05_FileSystem.java">L05</a>), UI widget trees</td></tr>
+<tr><td>Strategy</td><td>swap algorithms</td><td>pricing (<a href="../oop_lld/java/L01_ParkingLot.java">L01</a>), split types (<a href="../oop_lld/java/L04_Splitwise.java">L04</a>)</td></tr>
+<tr><td>Observer</td><td>notify subscribers of changes</td><td>event systems, UI data binding, pub/sub</td></tr>
+<tr><td>State</td><td>behaviour depends on a mode; replaces large switch statements</td><td>vending machine (<a href="../oop_lld/java/L03_VendingMachine.java">L03</a>), TCP connection states</td></tr>
+<tr><td>Command</td><td>requests as objects: undo/redo, queues, logging</td><td>editor undo, job queues</td></tr>
+<tr><td>Chain of responsibility</td><td>pass a request along handlers</td><td>middleware pipelines, approval chains</td></tr>
+<tr><td>Template method</td><td>fixed skeleton with overridable steps</td><td>test frameworks' setUp/tearDown</td></tr>
+<tr><td>Iterator</td><td>traverse without exposing internals</td><td><code>Iterable</code>, <code>IEnumerable</code>, C++ iterators</td></tr>
+</table>
+
+<h2>5. Advanced: the LLD interview</h2>
+<ol>
+<li><b>Requirements (5 min):</b> actors, use cases, what's in and out of scope, concurrency, scale.</li>
+<li><b>Entities:</b> nouns become classes; identify value objects (immutable) vs entities (identity), and enums for fixed sets.</li>
+<li><b>Relationships:</b> association, aggregation (has-a, independent lifetime), composition (owned lifetime), inheritance; multiplicities.</li>
+<li><b>APIs and flows:</b> public methods, error handling, a sequence for the main use case.</li>
+<li><b>Patterns at variation points:</b> Strategy, State, Observer, Factory.</li>
+<li><b>Concurrency:</b> what's shared? Lock granularity (per spot or per seat, not a global lock), atomic claims (<code>synchronized tryPark</code>), optimistic locking or versioning, idempotency.</li>
+<li><b>Testability and extensibility:</b> dependency injection, interfaces, "how would I add X?"</li>
+</ol>
+<p>Minimal UML to sketch: class boxes (name / fields / methods), inheritance (hollow triangle), interface realisation (dashed line), composition (filled diamond), aggregation (hollow diamond), multiplicity (1, 0..*, 1..*).</p>
+
+<h2>Interview must-knows</h2>
+<ol>
+<li>Explain the four pillars with your own code examples.</li>
+<li>Overloading vs overriding; static vs dynamic binding; virtual destructors.</li>
+<li>Give a violation and a fix for each SOLID principle.</li>
+<li>Implement Singleton thread-safely and explain why double-checked locking needs <code>volatile</code> in Java.</li>
+<li>Design a parking lot, elevator, vending machine, splitwise, file system or library in 45 minutes, and say what is thread-safe.</li>
+</ol>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

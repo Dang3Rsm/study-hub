@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>How Microsoft hires software engineers</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | <a href="../interview/index.html">Interview hub</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/00_big_picture.html">00 big picture</a>. This page is the short reference to revise from afterwards.</p>
+<h1>How Microsoft hires software engineers</h1>
+<p><b>Caveat:</b> processes vary by team, country, year and channel (campus, off-campus, referral, experienced hire).
+This page describes the <i>commonly reported</i> pattern. Always confirm current details on the official careers site and with your recruiter.</p>
+
+<h2>1. Roles and levels</h2>
+<table border="1" cellpadding="4">
+<tr><th>Title</th><th>Typical level number</th><th>Who</th></tr>
+<tr><td>Software Engineer (SDE / SWE)</td><td>59–60</td><td>new graduates, 0–2 years</td></tr>
+<tr><td>Software Engineer II</td><td>61–62</td><td>~2–5 years</td></tr>
+<tr><td>Senior Software Engineer</td><td>63–64</td><td>~5+ years, leads features or areas</td></tr>
+<tr><td>Principal</td><td>65–67</td><td>org-wide technical leadership</td></tr>
+</table>
+<p>India engineering centres (Hyderabad, Bengaluru, Noida) work on Azure, Microsoft 365 and Office, Teams, Windows, Dynamics, Bing, security, AI platforms and more.
+Adjacent roles: <b>Support Engineer</b>, <b>Data Scientist</b>, <b>Product Manager</b> (PM), <b>Site Reliability Engineer</b> (SRE), <b>Applied Scientist</b>.</p>
+
+<h2>2. The pipeline</h2>
+<ol>
+<li><b>Application.</b> Campus placement cell, the careers site, or a referral. A referral mainly gets your resume read: make that resume count.</li>
+<li><b>Online assessment (OA).</b> Commonly on Codility or HackerRank: 2–3 coding problems in 60–120 minutes, easy to medium-hard.
+They are graded on hidden test cases including <b>performance</b> and <b>edge cases</b>. Sometimes there are MCQs on CS fundamentals.</li>
+<li><b>Interview loop.</b> Typically 3–4 rounds of ~45–60 minutes, on the same day or spread over days, video or on-site:
+<ul>
+<li><b>Technical / coding rounds (2–3).</b> One or two problems each. Arrays, strings, linked lists, trees and graphs are frequent, plus "design a data structure". You write <i>complete, runnable</i> code, often in a shared editor, and the interviewer asks for test cases and complexity.</li>
+<li><b>Design round.</b> For new grads it is often an <b>object-oriented / low-level design</b> or a light system design. For SDE II and above, a full system design.</li>
+<li><b>CS fundamentals</b> mixed into the technical rounds: OS, DBMS, networks, OOP. These are common in Indian campus interviews.</li>
+<li><b>Final / "AA" (As Appropriate) round.</b> With a senior engineer or hiring manager. It mixes technical depth, a project deep-dive and behavioural questions (growth mindset, collaboration, handling failure).</li>
+</ul></li>
+<li><b>Decision and offer.</b> Feedback from every interviewer is combined. Team matching may happen before or after the offer.</li>
+</ol>
+<p>Internships: pre-final-year students can intern over the summer. A strong internship often converts to a full-time offer (a pre-placement offer, PPO). Watch for mentorship and hackathon programmes Microsoft runs for students in India; their names and formats change year to year.</p>
+
+<h2>3. What each round evaluates</h2>
+<table border="1" cellpadding="4">
+<tr><th>Signal</th><th>What "strong" looks like</th></tr>
+<tr><td>Problem solving</td><td>Clarifies the problem, explores examples, states a brute force, then improves it with reasoning, not by recalling a memorised answer</td></tr>
+<tr><td>Coding</td><td>Clean, modular, compiles, sensible names, handles edge cases, no off-by-one errors. Production-quality habits, not competitive-programming shortcuts like <code>#define int long long</code></td></tr>
+<tr><td>Testing</td><td>Writes test cases without being asked: normal, edge (empty, one element, duplicates, limits), invalid input. Dry-runs the code</td></tr>
+<tr><td>Design</td><td>Gathers requirements; clean abstractions; discusses extensibility, concurrency and trade-offs</td></tr>
+<tr><td>Communication</td><td>Thinks aloud, takes hints gracefully, explains trade-offs, admits uncertainty</td></tr>
+<tr><td>Culture</td><td><b>Growth mindset</b> (learning from failure, curiosity), collaboration, customer focus, ownership, integrity</td></tr>
+</table>
+
+<h2>4. Microsoft culture vocabulary (useful in behavioural answers)</h2>
+<ul>
+<li><b>Mission:</b> "to empower every person and every organization on the planet to achieve more."</li>
+<li><b>Growth mindset</b> ("learn-it-all, not know-it-all"): show you seek feedback, learn from mistakes and pick things up quickly.</li>
+<li><b>Customer obsession, diversity and inclusion, One Microsoft</b> (collaborating across teams), <b>making a difference</b>.</li>
+<li>Core values: <b>respect, integrity, accountability</b>.</li>
+<li>Engineering culture you can mention: design docs and specs, code reviews, test automation, live-site and on-call responsibility (DevOps: "you build it, you run it"), security-first initiatives, accessibility.</li>
+</ul>
+
+<h2>5. Common reasons candidates fail</h2>
+<ul>
+<li>Coding before understanding the problem; never asking clarifying questions.</li>
+<li>Correct idea, buggy code: no dry run, off-by-one errors, null pointers in list and tree code.</li>
+<li>Silence. The interviewer can't give credit for thinking they can't hear.</li>
+<li>Not knowing your own resume: projects you can't explain in depth.</li>
+<li>Weak fundamentals: unable to explain virtual memory, a deadlock or an index after claiming OS/DBMS knowledge.</li>
+<li>Negative or blame-heavy behavioural answers; no "what I learned".</li>
+</ul>
+
+<h2>6. Preparation map</h2>
+<p>OA → <a href="../dsa/README.md">DSA</a> plus timed practice. Coding rounds → DSA + <a href="dsa.html">communication framework</a>.
+Design → <a href="oop_lld.html">LLD</a> + <a href="system_design.html">HLD</a>. Fundamentals → <a href="os.html">OS</a>, <a href="dbms.html">DBMS</a>, <a href="networks.html">networks</a>.
+AA round → <a href="../interview/behavioral_and_resume.html">behavioural and resume</a>, <a href="../projects/README.md">projects</a>.</p>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

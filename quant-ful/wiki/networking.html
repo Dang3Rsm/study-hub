@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Networking &amp; Exchange Protocols</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | <a href="../index.html">Root index</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/05_os_and_networking_for_trading.html">explained/05 os and networking for trading</a>. This page is the short reference to revise from afterwards.</p>
+<h1>Networking &amp; Exchange Protocols</h1>
+
+<h2>Beginner</h2>
+<ul>
+<li><b>OSI / TCP-IP layers</b>: physical, link (Ethernet, MAC), network (IP, routing), transport (TCP/UDP, ports), application (HTTP, FIX).</li>
+<li><b>IP addressing</b>: IPv4, subnets/CIDR, private ranges, multicast range 224.0.0.0/4.</li>
+<li><b>TCP</b>: three-way handshake (SYN, SYN-ACK, ACK), reliable in-order byte stream, retransmission, flow control (receive window), congestion control (slow start, AIMD, CUBIC/BBR), four-way close, TIME_WAIT.</li>
+<li><b>UDP</b>: connectionless datagrams, no ordering or retransmission, low overhead.</li>
+<li><b>Sockets API</b>: socket, bind, listen, accept, connect, send/recv, close; blocking vs non-blocking.</li>
+<li>DNS, ARP, DHCP, HTTP basics; what happens when you type a URL (a classic question).</li>
+</ul>
+
+<h2>Intermediate: networking for trading</h2>
+<ul>
+<li><b>Market data over UDP multicast</b>: one exchange packet reaches all subscribers. Receivers join groups through IGMP. Packets can be lost, so there are sequence numbers, gap detection, and recovery through retransmission requests or snapshots. Two redundant lines (A/B) are arbitrated. See <a href="../os/experiments/08_udp_multicast.c">os/08</a>.</li>
+<li><b>Order entry over TCP</b>: session-oriented (logon, heartbeats, sequence numbers, resend requests).</li>
+<li><b>Latency killers</b>: Nagle's algorithm (disable with TCP_NODELAY), delayed ACKs (TCP_QUICKACK), small socket buffers (packet drops), interrupt coalescing, kernel stack overhead.</li>
+<li><b>Socket options</b>: SO_RCVBUF/SO_SNDBUF, SO_REUSEADDR/PORT, SO_TIMESTAMPING (hardware timestamps), SO_BUSY_POLL.</li>
+<li><b>Measuring</b>: tcpdump/Wireshark, pcap files, <code>ss -tinm</code>, <code>netstat -s</code> (look for drops), <code>ethtool -S</code>.</li>
+</ul>
+
+<h2>Advanced</h2>
+<ul>
+<li><b>Kernel bypass</b>: OpenOnload (LD_PRELOAD sockets acceleration), ef_vi (raw frames), DPDK (poll-mode drivers, hugepages), RDMA/VMA. Why it's faster: no syscalls, no copies, no interrupts, busy-polling the NIC ring.</li>
+<li><b>Hardware timestamping and PTP</b> (IEEE 1588): sub-µs clock sync, required for regulatory timestamping and latency analysis.</li>
+<li><b>Network hardware</b>: cut-through vs store-and-forward switches (Arista 7130 / Cisco Nexus at ~5–100 ns), layer-1 switches (fan-out in a few ns), FPGA NICs.</li>
+<li><b>Microwave networks</b> between exchanges: straight-line paths at the speed of light in air (≈c vs ≈0.67c in fibre).</li>
+<li><b>TCP internals</b>: Nagle + delayed ACK interaction (40 ms stalls), head-of-line blocking, retransmission timeouts.</li>
+</ul>
+
+<h2>Exchange protocols</h2>
+<table border="1" cellpadding="4">
+<tr><th>Protocol</th><th>Type</th><th>Notes</th></tr>
+<tr><td>FIX 4.2/4.4/5.0</td><td>Order entry (text)</td><td>tag=value|... with SOH (0x01) delimiters. 8=BeginString, 9=BodyLength, 35=MsgType (D new order, F cancel, G replace, 8 execution report), 11=ClOrdID, 54=Side, 38=Qty, 44=Price, 10=Checksum (sum of bytes mod 256). QuickFIX is the open-source engine.</td></tr>
+<tr><td>FIX/FAST, SBE</td><td>Binary market data</td><td>SBE (Simple Binary Encoding) = fixed offsets, zero-copy reads. Used by CME MDP 3.0.</td></tr>
+<tr><td>NASDAQ ITCH 5.0</td><td>Market data (binary, L3)</td><td>Add (A/F), Execute (E/C), Cancel (X), Delete (D), Replace (U), Trade (P), ... Big-endian, over MoldUDP64. Practise with <a href="../projects/02_feed_handler/README.md">project 02</a>.</td></tr>
+<tr><td>NASDAQ OUCH</td><td>Order entry (binary)</td><td>Enter, Replace, Cancel; Accepted, Executed... over SoupBinTCP.</td></tr>
+<tr><td>NSE TBT / NNF</td><td>India</td><td>Tick-by-tick order-level feed; NNF (NEAT/NSE Non-NEAT Front end) order-entry protocol via trading members.</td></tr>
+<tr><td>Pillar (NYSE), Eurex ETI/EOBI</td><td>Exchange-specific</td><td>Each venue has its own binary protocols and you will read many PDF specs on the job.</td></tr>
+</table>
+
+<h2>Exercises</h2>
+<ol>
+<li>Write a FIX message encoder/decoder with checksum and body length (C++, zero allocation). Validate against QuickFIX.</li>
+<li>Extend <a href="../os/experiments/08_udp_multicast.c">multicast</a> with A/B arbitration and a retransmission server over TCP.</li>
+<li>Capture loopback traffic with <code>tcpdump -i lo -w x.pcap</code> while running the epoll echo test, and inspect it in Wireshark.</li>
+<li>Read the public NASDAQ ITCH 5.0 spec and parse a real sample file.</li>
+</ol>
+<p>Books: <i>TCP/IP Illustrated Vol. 1</i> (Stevens), <i>Unix Network Programming</i> (Stevens), <i>Computer Networking: A Top-Down Approach</i> (Kurose &amp; Ross).</p>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

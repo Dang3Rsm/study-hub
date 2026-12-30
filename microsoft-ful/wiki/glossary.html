@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Glossary</title></head>
+<body>
+<p><a href="index.html">Wiki home</a></p>
+<hr>
+<h1>Glossary (288 terms)</h1>
+<p>★ = asked very often in interviews; be able to explain it in 30 seconds with an example. Practise by covering the definition and saying it aloud.</p>
+<h2>Sections</h2>
+<ul>
+<li><a href="#s0">Microsoft hiring &amp; workplace</a> (20)</li>
+<li><a href="#s1">Algorithms &amp; data structures</a> (34)</li>
+<li><a href="#s2">OOP &amp; design</a> (27)</li>
+<li><a href="#s3">Operating systems</a> (41)</li>
+<li><a href="#s4">Databases</a> (30)</li>
+<li><a href="#s5">Networking</a> (38)</li>
+<li><a href="#s6">System design &amp; distributed systems</a> (50)</li>
+<li><a href="#s7">Cloud &amp; DevOps</a> (18)</li>
+<li><a href="#s8">Engineering practice &amp; languages</a> (30)</li>
+</ul>
+<h2 id="s0">Microsoft hiring &amp; workplace</h2>
+<dl>
+<dt><b>AA round ★</b></dt><dd>&quot;As Appropriate&quot; final interview, often with a senior engineer or hiring manager; mixes technical and behavioural.</dd>
+<dt><b>Design doc</b></dt><dd>Engineering proposal: problem, goals/non-goals, design, alternatives, risks.</dd>
+<dt><b>Dogfooding</b></dt><dd>Using your own product internally before customers do.</dd>
+<dt><b>Feature flag</b></dt><dd>Runtime switch to enable/disable a feature without redeploying.</dd>
+<dt><b>Growth mindset ★</b></dt><dd>Microsoft&#x27;s cultural core: &quot;learn-it-all, not know-it-all&quot;; learning from failure, curiosity.</dd>
+<dt><b>Hiring manager</b></dt><dd>The manager of the team you&#x27;d join; often decides final hire with interviewer feedback.</dd>
+<dt><b>Level 59–60</b></dt><dd>Typical new-graduate engineering levels (SDE). 61–62 = SDE II, 63–64 = Senior, 65+ = Principal.</dd>
+<dt><b>Live site</b></dt><dd>Production service health; &quot;live-site incident&quot; = production outage or degradation.</dd>
+<dt><b>Loop</b></dt><dd>The set of interviews in one hiring process (typically 3–4 rounds).</dd>
+<dt><b>OA ★</b></dt><dd>Online assessment: timed coding test (often Codility/HackerRank) used to shortlist.</dd>
+<dt><b>On-call / DRI</b></dt><dd>Rotation responsible for responding to incidents; DRI = directly responsible individual.</dd>
+<dt><b>One Microsoft</b></dt><dd>Cultural value of collaborating across teams and products.</dd>
+<dt><b>PM</b></dt><dd>Product/Program Manager: defines what to build and why; partners with engineers.</dd>
+<dt><b>Postmortem / RCA</b></dt><dd>Blameless analysis after an incident; root cause analysis with action items.</dd>
+<dt><b>PPO</b></dt><dd>Pre-placement offer: full-time offer to a successful intern.</dd>
+<dt><b>Ring deployment</b></dt><dd>Staged rollout: internal users → small % → broad; limits blast radius.</dd>
+<dt><b>SDE / SWE</b></dt><dd>Software Development Engineer / Software Engineer; Microsoft&#x27;s core engineering title.</dd>
+<dt><b>Spec</b></dt><dd>Feature specification document (functional requirements, scenarios).</dd>
+<dt><b>STAR ★</b></dt><dd>Situation, Task, Action, Result: structure for behavioural answers.</dd>
+<dt><b>Team match</b></dt><dd>Pairing a successful candidate with a team, before or after offer.</dd>
+</dl>
+<h2 id="s1">Algorithms &amp; data structures</h2>
+<dl>
+<dt><b>Amortised ★</b></dt><dd>Average cost per operation over a worst-case sequence (vector push_back is amortised O(1)).</dd>
+<dt><b>Backtracking</b></dt><dd>DFS over choices with undo; prune invalid branches early.</dd>
+<dt><b>Balanced BST</b></dt><dd>Tree kept O(log n) height via rotations (red-black, AVL).</dd>
+<dt><b>Bellman-Ford</b></dt><dd>Shortest paths allowing negative weights; detects negative cycles; O(VE).</dd>
+<dt><b>Big-O ★</b></dt><dd>Asymptotic upper bound on growth rate of time/space as input grows.</dd>
+<dt><b>Binary search on answer ★</b></dt><dd>Search over the answer space when feasibility is monotone.</dd>
+<dt><b>Bipartite</b></dt><dd>Graph 2-colourable; no odd cycles.</dd>
+<dt><b>Bit manipulation</b></dt><dd>Using bitwise ops: x &amp; (x-1) clears lowest set bit; XOR cancels pairs.</dd>
+<dt><b>Bloom filter ★</b></dt><dd>Probabilistic set: no false negatives, tunable false positives, tiny memory.</dd>
+<dt><b>Dijkstra ★</b></dt><dd>Shortest paths with non-negative weights using a min-heap; O((V+E) log V).</dd>
+<dt><b>Floyd&#x27;s cycle detection</b></dt><dd>Fast/slow pointers detect a cycle and find its start.</dd>
+<dt><b>Greedy</b></dt><dd>Make the locally best choice; correct only when provable (exchange argument).</dd>
+<dt><b>Hash collision ★</b></dt><dd>Two keys map to the same bucket; resolved by chaining or open addressing.</dd>
+<dt><b>Heap ★</b></dt><dd>Complete binary tree with heap order; array-backed; O(log n) push/pop, O(1) peek.</dd>
+<dt><b>In-place</b></dt><dd>Uses O(1) (or O(log n)) extra memory.</dd>
+<dt><b>Kadane&#x27;s algorithm</b></dt><dd>O(n) maximum subarray sum.</dd>
+<dt><b>Load factor</b></dt><dd>Entries / buckets in a hash table; exceeding a threshold triggers rehash.</dd>
+<dt><b>LRU cache ★</b></dt><dd>Evicts least recently used; hash map + doubly linked list for O(1) ops.</dd>
+<dt><b>Memoisation</b></dt><dd>Caching results of a recursive function (top-down DP).</dd>
+<dt><b>Monotonic stack ★</b></dt><dd>Stack kept increasing/decreasing to find next greater/smaller in O(n).</dd>
+<dt><b>MST</b></dt><dd>Minimum spanning tree (Kruskal with DSU, Prim with heap).</dd>
+<dt><b>Open addressing</b></dt><dd>Collision strategy storing entries in the table itself, probing for free slots.</dd>
+<dt><b>Prefix sum</b></dt><dd>Cumulative sums enabling O(1) range sums.</dd>
+<dt><b>Quickselect</b></dt><dd>Partition-based kth element in average O(n).</dd>
+<dt><b>Reservoir sampling</b></dt><dd>Uniform random sample of k items from a stream of unknown length.</dd>
+<dt><b>Segment tree / Fenwick tree</b></dt><dd>Structures for range queries with point updates in O(log n).</dd>
+<dt><b>Skip list</b></dt><dd>Layered linked lists giving expected O(log n) search; used by Redis sorted sets.</dd>
+<dt><b>Sliding window ★</b></dt><dd>Two indices bounding a contiguous range updated incrementally.</dd>
+<dt><b>Stable sort</b></dt><dd>Equal elements keep their relative order (merge sort yes; quicksort, heapsort no).</dd>
+<dt><b>Tabulation</b></dt><dd>Bottom-up DP filling a table in dependency order.</dd>
+<dt><b>Topological sort ★</b></dt><dd>Linear order of a DAG respecting edges (Kahn&#x27;s BFS or DFS post-order).</dd>
+<dt><b>Trie</b></dt><dd>Prefix tree; one node per character; O(L) operations.</dd>
+<dt><b>Two pointers</b></dt><dd>Indices moving toward/along each other over sorted or linear data.</dd>
+<dt><b>Union-Find / DSU ★</b></dt><dd>Disjoint sets with near-constant find/union via path compression + union by rank.</dd>
+</dl>
+<h2 id="s2">OOP &amp; design</h2>
+<dl>
+<dt><b>Abstract class vs interface ★</b></dt><dd>Partial implementation + state vs pure contract; single vs multiple inheritance.</dd>
+<dt><b>Abstraction</b></dt><dd>Exposing what an object does, hiding how.</dd>
+<dt><b>Adapter</b></dt><dd>Convert one interface into another clients expect.</dd>
+<dt><b>Builder</b></dt><dd>Step-by-step construction of complex immutable objects.</dd>
+<dt><b>Command</b></dt><dd>Encapsulate a request as an object (undo, queues).</dd>
+<dt><b>Composite</b></dt><dd>Tree of objects treated uniformly (files and folders).</dd>
+<dt><b>Composition over inheritance</b></dt><dd>Build behaviour by holding objects rather than subclassing.</dd>
+<dt><b>Coupling / cohesion</b></dt><dd>Inter-module dependency (minimise) / relatedness within a module (maximise).</dd>
+<dt><b>Decorator</b></dt><dd>Wrap an object to add behaviour while keeping its interface.</dd>
+<dt><b>Dependency injection ★</b></dt><dd>Supplying a class&#x27;s dependencies from outside (constructor), enabling testing.</dd>
+<dt><b>Design pattern</b></dt><dd>Reusable solution template for a recurring design problem (GoF catalogue).</dd>
+<dt><b>Encapsulation ★</b></dt><dd>Hiding state behind methods that enforce invariants.</dd>
+<dt><b>Factory</b></dt><dd>Encapsulates object creation behind an interface.</dd>
+<dt><b>HLD ★</b></dt><dd>High-level design: services, data stores, flows for a whole system.</dd>
+<dt><b>Immutability</b></dt><dd>Object state cannot change after construction; inherently thread-safe.</dd>
+<dt><b>Inheritance</b></dt><dd>Is-a relationship reusing a base type&#x27;s state and behaviour.</dd>
+<dt><b>LLD ★</b></dt><dd>Low-level design: classes, interfaces, interactions for a component.</dd>
+<dt><b>Observer</b></dt><dd>Subscribers notified of state changes (pub/sub inside a process).</dd>
+<dt><b>Overloading vs overriding ★</b></dt><dd>Same name different params (compile time) vs subclass replaces base method (run time).</dd>
+<dt><b>Polymorphism ★</b></dt><dd>One interface, many implementations; static (overloading/templates) or dynamic (virtual dispatch).</dd>
+<dt><b>Singleton</b></dt><dd>Exactly one instance; global access; beware testability.</dd>
+<dt><b>SOLID ★</b></dt><dd>SRP, Open/closed, Liskov substitution, Interface segregation, Dependency inversion.</dd>
+<dt><b>State pattern</b></dt><dd>Object behaviour delegated to state objects; replaces large switches.</dd>
+<dt><b>Strategy ★</b></dt><dd>Interchangeable algorithm objects behind a common interface.</dd>
+<dt><b>UML class diagram</b></dt><dd>Boxes for classes with fields/methods; arrows for inheritance, composition, association.</dd>
+<dt><b>Value object</b></dt><dd>Defined by its values, not identity (Money, Point); immutable.</dd>
+<dt><b>Virtual table (vtable)</b></dt><dd>Per-class table of function pointers used for dynamic dispatch in C++.</dd>
+</dl>
+<h2 id="s3">Operating systems</h2>
+<dl>
+<dt><b>Banker&#x27;s algorithm</b></dt><dd>Deadlock avoidance by granting only requests that keep the system in a safe state.</dd>
+<dt><b>Belady&#x27;s anomaly</b></dt><dd>FIFO can produce more faults with more frames.</dd>
+<dt><b>Condition variable</b></dt><dd>Wait for a condition under a mutex; always re-check in a loop.</dd>
+<dt><b>Container</b></dt><dd>Isolated process using namespaces and cgroups; shares the host kernel.</dd>
+<dt><b>Context switch ★</b></dt><dd>Saving one task&#x27;s CPU state and restoring another&#x27;s.</dd>
+<dt><b>Copy-on-write ★</b></dt><dd>Share pages until one side writes, then copy.</dd>
+<dt><b>Critical section</b></dt><dd>Code accessing shared state that must not run concurrently.</dd>
+<dt><b>Deadlock ★</b></dt><dd>Circular waiting where no thread can proceed; requires the four Coffman conditions.</dd>
+<dt><b>Demand paging</b></dt><dd>Loading pages only when first accessed.</dd>
+<dt><b>DMA</b></dt><dd>Direct memory access: devices transfer data without the CPU copying.</dd>
+<dt><b>epoll / IOCP</b></dt><dd>Scalable I/O readiness (Linux) / completion (Windows) notification.</dd>
+<dt><b>fork / exec ★</b></dt><dd>Duplicate the process (copy-on-write) / replace its program image.</dd>
+<dt><b>Fragmentation</b></dt><dd>Internal (wasted space inside blocks) vs external (free space scattered).</dd>
+<dt><b>Hypervisor</b></dt><dd>Software running VMs: type 1 (bare metal, Hyper-V) or type 2 (hosted).</dd>
+<dt><b>Inode</b></dt><dd>File metadata record with pointers to data blocks.</dd>
+<dt><b>Interrupt</b></dt><dd>Hardware signal causing the CPU to run a handler.</dd>
+<dt><b>IPC</b></dt><dd>Inter-process communication: pipes, shared memory, message queues, sockets, signals.</dd>
+<dt><b>Journaling</b></dt><dd>Logging intended metadata changes for crash consistency.</dd>
+<dt><b>Kernel mode / user mode</b></dt><dd>Privileged vs restricted CPU modes.</dd>
+<dt><b>Livelock</b></dt><dd>Threads keep changing state in response to each other without progress.</dd>
+<dt><b>Monitor</b></dt><dd>Mutex + condition variables bundled with an object (Java synchronized).</dd>
+<dt><b>Mutex ★</b></dt><dd>Lock with ownership providing mutual exclusion.</dd>
+<dt><b>Orphan process</b></dt><dd>Child whose parent died; adopted by init.</dd>
+<dt><b>Page / frame</b></dt><dd>Fixed-size block of virtual / physical memory (commonly 4 KB).</dd>
+<dt><b>Page fault ★</b></dt><dd>Access to a page not currently mapped; minor (in RAM) or major (needs disk).</dd>
+<dt><b>Page table</b></dt><dd>Mapping from virtual page numbers to physical frames (multi-level).</dd>
+<dt><b>PCB</b></dt><dd>Process control block: kernel record of a process (pid, state, registers, memory info).</dd>
+<dt><b>Preemption</b></dt><dd>Forcibly taking the CPU from a running task (timer interrupt).</dd>
+<dt><b>Process ★</b></dt><dd>Program in execution with its own address space and resources.</dd>
+<dt><b>Race condition ★</b></dt><dd>Outcome depends on unsynchronised interleaving of operations.</dd>
+<dt><b>Round robin</b></dt><dd>Scheduling with fixed time quantum in FIFO order.</dd>
+<dt><b>Scheduler</b></dt><dd>Kernel component choosing which runnable task gets the CPU.</dd>
+<dt><b>Semaphore ★</b></dt><dd>Integer counter with wait/signal for counting resources or signalling.</dd>
+<dt><b>Spinlock</b></dt><dd>Lock that busy-waits; good for very short critical sections on multicore.</dd>
+<dt><b>Starvation / aging</b></dt><dd>Task never scheduled / gradually raising priority to prevent it.</dd>
+<dt><b>System call</b></dt><dd>Controlled entry from user mode to kernel (read, write, fork, mmap).</dd>
+<dt><b>Thrashing ★</b></dt><dd>Excessive paging because working sets exceed RAM; CPU utilisation collapses.</dd>
+<dt><b>Thread ★</b></dt><dd>Execution unit within a process; shares memory, has own stack/registers.</dd>
+<dt><b>TLB ★</b></dt><dd>Translation lookaside buffer: cache of recent page translations.</dd>
+<dt><b>Virtual memory ★</b></dt><dd>Per-process address space mapped to physical memory by the MMU via page tables.</dd>
+<dt><b>Zombie process</b></dt><dd>Exited child whose status hasn&#x27;t been reaped by wait().</dd>
+</dl>
+<h2 id="s4">Databases</h2>
+<dl>
+<dt><b>2PL</b></dt><dd>Two-phase locking: acquire then release locks; guarantees serialisability.</dd>
+<dt><b>ACID ★</b></dt><dd>Atomicity, Consistency, Isolation, Durability guarantees of transactions.</dd>
+<dt><b>B+ tree ★</b></dt><dd>Balanced, high-fanout tree with data in linked leaves; standard DB index.</dd>
+<dt><b>Candidate key</b></dt><dd>Minimal set of attributes uniquely identifying a row.</dd>
+<dt><b>Clustered index</b></dt><dd>Table data physically ordered by the index key.</dd>
+<dt><b>Connection pool</b></dt><dd>Reusing DB connections to avoid setup cost.</dd>
+<dt><b>Covering index</b></dt><dd>Index containing all columns a query needs.</dd>
+<dt><b>CTE</b></dt><dd>Common table expression (WITH clause); recursive CTEs walk hierarchies.</dd>
+<dt><b>Denormalisation</b></dt><dd>Deliberate redundancy for read performance.</dd>
+<dt><b>Dirty read</b></dt><dd>Reading another transaction&#x27;s uncommitted data.</dd>
+<dt><b>Foreign key</b></dt><dd>Column referencing another table&#x27;s key; enforces referential integrity.</dd>
+<dt><b>Functional dependency</b></dt><dd>X → Y: X&#x27;s value determines Y&#x27;s.</dd>
+<dt><b>Index ★</b></dt><dd>Auxiliary structure (usually B+ tree) for fast lookups.</dd>
+<dt><b>Isolation level ★</b></dt><dd>Degree transactions see each other&#x27;s effects: read uncommitted → serializable.</dd>
+<dt><b>Join</b></dt><dd>Combining rows from tables by a condition (inner, left, right, full, cross, self).</dd>
+<dt><b>MVCC ★</b></dt><dd>Multi-version concurrency control: readers see snapshots and don&#x27;t block writers.</dd>
+<dt><b>N+1 query problem</b></dt><dd>Issuing one query per item in a list instead of one batched query.</dd>
+<dt><b>Normalisation ★</b></dt><dd>Organising tables to remove redundancy and anomalies (1NF, 2NF, 3NF, BCNF).</dd>
+<dt><b>NoSQL</b></dt><dd>Non-relational stores: key-value, document, wide-column, graph.</dd>
+<dt><b>OLTP vs OLAP</b></dt><dd>Transactional workloads (rows) vs analytical workloads (columns, aggregates).</dd>
+<dt><b>Optimistic locking</b></dt><dd>Detect conflicts at write time with a version column; retry.</dd>
+<dt><b>ORM</b></dt><dd>Object-relational mapper (Entity Framework, Hibernate); beware N+1 queries.</dd>
+<dt><b>Phantom read</b></dt><dd>Re-running a query returns new rows inserted by others.</dd>
+<dt><b>Primary key</b></dt><dd>Chosen unique, non-null identifier for rows.</dd>
+<dt><b>Replication</b></dt><dd>Copying data across nodes for availability and read scale.</dd>
+<dt><b>Sharding ★</b></dt><dd>Horizontal partitioning of data across nodes.</dd>
+<dt><b>SQL injection ★</b></dt><dd>Attack via unsanitised input in SQL; prevent with parameterised queries.</dd>
+<dt><b>Transaction</b></dt><dd>Unit of work that commits or rolls back as a whole.</dd>
+<dt><b>WAL ★</b></dt><dd>Write-ahead log: log changes before applying, for atomicity and durability.</dd>
+<dt><b>Window function ★</b></dt><dd>Computation across related rows without collapsing them (RANK, LAG, running SUM).</dd>
+</dl>
+<h2 id="s5">Networking</h2>
+<dl>
+<dt><b>3-way handshake ★</b></dt><dd>SYN, SYN-ACK, ACK to establish a TCP connection.</dd>
+<dt><b>Anycast</b></dt><dd>Same IP announced from many locations; routing picks the nearest.</dd>
+<dt><b>ARP</b></dt><dd>Resolves IP addresses to MAC addresses on a LAN.</dd>
+<dt><b>BGP</b></dt><dd>Internet&#x27;s inter-domain routing protocol between autonomous systems.</dd>
+<dt><b>CDN ★</b></dt><dd>Edge caches close to users for static content and media.</dd>
+<dt><b>Certificate / CA</b></dt><dd>Signed binding of a public key to a domain / authority that signs it.</dd>
+<dt><b>Congestion control</b></dt><dd>Sender limits rate to avoid overloading the network (slow start, AIMD, CUBIC, BBR).</dd>
+<dt><b>Cookie / session / JWT</b></dt><dd>Client-stored state / server-side state keyed by id / signed self-contained token.</dd>
+<dt><b>CORS</b></dt><dd>Browser mechanism allowing controlled cross-origin requests.</dd>
+<dt><b>DHCP</b></dt><dd>Automatic IP configuration (discover, offer, request, ack).</dd>
+<dt><b>DNS ★</b></dt><dd>Hierarchical name → address resolution with caching via TTL.</dd>
+<dt><b>Flow control</b></dt><dd>Receiver-advertised window prevents overwhelming the receiver.</dd>
+<dt><b>Forward secrecy</b></dt><dd>Compromise of long-term keys doesn&#x27;t expose past sessions (ephemeral DH).</dd>
+<dt><b>gRPC</b></dt><dd>RPC framework using Protocol Buffers over HTTP/2.</dd>
+<dt><b>Hashing</b></dt><dd>One-way fixed-size digest (SHA-256); for passwords use slow salted hashes.</dd>
+<dt><b>HTTP ★</b></dt><dd>Request/response application protocol (methods, status codes, headers).</dd>
+<dt><b>HTTP/2 / HTTP/3</b></dt><dd>Multiplexed binary framing over TCP / over QUIC (UDP).</dd>
+<dt><b>Idempotent ★</b></dt><dd>Repeating the operation has the same effect as doing it once (PUT, DELETE).</dd>
+<dt><b>IP address / CIDR</b></dt><dd>Network-layer address; prefix notation like 10.0.0.0/24.</dd>
+<dt><b>Latency vs bandwidth vs throughput</b></dt><dd>Delay per message vs link capacity vs achieved rate.</dd>
+<dt><b>Load balancer (L4/L7) ★</b></dt><dd>Distributes traffic by connection (L4) or by request content (L7).</dd>
+<dt><b>Nagle&#x27;s algorithm</b></dt><dd>Coalesces small writes; disable with TCP_NODELAY for latency.</dd>
+<dt><b>NAT</b></dt><dd>Translating private addresses/ports to a public address.</dd>
+<dt><b>OAuth 2.0 / OpenID Connect</b></dt><dd>Delegated authorisation / authentication layer on top of OAuth.</dd>
+<dt><b>OSI model ★</b></dt><dd>7 conceptual layers: physical, data link, network, transport, session, presentation, application.</dd>
+<dt><b>QUIC</b></dt><dd>UDP-based transport with built-in TLS, streams, fast handshakes.</dd>
+<dt><b>REST</b></dt><dd>Architectural style: resources, stateless requests, uniform interface.</dd>
+<dt><b>Reverse proxy</b></dt><dd>Server-side intermediary (nginx, Envoy) for routing, TLS, caching.</dd>
+<dt><b>Router / switch</b></dt><dd>Forwards by IP (layer 3) / by MAC (layer 2).</dd>
+<dt><b>RTT</b></dt><dd>Round-trip time for a packet to go and return.</dd>
+<dt><b>Socket</b></dt><dd>OS endpoint for network communication identified by protocol + addresses + ports.</dd>
+<dt><b>Subnet mask</b></dt><dd>Separates network and host bits of an address.</dd>
+<dt><b>Symmetric vs asymmetric crypto ★</b></dt><dd>Same shared key (fast) vs public/private key pair (key exchange, signatures).</dd>
+<dt><b>TCP ★</b></dt><dd>Reliable, ordered, connection-oriented byte stream with flow and congestion control.</dd>
+<dt><b>TIME_WAIT</b></dt><dd>TCP state after active close lasting 2·MSL to absorb late packets.</dd>
+<dt><b>TLS ★</b></dt><dd>Transport Layer Security: encryption, integrity, server authentication.</dd>
+<dt><b>UDP ★</b></dt><dd>Connectionless datagrams; no delivery guarantees; low overhead.</dd>
+<dt><b>WebSocket</b></dt><dd>Full-duplex persistent connection upgraded from HTTP.</dd>
+</dl>
+<h2 id="s6">System design &amp; distributed systems</h2>
+<dl>
+<dt><b>API gateway</b></dt><dd>Single entry point handling routing, auth, rate limits.</dd>
+<dt><b>At-least-once / exactly-once</b></dt><dd>Delivery may duplicate / each effect happens once (needs dedup or transactions).</dd>
+<dt><b>Availability ★</b></dt><dd>Fraction of time a system serves requests (99.9% = 8.8 h/yr down).</dd>
+<dt><b>Back-of-envelope ★</b></dt><dd>Quick estimates of QPS, storage, bandwidth to size a design.</dd>
+<dt><b>Backpressure</b></dt><dd>Signalling producers to slow down when consumers are overwhelmed.</dd>
+<dt><b>Blob storage</b></dt><dd>Object storage for unstructured data (images, video, backups).</dd>
+<dt><b>Bulkhead</b></dt><dd>Isolating resources (pools) so one failure doesn&#x27;t sink everything.</dd>
+<dt><b>Cache stampede</b></dt><dd>Many requests miss simultaneously and hammer the DB; fix with locks/coalescing.</dd>
+<dt><b>Cache-aside ★</b></dt><dd>App reads cache, on miss reads DB and populates cache.</dd>
+<dt><b>CAP theorem ★</b></dt><dd>Under partition, choose consistency or availability.</dd>
+<dt><b>Change data capture (CDC)</b></dt><dd>Streaming database changes to other systems.</dd>
+<dt><b>Circuit breaker ★</b></dt><dd>Stop calling a failing dependency; fail fast; probe to recover.</dd>
+<dt><b>Consensus ★</b></dt><dd>Nodes agreeing on a value despite failures (Paxos, Raft).</dd>
+<dt><b>Consistent hashing ★</b></dt><dd>Hash ring so adding/removing nodes remaps only ~1/N keys.</dd>
+<dt><b>CQRS</b></dt><dd>Separate models/stores for writes (commands) and reads (queries).</dd>
+<dt><b>CRDT</b></dt><dd>Conflict-free replicated data type that merges without coordination.</dd>
+<dt><b>Dead-letter queue</b></dt><dd>Where messages go after repeated processing failures.</dd>
+<dt><b>Event sourcing</b></dt><dd>Store state changes as an immutable event log; derive current state.</dd>
+<dt><b>Event streaming / log</b></dt><dd>Durable ordered append-only log (Kafka, Event Hubs) with partitions and offsets.</dd>
+<dt><b>Eventual consistency ★</b></dt><dd>Replicas converge if updates stop; reads may be stale meanwhile.</dd>
+<dt><b>Exponential backoff with jitter ★</b></dt><dd>Retry delays that grow and are randomised to avoid thundering herds.</dd>
+<dt><b>Fan-out</b></dt><dd>One request triggering many downstream calls or deliveries.</dd>
+<dt><b>Graceful degradation</b></dt><dd>Serving reduced functionality instead of failing completely.</dd>
+<dt><b>Hot key / hot partition</b></dt><dd>Disproportionate traffic to one key/shard.</dd>
+<dt><b>Idempotency key ★</b></dt><dd>Client-supplied id letting servers dedupe retried requests.</dd>
+<dt><b>Leader election</b></dt><dd>Choosing a coordinator among nodes (Raft, ZooKeeper).</dd>
+<dt><b>Little&#x27;s law</b></dt><dd>L = λW: items in system = arrival rate × time in system.</dd>
+<dt><b>Message queue ★</b></dt><dd>Buffer decoupling producers and consumers (Service Bus, SQS, RabbitMQ).</dd>
+<dt><b>Microservices</b></dt><dd>System decomposed into independently deployable services.</dd>
+<dt><b>Observability</b></dt><dd>Logs, metrics, traces enabling understanding of system behaviour.</dd>
+<dt><b>p99 latency ★</b></dt><dd>99th percentile latency; tail latency dominates user experience at scale.</dd>
+<dt><b>PACELC</b></dt><dd>Else (no partition), trade latency vs consistency.</dd>
+<dt><b>Pub/sub</b></dt><dd>Publishers broadcast to topics; subscribers receive copies.</dd>
+<dt><b>Quorum ★</b></dt><dd>Minimum replicas for read/write; R + W &gt; N gives overlap.</dd>
+<dt><b>Rate limiting ★</b></dt><dd>Restricting request rate (token bucket, leaky bucket, sliding window).</dd>
+<dt><b>Reliability</b></dt><dd>Probability of correct operation over time; fault tolerance.</dd>
+<dt><b>Replication lag</b></dt><dd>Delay before followers reflect leader writes; causes stale reads.</dd>
+<dt><b>Saga</b></dt><dd>Sequence of local transactions with compensating actions instead of distributed locks.</dd>
+<dt><b>Scalability ★</b></dt><dd>Handling more load by adding resources (vertical vs horizontal).</dd>
+<dt><b>Service discovery</b></dt><dd>Finding instances of a service dynamically (DNS, registry).</dd>
+<dt><b>Sharding key / partition key ★</b></dt><dd>Attribute determining which shard holds a record.</dd>
+<dt><b>SLA / SLO / SLI ★</b></dt><dd>Contractual promise / internal target / measured indicator.</dd>
+<dt><b>Snowflake ID</b></dt><dd>64-bit time-ordered id: timestamp + machine + sequence.</dd>
+<dt><b>Stateless service</b></dt><dd>Keeps no client state between requests; scales horizontally.</dd>
+<dt><b>Strong consistency / linearisability</b></dt><dd>Every read sees the latest committed write in real-time order.</dd>
+<dt><b>Throughput / QPS</b></dt><dd>Operations or queries per second.</dd>
+<dt><b>Thundering herd</b></dt><dd>Many clients act simultaneously (retry/reconnect), overwhelming a service.</dd>
+<dt><b>Two-phase commit (2PC)</b></dt><dd>Atomic commit across nodes via prepare/commit; blocking on coordinator failure.</dd>
+<dt><b>Vector clock</b></dt><dd>Per-node counters capturing causality; detects concurrent updates.</dd>
+<dt><b>Write-through / write-back</b></dt><dd>Write to cache and DB synchronously / write to cache, flush later.</dd>
+</dl>
+<h2 id="s7">Cloud &amp; DevOps</h2>
+<dl>
+<dt><b>Autoscaling</b></dt><dd>Automatically adjusting instance count with load.</dd>
+<dt><b>Azure DevOps / GitHub Actions</b></dt><dd>Microsoft&#x27;s CI/CD and project tooling.</dd>
+<dt><b>Blue/green deployment</b></dt><dd>Two environments; switch traffic to the new one, roll back by switching back.</dd>
+<dt><b>Canary release</b></dt><dd>Expose a new version to a small slice of traffic first.</dd>
+<dt><b>CI/CD ★</b></dt><dd>Continuous integration (build/test every change) / continuous delivery or deployment.</dd>
+<dt><b>Cosmos DB</b></dt><dd>Azure&#x27;s globally distributed multi-model database with tunable consistency.</dd>
+<dt><b>Docker image / container</b></dt><dd>Packaged filesystem + metadata / running isolated instance.</dd>
+<dt><b>Egress</b></dt><dd>Data leaving a cloud region/provider; usually billed.</dd>
+<dt><b>Entra ID</b></dt><dd>Microsoft&#x27;s identity platform (formerly Azure Active Directory).</dd>
+<dt><b>IaaS / PaaS / SaaS ★</b></dt><dd>Infrastructure / platform / software as a service.</dd>
+<dt><b>Infrastructure as code</b></dt><dd>Declaring infrastructure in versioned files (Bicep, ARM, Terraform).</dd>
+<dt><b>Key Vault</b></dt><dd>Azure service for secrets, keys, certificates.</dd>
+<dt><b>Kubernetes ★</b></dt><dd>Container orchestration: pods, deployments, services, autoscaling.</dd>
+<dt><b>Managed identity</b></dt><dd>Azure-provided identity for services, avoiding secrets in code.</dd>
+<dt><b>Region / availability zone ★</b></dt><dd>Geographic area / physically separate datacentre within a region.</dd>
+<dt><b>RPO / RTO</b></dt><dd>Max tolerable data loss / downtime in disaster recovery.</dd>
+<dt><b>Serverless / FaaS</b></dt><dd>Run functions on demand without managing servers (Azure Functions).</dd>
+<dt><b>Service Bus / Event Hubs</b></dt><dd>Azure enterprise messaging / high-throughput event streaming.</dd>
+</dl>
+<h2 id="s8">Engineering practice &amp; languages</h2>
+<dl>
+<dt><b>async/await ★</b></dt><dd>Language support for non-blocking code over tasks/futures.</dd>
+<dt><b>Boxing</b></dt><dd>Wrapping a value type in a heap object (C#, Java).</dd>
+<dt><b>Code review</b></dt><dd>Peer examination of changes before merge.</dd>
+<dt><b>Deadlock-free lock ordering</b></dt><dd>Always acquire locks in a global order to prevent circular wait.</dd>
+<dt><b>Fuzzing</b></dt><dd>Feeding random/mutated inputs to find crashes.</dd>
+<dt><b>Garbage collection ★</b></dt><dd>Automatic reclamation of unreachable memory (generational in Java/.NET).</dd>
+<dt><b>GIL</b></dt><dd>CPython&#x27;s global interpreter lock: one thread runs Python bytecode at a time.</dd>
+<dt><b>git bisect</b></dt><dd>Binary search through history to find the commit introducing a bug.</dd>
+<dt><b>Git rebase vs merge ★</b></dt><dd>Rewrite commits onto a new base (linear) vs create a merge commit (preserve history).</dd>
+<dt><b>JIT</b></dt><dd>Just-in-time compilation of bytecode/IL to machine code at run time (JVM, CLR).</dd>
+<dt><b>Least privilege</b></dt><dd>Grant only the minimum permissions needed.</dd>
+<dt><b>Memory leak</b></dt><dd>Memory no longer needed but never freed (or still referenced in GC languages).</dd>
+<dt><b>Mock / stub / fake</b></dt><dd>Test doubles verifying interactions / returning canned data / lightweight working implementation.</dd>
+<dt><b>Move semantics</b></dt><dd>Transfer resources from temporaries instead of copying (C++11).</dd>
+<dt><b>Path traversal</b></dt><dd>Attack using ../ to escape an intended directory; canonicalise and check.</dd>
+<dt><b>RAII ★</b></dt><dd>C++ idiom tying resource lifetime to object lifetime (destructors release).</dd>
+<dt><b>Refactoring</b></dt><dd>Restructuring code without changing behaviour.</dd>
+<dt><b>Regression test</b></dt><dd>Test guarding against a previously fixed bug returning.</dd>
+<dt><b>Sanitizers</b></dt><dd>Compiler instrumentation detecting memory errors (ASan), UB (UBSan), races (TSan).</dd>
+<dt><b>Semantic versioning</b></dt><dd>MAJOR.MINOR.PATCH communicating compatibility.</dd>
+<dt><b>Smart pointer</b></dt><dd>unique_ptr (sole owner), shared_ptr (ref-counted), weak_ptr (non-owning).</dd>
+<dt><b>TDD</b></dt><dd>Test-driven development: red → green → refactor.</dd>
+<dt><b>Technical debt</b></dt><dd>Future cost incurred by expedient shortcuts.</dd>
+<dt><b>Thread pool ★</b></dt><dd>Fixed set of worker threads consuming tasks from a queue.</dd>
+<dt><b>Threat modelling (STRIDE)</b></dt><dd>Systematic identification of threats: spoofing, tampering, repudiation, info disclosure, DoS, elevation.</dd>
+<dt><b>Type erasure</b></dt><dd>Java generics&#x27; compile-time-only type info.</dd>
+<dt><b>Undefined behaviour</b></dt><dd>C/C++ operations with no defined meaning; compiler may assume they never happen.</dd>
+<dt><b>Unit / integration / E2E test ★</b></dt><dd>Test one unit in isolation / components together / the full user flow.</dd>
+<dt><b>volatile (Java)</b></dt><dd>Guarantees visibility and ordering of a variable, not atomicity of compound ops.</dd>
+<dt><b>XSS / CSRF</b></dt><dd>Injecting scripts into pages / forging authenticated requests from another site.</dd>
+</dl>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

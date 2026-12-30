@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Wiki home: Microsoft SDE preparation</title></head>
+<body>
+<p><a href="../index.html">Root index</a> | <a href="roadmap.html">Roadmap</a> | <a href="glossary.html">Glossary</a> | <a href="../interview/index.html">Interview hub</a></p>
+<p><a href="../progress.html">My progress (read / review dashboard)</a></p>
+<hr>
+<h1>Wiki: Microsoft SDE preparation</h1>
+<p>Each page goes from <b>beginner</b> to <b>advanced</b>, ends with "interview must-knows", and links to runnable code in this repo.
+Read the page, run the linked code, then answer the page's questions out loud without notes.</p>
+
+<h2>Start</h2>
+<ol>
+<li><b><a href="explained/index.html">Explained: intuition-first guides</a></b>: start here if the reference pages feel too dense. 12 slow, story-based guides (complexity, recursion, patterns, graphs, DP, OOP, OS, databases, networking, system design, distributed systems) with worked examples, "pause and predict" stops and self-checks.</li>
+<li><a href="roadmap.html">Roadmap</a>: a 20-week plan, daily routine, readiness checklist</li>
+<li><a href="microsoft_process.html">How Microsoft hires</a>: process, rounds, levels, what each round evaluates, culture</li>
+<li><a href="glossary.html">Glossary</a>: 288 terms from CS fundamentals, cloud, distributed systems, engineering practice and Microsoft vocabulary</li>
+</ol>
+
+<h2>Core CS (the "fundamentals" rounds)</h2>
+<table border="1" cellpadding="4">
+<tr><th>Page</th><th>Covers</th><th>Code</th></tr>
+<tr><td><a href="dsa.html">Data structures &amp; algorithms</a></td><td>problem-solving framework, 15 patterns, complexity, communication</td><td><a href="../dsa/README.md">dsa/</a> (9 tested files)</td></tr>
+<tr><td><a href="oop_lld.html">OOP &amp; low-level design</a></td><td>pillars, SOLID, UML basics, patterns, LLD recipe, concurrency in design</td><td><a href="../oop_lld/README.md">oop_lld/</a> (Java)</td></tr>
+<tr><td><a href="os.html">Operating systems</a></td><td>processes, threads, scheduling, synchronisation, deadlock, memory, file systems, I/O</td><td><a href="../os/README.md">os/</a> (C + simulators)</td></tr>
+<tr><td><a href="dbms.html">DBMS &amp; SQL</a></td><td>relational model, SQL, normalisation, indexing, transactions, isolation, NoSQL</td><td><a href="../dbms_sql/README.md">dbms_sql/</a></td></tr>
+<tr><td><a href="networks.html">Computer networks</a></td><td>OSI/TCP-IP, TCP/UDP, IP, DNS, HTTP(S), TLS, load balancing, sockets</td><td><a href="../python/notebooks/03_computer_networks_hands_on.ipynb">NB 03</a></td></tr>
+<tr><td><a href="languages.html">Languages</a></td><td>C++, Java, C#, Python: what interviewers probe in each</td><td>all of the repo</td></tr>
+</table>
+
+<h2>Engineering at scale</h2>
+<table border="1" cellpadding="4">
+<tr><th>Page</th><th>Covers</th><th>Code</th></tr>
+<tr><td><a href="system_design.html">System design (HLD)</a></td><td>framework, building blocks, 10 case studies</td><td><a href="../python/notebooks/01_system_design_building_blocks.ipynb">NB 01</a>, <a href="../python/notebooks/04_distributed_systems_concepts.ipynb">NB 04</a>, <a href="../projects/01_url_shortener/DESIGN.md">URL shortener design</a></td></tr>
+<tr><td><a href="cloud_azure.html">Cloud &amp; Azure</a></td><td>cloud models, compute/storage/networking/data services, Azure map</td><td>-</td></tr>
+<tr><td><a href="engineering_practices.html">Engineering practices</a></td><td>testing, debugging, code review, git, CI/CD, design docs, security basics, on-call</td><td>tests in every project</td></tr>
+</table>
+
+<h2>Reference</h2>
+<ul><li><a href="resources.html">Books, courses, practice sites, channels</a></li></ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

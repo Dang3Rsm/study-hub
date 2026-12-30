@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trading System Design</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | <a href="../index.html">Root index</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/00_big_picture.html">explained/00 big picture</a> and <a href="explained/06_low_latency_tick_to_trade.html">explained/06 low latency tick to trade</a>. This page is the short reference to revise from afterwards.</p>
+<h1>Trading System Design</h1>
+<p>Senior and new-grad quant dev interviews increasingly include a design round. Unlike web system design (scale out, eventual consistency),
+trading design is about <b>latency, determinism, correctness and risk</b>.</p>
+
+<h2>Reference architecture of an HFT / market-making system</h2>
+<pre>
+ Exchange A/B multicast feeds                         Exchange order entry (TCP)
+        |                                                      ^
+  [NIC, kernel bypass]                                   [NIC, kernel bypass]
+        |                                                      |
+  Feed handler (decode, A/B arb, gap recovery)          Order gateway (encode, session, throttle)
+        |  L3 book build                                        ^
+        v                                                      |
+  Book builder --SPSC--> Strategy engine --SPSC--> Pre-trade risk ----+
+        (per-symbol L2/L1)   (signals, fair value, quoting)   (limits, fat finger, kill switch)
+                                   |        ^
+                                   |        | fills / acks (Order manager: state machine per order)
+                                   v
+                     Async logger / binary journal   --&gt;  drop copy, post-trade risk, P&amp;L, monitoring
+                     Reference data, config, ops UI (slow path, separate cores/processes)
+</pre>
+
+<h2>Design principles</h2>
+<ul>
+<li><b>Separate the hot path from the slow path</b>: config, logging, monitoring and UI never block trading threads.</li>
+<li><b>Single-threaded, event-driven core</b> per strategy/instrument group; communicate with lock-free queues or shared memory (LMAX architecture).</li>
+<li><b>Determinism and replay</b>: journal every input (market data + order events) with timestamps, then replay to reproduce bugs and to backtest with the production code (event sourcing).</li>
+<li><b>Order state machine</b>: PendingNew → New → PartiallyFilled → Filled / PendingCancel → Cancelled / Rejected. Handle out-of-order messages, unsolicited cancels, and fills arriving after a cancel was sent ("in-flight" quantity).</li>
+<li><b>Risk is layered</b>: in-process pre-trade checks (ns), independent risk process (drop copy), exchange-side limits, and a kill switch reachable by humans.</li>
+<li><b>Failure handling</b>: feed gaps (stop quoting until recovered), gateway disconnects (cancel-on-disconnect), stale data detection, clock sync loss, process crash (warm standby, state recovery from journal).</li>
+<li><b>Observability</b>: latency histograms per stage, message rates, drops, positions, P&amp;L; alerts; capture appliances for wire timestamps.</li>
+</ul>
+
+<h2>Classic design questions (practise with a 45-minute timer)</h2>
+<ol>
+<li><b>Design a matching engine / exchange.</b> Order types, price-time priority, data structures (see <a href="../projects/01_order_book/README.md">project 01</a>), sequencing (single-threaded sequencer, journal before ack), market data publication, recovery, fairness, throughput.</li>
+<li><b>Design a market data feed handler</b> for 50 venues with gap recovery and normalised output (see <a href="../projects/02_feed_handler/README.md">project 02</a>).</li>
+<li><b>Design a low-latency order gateway</b> with throttling, session management and pre-trade risk.</li>
+<li><b>Design a real-time risk / P&amp;L system</b> aggregating positions from 100 strategies with Greeks. Which updates are incremental and which are periodic?</li>
+<li><b>Design a tick database</b> storing 10 TB/day of market data, queryable by symbol and time range (columnar, partition by date/symbol, compression, memory-mapped reads, kdb+-like).</li>
+<li><b>Design a backtesting platform</b> for 100 researchers (data access, reproducibility, compute scheduling, a simulation fidelity ladder).</li>
+<li><b>Design an options pricing service</b> that re-prices 1M options when the underlying ticks (vectorisation, incremental updates, vol surface caching, Greeks by AAD).</li>
+<li><b>Design a smart order router</b> across venues (venue selection, fees, latency, fill probabilities).</li>
+<li><b>Design a rate limiter</b> for exchange message throttles (token bucket, per-session, burst handling).</li>
+<li><b>Design an async logger</b> that adds &lt;50 ns to the hot path.</li>
+</ol>
+
+<h2>Answer structure</h2>
+<ol>
+<li>Clarify requirements: latency targets, throughput (messages/s at peak), number of instruments, reliability, regulation.</li>
+<li>Draw the components and data flow. Identify the hot path.</li>
+<li>Data structures and threading model for each component.</li>
+<li>Failure modes and recovery.</li>
+<li>Measurement and testing (replay, simulation, differential testing).</li>
+<li>Trade-offs: what you would do with more time, or under FPGA constraints.</li>
+</ol>
+<p>Reading: Martin Thompson's LMAX Disruptor paper and "Mechanical Sympathy" blog; Martin Fowler "The LMAX Architecture"; <i>Designing Data-Intensive Applications</i> (Kleppmann) for the slow-path systems; Jane Street tech talks and blog; CppCon trading talks (Carl Cook, David Gross "When Nanoseconds Matter").</p>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

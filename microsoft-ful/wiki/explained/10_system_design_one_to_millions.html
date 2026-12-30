@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>10 · System design: one server to millions</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="09_networking_what_happens_url.html">09</a> | next: <a href="11_distributed_systems.html">11</a> | reference: <a href="../system_design.html">system_design.html</a> | code: <a href="../../python/notebooks/01_system_design_building_blocks.ipynb">notebook 01</a>, <a href="../../projects/01_url_shortener/README.md">project 01 (URL shortener)</a></p>
+<hr>
+<h1>10 · System design: growing one server to millions of users, one problem at a time</h1>
+<p><i>Read time: about 75 minutes. Prerequisites: pages 08 and 09.</i></p>
+
+<h2>The question this page answers</h2>
+<p>System design answers can sound like a list of buzzwords: "load balancer, Redis, Kafka, sharding, CDN". Interviewers see through that instantly. A good answer adds each component <b>because a specific problem appeared</b>,
+and says what it costs. So we'll launch a tiny app and grow it. At each stage, something breaks, and we fix exactly that.</p>
+<p>Our app: <b>a URL shortener</b> (like bit.ly), the same one built in <a href="../../projects/01_url_shortener/README.md">project 01</a>. Users submit a long URL and get a short code; visiting the short link redirects to the long URL.</p>
+
+<h2>Stage 0: one machine (100 users)</h2>
+<pre>
+ users ──&gt; [ one server: web app + database ]
+</pre>
+<p>Everything runs on one computer. It's simple, cheap and easy to debug. <b>This is the right design for a small product</b>, and saying so in an interview shows judgement.</p>
+<p><b>What breaks:</b> the app and database compete for CPU and memory, and if the machine dies, everything is gone.</p>
+
+<h2>Stage 1: separate the database (10,000 users)</h2>
+<pre>
+ users ──&gt; [ web server ] ──&gt; [ database server ]
+</pre>
+<p>Now each can be sized and tuned for its own job, and the database can have proper backups. <b>What breaks next:</b> a single web server can only handle so many requests per second, and it's a <b>single point of failure</b>.</p>
+
+<h2>Stage 2: scaling up vs scaling out</h2>
+<ul>
+<li><b>Vertical scaling</b> (scale up): buy a bigger machine. Easy, no code changes, but there's a ceiling, it gets expensive fast, and it's still one machine that can fail.</li>
+<li><b>Horizontal scaling</b> (scale out): add more ordinary machines. No ceiling in principle, and failure of one isn't fatal. But now requests must be spread across them, and the machines must not depend on local state.</li>
+</ul>
+<pre>
+                    ┌─&gt; [ web 1 ] ─┐
+ users ──&gt; [ LB ] ──┼─&gt; [ web 2 ] ─┼──&gt; [ database ]
+                    └─&gt; [ web 3 ] ─┘
+</pre>
+<h3>Load balancer</h3>
+<p>A load balancer (LB) receives every request and forwards it to a healthy server, like a restaurant host seating guests at whichever waiter's section has room. It runs <b>health checks</b> and stops sending traffic to dead servers.
+Algorithms: round robin, least connections, or hashing (send the same user to the same server). <a href="../../python/notebooks/01_system_design_building_blocks.ipynb">Notebook 01</a> shows that "pick two at random, send to the less loaded" (<b>power of two choices</b>) nearly matches "always pick the least loaded" at a fraction of the cost.</p>
+<h3>Stateless servers: the condition for scaling out</h3>
+<p>If web 1 keeps your login session in its own memory and the LB sends your next request to web 2, you're suddenly logged out. So servers must be <b>stateless</b>: any server can handle any request, and shared state lives elsewhere
+(the database, a shared cache, or a signed token the client carries). Then adding a server is trivial, and losing one loses nothing.</p>
+
+<h2>Stage 3: the database becomes the bottleneck (1 million users)</h2>
+<p>Web servers scale out easily now, so all the load lands on the one database. For a URL shortener, reads (redirects) vastly outnumber writes (creating links), perhaps 100:1. That tells us where to focus.</p>
+<h3>Fix 1: caching</h3>
+<p>The same popular links are requested again and again. Keep recent answers in memory (Redis or Memcached): a memory lookup takes ~0.1–1 ms versus several ms or more for a database query under load. The common pattern is <b>cache-aside</b>:</p>
+<pre>
+value = cache.get(code)
+if value is None:                       # cache miss
+    value = db.query(code)
+    cache.set(code, value, ttl=3600)
+return value
+</pre>
+<p>Why it works: real traffic is skewed. A small fraction of items gets most of the requests (a Zipf distribution), so a cache holding just the hottest 1–10% can serve most reads. Notebook 01 measures hit rates of LRU, LFU, FIFO and random caches on skewed traffic.</p>
+<p><b>The hard part: invalidation.</b> If a link is changed or deleted, the cache may serve the old value. Options: delete the cache entry on every write, set a TTL so stale entries expire, or accept brief staleness where harmless.
+There's a famous joke that the two hardest things in computer science are cache invalidation, naming things and off-by-one errors.</p>
+<p>Other cache risks: a <b>stampede</b> (a hot key expires and a thousand requests hit the database at once; fix with request coalescing or early refresh) and cold starts after a restart.</p>
+<h3>Fix 2: read replicas</h3>
+<p>Copy the database to several <b>replicas</b> that serve reads, while one <b>primary</b> takes all writes and streams changes to them. Reads now scale with the number of replicas.
+The catch: <b>replication lag</b>. A user creates a link and immediately visits it, the read hits a replica that hasn't received it yet, and they get a 404. Fix: read-your-own-writes (route that user's reads to the primary for a short time). Page 11 explains why this is fundamental.</p>
+<h3>Fix 3: a CDN for static content</h3>
+<p>Images, scripts and pages that are the same for everyone can be served from a <b>content delivery network</b>: servers in many cities that cache your content near users. A user in Chennai gets files from Chennai, not from a data centre in the US.
+It's faster for the user and removes load from you.</p>
+
+<h2>Stage 4: too much data or too many writes for one primary (100 million users)</h2>
+<h3>Sharding (partitioning)</h3>
+<p>Split the data across several independent databases (<b>shards</b>), each holding a portion. Like splitting a phone directory into volumes A–F, G–M, N–Z, each kept in a different library. Writes and storage now scale with the number of shards.</p>
+<p>How do you decide which shard holds a key?</p>
+<ul>
+<li><b>Range</b> (codes a–f on shard 1...): simple, good for range queries, but can create <b>hot spots</b> (if many codes start with "a").</li>
+<li><b>Hash mod N</b> (shard = hash(code) % N): spreads evenly. But adding a shard changes N, and then <b>almost every key moves</b>: with N going from 4 to 5, about 80% of keys change shard. A data-migration disaster.</li>
+<li><b>Consistent hashing</b>: place shards and keys on a circle by hash; each key belongs to the next shard clockwise. Adding a shard takes keys only from its neighbour, so about 1/N of keys move. Virtual nodes (each shard appears at many points) even out the load.
+Notebook 01 measures both: mod-N moves most keys, the ring moves about 1/N.</li>
+</ul>
+<p><b>Costs of sharding:</b> queries across shards are slow and complex, joins across shards are hard, transactions across shards need special protocols (page 11), and choosing a bad shard key (one celebrity user's data on one shard) creates hot spots. That's why you shard only when you must.</p>
+
+<h2>Stage 5: slow work shouldn't block the user</h2>
+<p>Suppose each click must also be recorded for analytics. Writing to an analytics database during the redirect makes every redirect slower, and if analytics is down, redirects fail.</p>
+<p><b>Message queue</b> (Kafka, RabbitMQ, Azure Service Bus): the web server drops an event "code abc clicked" into a queue and returns the redirect immediately. Separate <b>workers</b> consume the queue at their own pace. Like a restaurant: the waiter clips the order to the kitchen rail and goes back to customers rather than standing by the stove.</p>
+<ul>
+<li><b>Decoupling</b>: producers and consumers can fail, deploy and scale independently.</li>
+<li><b>Absorbing bursts</b>: a traffic spike grows the queue instead of crashing the database.</li>
+<li><b>Cost</b>: eventual processing (analytics are seconds behind), and you must handle duplicates (most queues deliver <b>at least once</b>, so consumers should be idempotent: page 11).</li>
+</ul>
+
+<h2>Stage 6: protecting the system</h2>
+<ul>
+<li><b>Rate limiting</b>: one abusive client shouldn't take everyone down. The <b>token bucket</b>: each client has a bucket that refills at r tokens per second up to a capacity b; each request spends one token; an empty bucket means HTTP 429. It allows short bursts (up to b) while enforcing the average rate. Project 01 implements it.</li>
+<li><b>Timeouts, retries with backoff and jitter, circuit breakers</b>: so that one slow dependency doesn't drag everything down with it (page 11).</li>
+<li><b>Headroom</b>: don't run servers near 100% busy. In queueing theory (M/M/1), waiting time grows like 1/(1 − utilisation): at 50% busy a request waits about 1 service time, at 90% about 9, at 99% about 99. Near full load, a small traffic bump explodes latency, so teams plan for roughly 60–70% (notebook 01 §8 simulates this).</li>
+<li><b>Monitoring</b>: metrics (requests/second, error rate, p99 latency), logs and traces, plus alerts. You can't fix what you can't see.</li>
+<li><b>Redundancy across failure zones</b>: replicas in different data centres or availability zones, so a power failure in one building isn't an outage.</li>
+</ul>
+
+<h2>Back-of-the-envelope estimation: knowing the numbers</h2>
+<p>Interviewers expect a quick estimate to justify your design. For the shortener with 100 million new links per month and 100:1 reads:</p>
+<ul>
+<li>Writes: 10<sup>8</sup> / (30 × 86,400 s) ≈ 10<sup>8</sup> / 2.6×10<sup>6</sup> ≈ <b>40 per second</b> (peak maybe 4×: 160/s). One database handles that easily.</li>
+<li>Reads: 100× → <b>~4,000 per second</b>, peak ~16,000/s. Too many for one database without a cache; easy with one.</li>
+<li>Storage: each record ~500 bytes; 10<sup>8</sup> × 12 months × 5 years × 500 B ≈ <b>3 TB</b> over 5 years. Fits on a few machines; sharding is optional.</li>
+<li>Code length: base62 with 7 characters gives 62<sup>7</sup> ≈ 3.5 trillion codes, far more than the 6 billion we need.</li>
+</ul>
+<p>Useful rules: 1 day ≈ 10<sup>5</sup> seconds; 1 million requests/day ≈ 12/s; memory access ~100 ns, SSD read ~100 µs, same-datacentre round trip ~0.5 ms, cross-continent ~150 ms.
+<b>The numbers tell you which stage you're at, so you don't over-engineer.</b></p>
+
+<h2>The interview framework</h2>
+<ol>
+<li><b>Requirements</b> (5 min): functional (shorten, redirect, custom alias? expiry? analytics?) and non-functional (scale, latency, availability vs consistency, durability).</li>
+<li><b>Estimates</b> (5 min): requests/second, storage, read/write ratio.</li>
+<li><b>API and data model</b>: <code>POST /shorten</code>, <code>GET /{code}</code>; the table and key.</li>
+<li><b>High-level design</b>: draw the stage-2/3 diagram for this problem.</li>
+<li><b>Deep dives</b>: the interesting parts. Here: generating unique codes without collisions (counter + base62, with a scramble so codes aren't guessable, or pre-generated keys), caching hot links, 301 vs 302 redirects (301 is cached by browsers, so you lose analytics).</li>
+<li><b>Bottlenecks and trade-offs</b>: what fails first, what you'd change at 10× scale, what you'd monitor.</li>
+</ol>
+<p>26 practice prompts with checklists: <a href="../../interview/system_design_questions.html">system design questions</a>. Project 01's <code>DESIGN.md</code> is a worked answer for this exact problem.</p>
+
+<h2>Common confusions</h2>
+<ul>
+<li><b>"Always start with microservices, Kafka and sharding."</b> Start simple; add each piece when the numbers demand it. Unjustified complexity is a red flag in interviews.</li>
+<li><b>"Caching is free speed."</b> It brings staleness, invalidation bugs, stampedes and another system to run.</li>
+<li><b>"Replicas and shards are the same."</b> Replicas copy the <i>same</i> data (for reads and availability). Shards split <i>different</i> data (for capacity and write scaling). Real systems use both: each shard has replicas.</li>
+<li><b>"The load balancer is a single point of failure, so the design is broken."</b> Load balancers are themselves run in redundant pairs or as managed services. Mention it, then move on.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>Why must web servers be stateless to scale horizontally?
+<details><summary>answer</summary>The load balancer may send each request to any server. If session state lives in one server's memory, other servers can't serve that user, and losing that server loses the state. Shared state must live in a database, cache or client token.</details></li>
+<li>Why does hash-mod-N sharding cause trouble when adding a shard, and what fixes it?
+<details><summary>answer</summary>Changing N remaps most keys (about 80% going from 4 to 5 shards), forcing massive data movement. Consistent hashing moves only about 1/N of keys, from the new shard's neighbours.</details></li>
+<li>Why does a small cache serve a large share of reads?
+<details><summary>answer</summary>Real access patterns are skewed (Zipf-like): a small set of hot items gets most requests, so caching them captures most traffic.</details></li>
+<li>A user creates a link and gets a 404 visiting it immediately. Likely cause and fix?
+<details><summary>answer</summary>Replication lag: the read went to a replica that hadn't received the write. Fix with read-your-writes: route that user's reads to the primary for a short time, or read from the primary on a cache miss for fresh keys.</details></li>
+<li>Estimate requests/second for 50 million requests per day.
+<details><summary>answer</summary>5×10<sup>7</sup> / 10<sup>5</sup> ≈ 500/s on average; plan for 2–4× at peak.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>Run <a href="../../python/notebooks/01_system_design_building_blocks.ipynb">notebook 01</a>: consistent hashing, Bloom filter, rate limiters, caches, load balancing, queueing.</li>
+<li>Read project 01's <code>DESIGN.md</code>, then run its server and tests. Find each stage of this page in it.</li>
+<li>Design two prompts from <a href="../../interview/system_design_questions.html">the list</a> on paper in 45 minutes each, following the framework.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

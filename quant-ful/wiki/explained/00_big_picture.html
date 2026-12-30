@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>00 · The big picture</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | next: <a href="01_markets_and_order_books.html">01 Markets from zero</a></p>
+<hr>
+<h1>00 · The big picture: what a quant developer builds, and why every topic exists</h1>
+<p><i>Read time: about 30 minutes. Prerequisites: none.</i></p>
+
+<h2>Why this page exists</h2>
+<p>If you open this folder cold, you see C++ templates, cache lines, Black-Scholes, epoll, order books and cointegration,
+and it is not obvious why one job needs all of these. It feels like a random pile. It isn't. Every topic answers a question that
+comes up when you try to <b>build a machine that trades</b>. This page tells that story once, end to end. Afterwards, whenever you study
+a topic, you will know which part of the machine it belongs to.</p>
+
+<h2>1. Start with a person, not a computer</h2>
+<p>Imagine a vegetable market in the morning. A farmer brings tomatoes and wants to <b>sell</b>. A restaurant owner wants to <b>buy</b>.
+They don't know each other. A <b>middleman</b> stands in the middle of the market, shouting "I'll buy tomatoes at ₹20 a kg, I'll sell at ₹22."</p>
+<ul>
+<li>The farmer is happy: they can sell <i>right now</i> at ₹20 instead of waiting hours for a restaurant to arrive.</li>
+<li>The restaurant is happy: it can buy <i>right now</i> at ₹22.</li>
+<li>The middleman earns ₹2 per kg for standing there and taking the risk that tomato prices fall while they hold stock.</li>
+</ul>
+<p>Hold on to that picture. Almost everything in this folder is that middleman, made electronic, made fast, and made careful.</p>
+<ul>
+<li>The <b>₹20 / ₹22</b> pair is the <b>bid</b> and the <b>ask</b>. The ₹2 gap is the <b>spread</b>.</li>
+<li>Standing there offering both prices is called <b>market making</b> (page <a href="09_market_making_and_strategies.html">09</a>).</li>
+<li>The risk of holding tomatoes when prices fall is <b>inventory risk</b>.</li>
+<li>The danger that the farmer knows something you don't (a truck of tomatoes is arriving in an hour, so prices will crash) is <b>adverse selection</b>. It is the single most important idea in trading, and page 09 explains it slowly.</li>
+</ul>
+
+<h2>2. Now make it electronic: the exchange</h2>
+<p>A stock exchange (NSE, BSE, NASDAQ, CME) is that marketplace turned into a computer. Instead of shouting, people send <b>orders</b>
+("buy 100 shares of INFY at ₹1500 or cheaper"). The exchange keeps every waiting order in a list called the <b>order book</b>,
+and when a buyer's price meets a seller's price, it <b>matches</b> them into a <b>trade</b>.</p>
+<p>The exchange also <b>broadcasts</b> every change to everyone: "a new buy order at ₹1500 for 100 shares", "a trade happened at ₹1501".
+That stream of updates is called <b>market data</b>. Page <a href="01_markets_and_order_books.html">01</a> builds an order book from scratch.</p>
+
+<h2>3. The trading machine, piece by piece</h2>
+<p>A trading firm's job is: <b>read market data → decide → send orders → manage risk</b>, over and over, millions of times a day.
+Here is that machine. Each box is something you will build or study in this folder.</p>
+<pre>
+            EXCHANGE
+   (order book + matching engine)
+      |                    ^
+      | market data        | orders
+      | (UDP multicast)    | (TCP)
+      v                    |
+ [1] FEED HANDLER     [5] ORDER GATEWAY
+   decode bytes,          encode orders,
+   rebuild the book       track their state
+      |                    ^
+      v                    |
+ [2] STRATEGY  ---->  [4] RISK CHECKS
+   "should I buy?"       "am I allowed to?"
+      ^
+      |
+ [3] RESEARCH (offline, Python): find ideas, test them on history, choose parameters
+</pre>
+
+<table border="1" cellpadding="4">
+<tr><th>Box</th><th>The question it answers</th><th>Which topics exist because of it</th><th>Where in this folder</th></tr>
+<tr><td>Exchange</td><td>How do buyers and sellers meet fairly?</td><td>order books, price-time priority, order types</td><td><a href="../../projects/01_order_book/README.md">project 01</a>, page 01</td></tr>
+<tr><td>[1] Feed handler</td><td>The exchange sends raw bytes very fast. How do I turn them into "the book looks like this" without falling behind?</td><td>binary protocols, endianness, networking, UDP multicast, gap detection, cache-friendly data structures</td><td><a href="../../projects/02_feed_handler/README.md">project 02</a>, pages 05–06</td></tr>
+<tr><td>[2] Strategy</td><td>Given the book right now, should I buy, sell, or do nothing, and at what price?</td><td>probability, statistics, microstructure, options pricing</td><td>pages 07–09, notebooks</td></tr>
+<tr><td>[3] Research</td><td>Is my idea actually good, or did I fool myself?</td><td>statistics, time series, backtesting, overfitting</td><td>page 10, <a href="../../projects/05_python_backtester/README.md">project 05</a></td></tr>
+<tr><td>[4] Risk</td><td>Am I about to lose more than I'm allowed to, or send a crazy order?</td><td>position limits, price bands, kill switches</td><td><a href="../../projects/04_tick_to_trade_pipeline/README.md">project 04</a></td></tr>
+<tr><td>[5] Gateway</td><td>How do I send my order and know what happened to it?</td><td>TCP, exchange protocols (FIX, binary), order state machines</td><td>page 05, <a href="../networking.html">networking</a></td></tr>
+<tr><td>All boxes</td><td>How do I make all of this <i>fast</i> and <i>correct</i> at the same time?</td><td>C++, memory, caches, concurrency, OS, tooling</td><td>pages 02–06, <a href="../../cpp/README.md">cpp/</a></td></tr>
+</table>
+
+<h2>4. Why speed matters (and when it doesn't)</h2>
+<p>Back to the vegetable market. Suppose the news "a tomato truck crashed, supply will be short" reaches the market.
+Every middleman wants to <b>cancel</b> their ₹22 sell offer before someone buys from them at the old, now-too-cheap price.
+Whoever cancels first avoids the loss. Whoever is slow gets "picked off".</p>
+<p>That is the core reason for <b>low latency</b>. It's not about being fast for its own sake. It's about:</p>
+<ol>
+<li><b>Not getting picked off</b>: updating or cancelling your quotes before others trade against your stale prices.</li>
+<li><b>Getting to the front of the queue</b>: at the same price, the exchange fills whoever arrived first (price-time priority, page 01).</li>
+<li><b>Catching opportunities</b> that exist for microseconds, such as the same thing briefly priced differently in two places.</li>
+</ol>
+<p>How fast is fast? Top firms react to market data in <b>under a microsecond</b> (a millionth of a second) in software, and in tens of
+nanoseconds with FPGAs. Light travels about 300 metres in a microsecond. At this scale <b>one cache miss (~100 ns) is a big deal</b>,
+which is why page <a href="02_how_computers_really_run_code.html">02</a> spends so long on how memory really works.</p>
+<p>Not every firm is that fast. Medium-frequency firms hold positions for minutes to days, and for them research quality
+matters more than nanoseconds. A quant developer at such a firm spends more time on data pipelines, backtesters and simulation.
+This folder prepares you for both.</p>
+
+<h2>5. Who does what at a trading firm</h2>
+<table border="1" cellpadding="4">
+<tr><th>Role</th><th>Day-to-day</th><th>Main skills</th></tr>
+<tr><td>Quant researcher</td><td>finds patterns in data, builds models, proposes strategies</td><td>statistics, maths, Python, ML, scepticism</td></tr>
+<tr><td><b>Quant developer</b> (you)</td><td>builds the machine: feed handlers, strategies' production code, backtesters, risk systems, research tools</td><td>C++/Python, systems, performance, correctness, enough maths to talk to researchers</td></tr>
+<tr><td>Trader</td><td>runs strategies live, sets limits, reacts to markets</td><td>market intuition, risk judgement, quick maths</td></tr>
+<tr><td>Infrastructure / SRE</td><td>servers, networks, colocation, monitoring</td><td>Linux, networking, hardware</td></tr>
+</table>
+<p>A quant developer sits in the middle: you must understand the researcher's idea well enough to implement it <i>exactly</i>,
+and the machine well enough to make it fast and safe. That's why this folder mixes finance and systems.</p>
+
+<h2>6. Why interviews test what they test</h2>
+<ul>
+<li><b>DSA</b>: the order book <i>is</i> a data structure problem. So is a feed handler. Interviewers check that you can pick the right structure under constraints.</li>
+<li><b>C++ depth</b> (move semantics, virtual functions, memory layout): you will write code where a hidden copy or a virtual call costs real money.</li>
+<li><b>OS and concurrency</b>: production systems run many threads on pinned cores, talking through lock-free queues. A race condition here can send a wrong order.</li>
+<li><b>Probability puzzles and mental maths</b>: trading is decision-making under uncertainty, and expected value is the language of the whole firm.</li>
+<li><b>Market knowledge</b>: you must understand what your code is doing in the world, or you can't spot when it's wrong.</li>
+</ul>
+
+<h2>7. A map of how the explained pages connect</h2>
+<pre>
+ 00 big picture
+   |
+   +-- 01 markets &amp; order books --------+---- 09 market making &amp; strategies
+   |                                    |          |
+   +-- 02 how computers run code        |     10 backtesting (is the strategy real?)
+   |      |                             |
+   |      +-- 03 C++ (control over memory)
+   |      +-- 04 concurrency (many cores)
+   |      +-- 05 OS &amp; networking (where the data comes from)
+   |             |
+   |             +-- 06 low latency (all of the above, together)
+   |
+   +-- 07 probability &amp; statistics ----- 08 options
+</pre>
+
+<h2>Check yourself</h2>
+<ol>
+<li>In one sentence, what does a market maker do, and how do they earn money?
+<details><summary>answer</summary>They continuously offer to buy at a bid and sell at a slightly higher ask, earning the spread when both sides trade, while taking the risk of holding inventory and of trading with better-informed people.</details></li>
+<li>Name the five boxes of a trading system in order.
+<details><summary>answer</summary>Feed handler (market data in), strategy (decide), risk checks (allowed?), order gateway (orders out), plus offline research feeding the strategy. The exchange is outside the firm.</details></li>
+<li>Give two concrete reasons latency matters for a market maker.
+<details><summary>answer</summary>To cancel or update stale quotes before others trade against them (avoid being picked off), and to be earlier in the queue at a price level so you get filled first.</details></li>
+<li>Why does a quant developer need statistics if they "just write code"?
+<details><summary>answer</summary>Because they implement researchers' models exactly, build the backtesters that judge strategies, and must recognise when results are suspicious (overfitting, lookahead bias). Wrong statistics in code loses money silently.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>Skim the folder map in <a href="../../README.md">README.md</a> and match each directory to a box in the diagram above.</li>
+<li>Continue to <a href="01_markets_and_order_books.html">01 · Markets from zero</a>.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

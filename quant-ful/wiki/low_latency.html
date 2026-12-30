@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Low-Latency Programming</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | <a href="../index.html">Root index</a> | Code: <a href="../cpp/08_low_latency/">cpp/08_low_latency</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/06_low_latency_tick_to_trade.html">explained/06 low latency tick to trade</a> and <a href="explained/02_how_computers_really_run_code.html">explained/02 how computers really run code</a>. This page is the short reference to revise from afterwards.</p>
+<h1>Low-Latency Programming (HFT engineering)</h1>
+<p>Goal: <b>predictable</b> microsecond and nanosecond response. The mean matters less than the <b>tail</b> (p99, p99.9, max).
+One slow outlier at the wrong moment loses the trade.</p>
+
+<h2>1. Latency numbers to memorise (approximate, modern x86 server)</h2>
+<table border="1" cellpadding="4">
+<tr><th>Operation</th><th>Time</th></tr>
+<tr><td>CPU cycle at 3–4 GHz</td><td>0.25–0.33 ns</td></tr>
+<tr><td>L1 cache hit</td><td>~1 ns (4–5 cycles)</td></tr>
+<tr><td>Branch mispredict</td><td>~5 ns (15–20 cycles)</td></tr>
+<tr><td>L2 hit</td><td>~3–4 ns</td></tr>
+<tr><td>L3 hit</td><td>~10–20 ns</td></tr>
+<tr><td>Uncontended atomic RMW (lock xadd)</td><td>~5–20 ns; cross-core cache line transfer ~40–100 ns</td></tr>
+<tr><td>DRAM access</td><td>~80–100 ns (remote NUMA ~150 ns)</td></tr>
+<tr><td>Uncontended mutex lock+unlock</td><td>~15–25 ns</td></tr>
+<tr><td>System call</td><td>~100 ns – 1 µs</td></tr>
+<tr><td>Context switch</td><td>~1–5 µs (plus cache pollution)</td></tr>
+<tr><td>Minor page fault</td><td>~0.5–2 µs (we measured ~1.7 µs in <a href="../os/experiments/03_mmap_page_faults.c">os/03</a>)</td></tr>
+<tr><td>Loopback TCP round trip (kernel)</td><td>~10–50 µs (we measured p50 46 µs in <a href="../os/experiments/07_epoll_tcp_echo.c">os/07</a>)</td></tr>
+<tr><td>Kernel-bypass NIC one way</td><td>~0.5–1 µs</td></tr>
+<tr><td>Light in fibre per km</td><td>~5 µs (Mumbai–Chennai fibre is several ms)</td></tr>
+</table>
+<p>Run <a href="../cpp/08_low_latency/01_cache_hierarchy.cpp">01_cache_hierarchy.cpp</a> to measure your own machine.</p>
+
+<h2>2. Principles</h2>
+<ol>
+<li><b>Measure first.</b> Use rdtsc or steady_clock, report percentiles (<a href="../cpp/08_low_latency/03_timing_rdtsc_histogram.cpp">03</a>), and know your measurement overhead.</li>
+<li><b>No allocation on the hot path.</b> Pre-allocate pools and arenas at startup (<a href="../cpp/06_memory/02_pool_allocator.cpp">pool</a>), and touch memory to pre-fault it.</li>
+<li><b>No system calls on the hot path.</b> No blocking I/O, no logging via write(), no mutexes that might sleep.</li>
+<li><b>Cache is king.</b> Contiguous data, small structs, hot/cold split, SoA, avoid pointer chasing (<a href="../cpp/06_memory/01_object_layout_alignment.cpp">layout</a>).</li>
+<li><b>Predictable branches.</b> Branchless code where possible, <code>[[likely]]</code>, fast path / slow path split (<a href="../cpp/08_low_latency/02_branch_prediction.cpp">02</a>).</li>
+<li><b>Compile-time over run-time.</b> Templates and CRTP instead of virtual, constexpr tables.</li>
+<li><b>Single-writer principle.</b> Each piece of data is written by one thread, and threads talk through SPSC queues.</li>
+<li><b>Busy-poll and pin.</b> Dedicated isolated cores, threads never sleep.</li>
+<li><b>Warm up.</b> Run the hot path with fake orders so instructions and data are in cache.</li>
+<li><b>Keep the hot path small.</b> Less code means fewer i-cache misses. Move rare logic out of line (<code>[[gnu::cold]]</code>).</li>
+</ol>
+
+<h2>3. Linux and hardware tuning checklist (production trading box)</h2>
+<ul>
+<li>BIOS: disable C-states/C1E, turbo pinned or fixed frequency, hyper-threading off on trading cores, power profile "max performance".</li>
+<li>Kernel boot params: <code>isolcpus=2-7 nohz_full=2-7 rcu_nocbs=2-7 intel_idle.max_cstate=0 processor.max_cstate=0 idle=poll</code> (know what each does).</li>
+<li><code>irqbalance</code> off; set <code>/proc/irq/*/smp_affinity</code> so interrupts go to housekeeping cores.</li>
+<li>Pin threads (<code>pthread_setaffinity_np</code>, <code>taskset</code>), allocate memory on the local NUMA node (<code>numactl --membind</code>).</li>
+<li><code>mlockall(MCL_CURRENT|MCL_FUTURE)</code>, huge pages, pre-fault, no swap.</li>
+<li>Kernel bypass NIC (OpenOnload / ef_vi / DPDK / ExaNIC), hardware timestamps, PTP time sync.</li>
+<li>Measure with <code>perf stat</code>, <code>perf sched</code>, and the jitter test in <a href="../os/experiments/06_cpu_affinity_scheduling.c">os/06</a>.</li>
+</ul>
+
+<h2>4. Lesson files</h2>
+<ol>
+<li><a href="../cpp/08_low_latency/01_cache_hierarchy.cpp">Cache hierarchy via pointer chasing; row vs column traversal</a></li>
+<li><a href="../cpp/08_low_latency/02_branch_prediction.cpp">Branch prediction, branchless code</a></li>
+<li><a href="../cpp/08_low_latency/03_timing_rdtsc_histogram.cpp">Timing: rdtscp, clocks, percentiles, jitter</a></li>
+<li><a href="../cpp/08_low_latency/04_hot_path_techniques.cpp">Hot-path techniques catalogue (async log record, fast itoa, branch-light risk check, prefetch)</a></li>
+<li><a href="../cpp/08_low_latency/05_simd_intro.cpp">SIMD: scalar vs multi-accumulator vs AVX2 FMA</a></li>
+<li><a href="../cpp/08_low_latency/06_fixed_point_and_numerics.cpp">Fixed point, Kahan summation, rounding to ticks, int128</a></li>
+<li><a href="../cpp/08_low_latency/07_welford_online_stats.cpp">O(1) streaming statistics</a></li>
+</ol>
+
+<h2>5. Projects that put it together</h2>
+<ul>
+<li><a href="../projects/01_order_book/README.md">01 Order book</a>: 40 ns p50 after a hash-locality fix (read the story in the README).</li>
+<li><a href="../projects/02_feed_handler/README.md">02 Feed handler</a>: ~10M msgs/s decoding of a binary protocol.</li>
+<li><a href="../projects/04_tick_to_trade_pipeline/README.md">04 Tick-to-trade pipeline</a>: pinned threads + SPSC, sub-µs median.</li>
+</ul>
+
+<h2>6. FPGA and hardware acceleration (awareness level)</h2>
+<p>Top firms put the most latency-critical logic on FPGAs: feed decoding, book building, pre-trade risk, even simple "trigger" strategies,
+reaching tens of nanoseconds wire-to-wire. Languages: Verilog/VHDL, increasingly HLS (C++ to hardware). Software devs interface with FPGAs
+through PCIe/DMA and configure them (parameters, thresholds) from C++. Know that it exists and why: deterministic, parallel, no OS.</p>
+
+<h2>Interview questions</h2>
+<ul>
+<li>Your order-sending path has a p99.9 spike of 50 µs every few seconds. How do you find the cause? (Think: page faults, timer interrupts, other processes, logging flush, GC/allocation, SMIs, CPU frequency.)</li>
+<li>Why is a linked list slow even though insertion is O(1)?</li>
+<li>Design a lock-free SPSC queue. Why the cached indices? Why alignas(64)?</li>
+<li>How would you timestamp packets accurately? (NIC hardware timestamps, PTP, rdtsc with calibration)</li>
+<li>What is false sharing and how do you detect it? (<code>perf c2c</code>)</li>
+<li>Explain everything that happens between a packet arriving at the NIC and your code seeing it, with the kernel and with kernel bypass.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

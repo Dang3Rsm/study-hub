@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Operating Systems for Quant Devs</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | <a href="../index.html">Root index</a> | Experiments: <a href="../os/experiments/">os/experiments</a> (<code>make</code> builds all)</p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/05_os_and_networking_for_trading.html">explained/05 os and networking for trading</a>. This page is the short reference to revise from afterwards.</p>
+<h1>Operating Systems (Linux-focused)</h1>
+<p>OS questions are standard in quant dev interviews (and in Indian campus placements). For trading, the OS is mostly something to <b>get out of the way</b>,
+so you must know exactly what it does behind your back.</p>
+
+<h2>Beginner: core concepts</h2>
+<dl>
+<dt>Kernel vs user space</dt><dd>Privilege rings. User code asks the kernel for services through system calls (the <code>syscall</code> instruction switches mode).</dd>
+<dt>Process</dt><dd>A program in execution: address space (text, data, heap, stack, mmaps), file descriptors, PID, credentials. Created by <code>fork()</code> and replaced by <code>exec()</code>. See <a href="../os/experiments/01_fork_exec_wait.c">01_fork_exec_wait.c</a>.</dd>
+<dt>Thread</dt><dd>A schedulable unit inside a process. Threads share the address space but each has its own stack and registers. On Linux both are tasks created with <code>clone()</code>.</dd>
+<dt>Process states</dt><dd>Running, runnable (ready), sleeping (interruptible or not), stopped, zombie.</dd>
+<dt>PCB</dt><dd>Process control block (<code>task_struct</code> in Linux).</dd>
+<dt>Scheduling</dt><dd>FCFS, SJF, round robin, priority, multilevel feedback queue (textbook). Linux: CFS, and EEVDF since 6.6, plus real-time SCHED_FIFO and SCHED_RR.</dd>
+</dl>
+
+<h2>Intermediate</h2>
+<ul>
+<li><b>Context switch</b>: save and restore registers, switch page tables (processes), plus TLB and cache pollution. We measured ~10 µs per pipe ping-pong switch in <a href="../os/experiments/02_threads_vs_processes_ctxswitch.c">02</a>, vs ~60 ns for a busy-polled SPSC round trip.</li>
+<li><b>Synchronisation</b>: race condition, critical section, mutex, semaphore (counting/binary), monitor, condition variable, futex (fast userspace mutex: no syscall when uncontended).</li>
+<li><b>Classic problems</b>: producer-consumer, readers-writers, dining philosophers, sleeping barber.</li>
+<li><b>Deadlock</b>: the 4 Coffman conditions; prevention, avoidance (Banker's algorithm), detection (wait-for graph), recovery.</li>
+<li><b>Memory management</b>: paging, page table, multi-level page tables, TLB, page fault handling, demand paging, copy-on-write, swapping. Replacement algorithms: FIFO, LRU, Clock, OPT, and Belady's anomaly.</li>
+<li><b>Fragmentation</b>: internal vs external; buddy allocator, slab allocator (kernel); malloc internals (arenas, bins, tcache, brk vs mmap thresholds).</li>
+<li><b>Virtual address space layout</b>: text, data, bss, heap (grows up), mmap region, stack (grows down), kernel. ASLR.</li>
+<li><b>Thrashing</b> and the working-set model.</li>
+</ul>
+
+<h2>Advanced: what matters for trading systems</h2>
+<ul>
+<li><b>Page faults on the hot path</b>: we measured ~1.7 µs per minor fault (<a href="../os/experiments/03_mmap_page_faults.c">03</a>). Fixes: pre-fault (touch or MAP_POPULATE), <code>mlockall</code>, huge pages (THP or hugetlbfs).</li>
+<li><b>IPC</b>: pipes, UNIX sockets, POSIX shared memory plus a seqlock or lock-free queue (<a href="../os/experiments/04_shared_memory_ipc.c">04</a>), message queues, signals.</li>
+<li><b>Signals</b>: asynchronous; only async-signal-safe functions in handlers (no printf or malloc); graceful shutdown pattern (<a href="../os/experiments/05_signals_timers.c">05</a>); <code>signalfd</code>.</li>
+<li><b>CPU affinity and isolation</b>: <code>sched_setaffinity</code>, <code>isolcpus</code>, <code>nohz_full</code>, IRQ affinity, RT priority. Measured jitter with <a href="../os/experiments/06_cpu_affinity_scheduling.c">06</a>.</li>
+<li><b>I/O models</b>: blocking, non-blocking, multiplexing (select, poll, epoll), signal-driven, async (io_uring). Edge vs level triggered. See <a href="../os/experiments/07_epoll_tcp_echo.c">07 epoll server</a>.</li>
+<li><b>File I/O</b>: page cache, write-back, fsync, O_DIRECT, mmap'd files; buffered vs unbuffered (<a href="../os/experiments/09_file_io_buffering.c">09</a>: 307 ms vs 8 ms).</li>
+<li><b>vDSO</b>: <code>clock_gettime</code> without a syscall.</li>
+<li><b>Interrupts</b>: hardware IRQs, softirqs, NAPI polling for NICs; timer tick (CONFIG_HZ) and tickless kernels.</li>
+<li><b>Containers</b>: namespaces + cgroups. Not VMs. Same kernel.</li>
+<li><b>Boot and kernel modules</b>, <code>/proc</code> and <code>/sys</code>, <code>sysctl</code>.</li>
+</ul>
+
+<h2>Experiments (all in os/experiments, run with make)</h2>
+<ol>
+<li><a href="../os/experiments/01_fork_exec_wait.c">fork/exec/wait, COW, zombies</a></li>
+<li><a href="../os/experiments/02_threads_vs_processes_ctxswitch.c">context switch cost</a></li>
+<li><a href="../os/experiments/03_mmap_page_faults.c">page faults, MAP_POPULATE, huge pages</a></li>
+<li><a href="../os/experiments/04_shared_memory_ipc.c">shared memory + seqlock across processes</a></li>
+<li><a href="../os/experiments/05_signals_timers.c">signals, graceful shutdown</a></li>
+<li><a href="../os/experiments/06_cpu_affinity_scheduling.c">affinity, SCHED_FIFO, jitter measurement</a></li>
+<li><a href="../os/experiments/07_epoll_tcp_echo.c">epoll TCP server, TCP_NODELAY, RTT percentiles</a></li>
+<li><a href="../os/experiments/08_udp_multicast.c">UDP multicast market data, gap detection</a></li>
+<li><a href="../os/experiments/09_file_io_buffering.c">buffered vs raw I/O, fsync</a></li>
+</ol>
+
+<h2>Top OS interview questions (answers in <a href="../interview/os_networking_questions.html">interview page</a>)</h2>
+<ul>
+<li>Process vs thread? What is shared and what isn't?</li>
+<li>What happens on <code>fork()</code>? What happens when you type <code>./a.out</code> and press Enter?</li>
+<li>What happens on a page fault? Minor vs major?</li>
+<li>How does <code>malloc</code> work? Why can free() not return memory to the OS?</li>
+<li>Mutex vs semaphore vs spinlock: when do you use each?</li>
+<li>Explain virtual memory and why every process can use address 0x400000.</li>
+<li>How does the Linux scheduler pick the next task?</li>
+<li>What is a system call and what does it cost?</li>
+</ul>
+<p>Books: <i>Operating Systems: Three Easy Pieces</i> (free online, the best intro), <i>The Linux Programming Interface</i> (Kerrisk, the reference), <i>Linux Kernel Development</i> (Love).</p>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

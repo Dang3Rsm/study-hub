@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>02 · How computers really run your code</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="01_markets_and_order_books.html">01</a> | next: <a href="03_cpp_why_and_how.html">03</a> | reference: <a href="../computer_architecture.html">computer_architecture.html</a>, <a href="../low_latency.html">low_latency.html</a></p>
+<hr>
+<h1>02 · How computers really run your code</h1>
+<p><i>Read time: about 50 minutes. Prerequisites: you've written loops and arrays in any language.</i></p>
+
+<h2>The question this page answers</h2>
+<p>Two programs do the same number of additions. One takes 3 ms, the other takes 221 ms, a 70× difference
+(you can measure this yourself in <a href="../../cpp/08_low_latency/01_cache_hierarchy.cpp">cpp/08_low_latency/01</a>). How?
+In school, we learn to count <i>operations</i> (Big-O). Real hardware cares just as much about <b>where the data is</b> when you need it.
+This page gives you the mental model that every low-latency trick is built on.</p>
+
+<h2>1. The kitchen analogy</h2>
+<p>Picture the CPU as an incredibly fast cook who can chop an onion in <b>1 second</b>. The cook needs ingredients (data). Where are they?</p>
+<table border="1" cellpadding="4">
+<tr><th>Where the ingredient is</th><th>Kitchen version</th><th>Real hardware</th><th>Real time</th><th>In "cook seconds"</th></tr>
+<tr><td>In the cook's hand</td><td>already holding it</td><td>CPU register</td><td>~0.3 ns</td><td>1 s</td></tr>
+<tr><td>On the cutting board</td><td>reach out</td><td>L1 cache (~32–48 KB)</td><td>~1 ns</td><td>4 s</td></tr>
+<tr><td>On the counter</td><td>take a step</td><td>L2 cache (~1–2 MB)</td><td>~4 ns</td><td>12 s</td></tr>
+<tr><td>In the kitchen fridge</td><td>walk across the kitchen</td><td>L3 cache (tens of MB, shared)</td><td>~15–20 ns</td><td>1 minute</td></tr>
+<tr><td>In the basement store</td><td>go downstairs and back</td><td>main memory (RAM)</td><td>~80–100 ns</td><td>5 minutes</td></tr>
+<tr><td>At the market across town</td><td>drive there</td><td>SSD read</td><td>~100,000 ns</td><td>4 days</td></tr>
+<tr><td>In another country</td><td>fly</td><td>network round trip, cross-continent</td><td>~150,000,000 ns</td><td>16 years</td></tr>
+</table>
+<p>The cook is so fast that <b>most of their time is spent waiting for ingredients</b>, not chopping. Same for your CPU.
+A modern CPU can do several additions per nanosecond, but one trip to RAM costs ~100 ns. During that trip, it could have done hundreds of additions.</p>
+<p><b>The big idea: speed is mostly about keeping the data you need close to the CPU.</b></p>
+
+<h2>2. Caches: the CPU's guess about what you'll need</h2>
+<p>RAM is big but slow; caches are small but fast. Hardware automatically keeps copies of recently used memory in the caches.
+Caches work because programs have two habits:</p>
+<ol>
+<li><b>Temporal locality</b>: if you used something just now, you'll probably use it again soon (a loop counter, the top of the order book).</li>
+<li><b>Spatial locality</b>: if you used address X, you'll probably use X+1, X+2... soon (walking through an array).</li>
+</ol>
+<p>To exploit spatial locality, the cache never fetches a single byte. It fetches a whole <b>cache line</b> of <b>64 bytes</b>.
+Back in the kitchen: when the cook goes to the basement for one tomato, they bring back the <i>whole crate</i>, because they'll
+probably want the neighbouring tomatoes soon.</p>
+
+<p><b>Pause and predict:</b> an array of 1,000,000 <code>int</code>s (4 bytes each). You sum it front to back. How many trips to RAM happen,
+roughly? Now you sum it in a random order instead. How many?</p>
+
+<p><b>Answer.</b> Front to back: each 64-byte line holds 16 ints, so about 1,000,000 / 16 = 62,500 trips. Better still, the CPU's
+<b>prefetcher</b> notices you're walking forward and fetches the next lines <i>before you ask</i>, so you barely wait at all.
+Random order: almost every access lands on a line that isn't cached. That's about 1,000,000 trips × ~100 ns = <b>~100 ms</b> instead of about 1 ms.</p>
+
+<h2>3. Why this changes how you choose data structures</h2>
+<h3>Array vs linked list</h3>
+<p>Big-O says traversing either is O(n). Hardware says:</p>
+<ul>
+<li><b>Array</b>: elements sit side by side. One cache line brings 16 ints; the prefetcher streams the rest. It's very fast.</li>
+<li><b>Linked list</b>: each node was allocated separately, so nodes are scattered across memory. Each <code>next</code> pointer is a jump to an unknown place.
+The CPU can't even start fetching node 3 until node 2 arrives (it needs node 2's pointer). This is called <b>pointer chasing</b>, and every hop can cost a full RAM trip.</li>
+</ul>
+<p>In <a href="../../cpp/03_stl/01_containers_complexity.cpp">cpp/03_stl/01</a> you measure this: list traversal is many times slower than vector for the same n.
+This is why low-latency code loves <b>arrays, vectors and flat structures</b>, and why the order book in project 01 uses
+<b>arrays indexed by price</b> instead of a tree map.</p>
+
+<h3>Row-major vs column-major (the 70× example)</h3>
+<p>A 2D array <code>int m[4096][4096]</code> is stored row by row: <code>m[0][0], m[0][1], m[0][2], ...</code>, then row 1.</p>
+<pre>
+for i: for j: sum += m[i][j]   // walks along a row: next element is 4 bytes away → same cache line → fast
+for j: for i: sum += m[i][j]   // walks down a column: next element is 4096×4 = 16 KB away → new cache line EVERY access → slow
+</pre>
+<p>Same additions, same Big-O, 3.4 ms vs 221 ms on the reference machine. <b>The only difference is the order you visit memory.</b></p>
+
+<h3>Array of structs vs struct of arrays</h3>
+<p>Suppose each order has 8 fields (64 bytes) but your loop only reads the <code>price</code> field. With an <b>array of structs</b>, each cache line
+brings in one order's 8 fields, and you use 1 of them: 7/8 of every memory trip is wasted. With a <b>struct of arrays</b>
+(all prices together in one array), every line brings 16 prices you actually need. See <a href="../../cpp/06_memory/01_object_layout_alignment.cpp">cpp/06_memory/01</a> (15.2 vs 7.5 ms).</p>
+<p><b>Rule of thumb: group together what is used together.</b></p>
+
+<h2>4. Memory allocation is a hidden trip to the basement</h2>
+<p><code>new</code> / <code>malloc</code> has to search for a free block, maybe take a lock (other threads allocate too), and sometimes ask the operating
+system for more memory. And the memory it returns is "cold" (not in cache). In a hot path (code that runs for every market data message), one allocation can cost
+more than all your real logic. That's why trading code <b>pre-allocates</b> everything at startup: object pools, ring buffers, arenas
+(<a href="../../cpp/06_memory/02_pool_allocator.cpp">pool allocator: 11.2 ns → 1.6 ns</a>).</p>
+
+<h2>5. The CPU is an assembly line: pipelines and branch prediction</h2>
+<p>A CPU doesn't do one instruction at a time. Like a car assembly line, it works on ~15–20 instructions at different stages
+(fetch, decode, execute, write back) simultaneously. That only works if it knows <b>which instructions come next</b>.</p>
+<p>An <code>if</code> statement is a fork in the road. The CPU can't wait to find out which way to go (that would stall the whole assembly line),
+so it <b>guesses</b>, using the history of that branch, and starts working down the guessed path. This is <b>branch prediction</b>.</p>
+<ul>
+<li>Guess right (modern predictors are right &gt;95% of the time on regular patterns): free.</li>
+<li>Guess wrong: throw away all the half-done work and restart. That's a <b>misprediction</b>, costing ~15–20 cycles (~5 ns).</li>
+</ul>
+<p>Analogy: a train approaches a junction. The signal operator sets the points based on where trains usually go. If they're right, the train
+doesn't slow down. If wrong, the train must stop, reverse and take the other track.</p>
+<p>So: <b>predictable branches are cheap; random branches are expensive.</b> The famous example: summing only the numbers ≥ 128 in an array
+is much faster if the array is sorted, because the branch becomes "no, no, no, ..., yes, yes, yes". See
+<a href="../../cpp/08_low_latency/02_branch_prediction.cpp">cpp/08_low_latency/02</a>, which also shows how compilers sometimes remove the branch entirely
+(a "conditional move"), and why you must measure, not guess.</p>
+<p>In trading code, error-handling branches ("is this message corrupt?") are almost never taken, so they predict well. Teams also mark them
+<code>[[unlikely]]</code> so the compiler moves that code out of the hot path.</p>
+
+<h2>6. Doing several things per instruction: SIMD</h2>
+<p>Modern CPUs have wide registers (256 bits with AVX2) that hold 8 floats at once, and a single instruction adds all 8 pairs. That's like a
+cook with an 8-blade chopper. Compilers use it automatically for simple loops over contiguous arrays (<b>auto-vectorisation</b>), which is another
+reason flat arrays win. <a href="../../cpp/08_low_latency/05_simd_intro.cpp">cpp/08/05</a>: 2.7 → 13.9 GFLOP/s.</p>
+
+<h2>7. Multiple cores share caches, and that has a cost</h2>
+<p>Each core has its own L1/L2; L3 is shared. If two cores write to the <b>same cache line</b>, the hardware must keep their copies consistent,
+so the line bounces between cores (cache coherence). Even if they write to <i>different variables</i> that happen to live in the same 64-byte line,
+it still bounces: this is <b>false sharing</b>, measured at ~4× slowdown in <a href="../../cpp/07_concurrency/05_false_sharing.cpp">cpp/07/05</a>.
+The fix is to put each thread's hot variables on their own cache line (<code>alignas(64)</code>). Page <a href="04_concurrency_from_scratch.html">04</a> continues this.</p>
+
+<h2>8. Putting it together: how to think about speed</h2>
+<ol>
+<li><b>Count memory trips first, instructions second.</b> A cache miss costs as much as hundreds of additions.</li>
+<li><b>Make access patterns predictable</b>: sequential over random, arrays over pointers, sorted over random branches.</li>
+<li><b>Do expensive things before the hot path</b>: allocate, compute tables, warm caches at startup.</li>
+<li><b>Keep the hot data small</b> so it fits in L1/L2: compact structs, integers instead of strings, only the fields you need.</li>
+<li><b>Measure.</b> Intuition gets you hypotheses; only measurement (<code>perf</code>, rdtsc histograms) tells the truth. Compilers and CPUs are clever enough to surprise you.</li>
+</ol>
+
+<h2>Common confusions</h2>
+<ul>
+<li><b>"Big-O is wrong then?"</b> No. Big-O tells you how cost grows with n; hardware decides the constant factor. For large n Big-O still wins: an O(n log n) algorithm beats an O(n²) one eventually. For n up to a few thousand, a "worse" O(n) linear scan over an array often beats an "O(1)" hash map lookup that misses the cache.</li>
+<li><b>"Caches are something I control."</b> Not directly. The hardware manages them. You control them indirectly by how you lay out and access data.</li>
+<li><b>"More threads = faster."</b> Only if they don't fight over the same cache lines and locks. Page 04.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>Why is iterating a <code>std::list</code> slower than a <code>std::vector</code> of the same size, even though both are O(n)?
+<details><summary>answer</summary>Vector elements are contiguous: each 64-byte cache line serves many elements and the prefetcher streams ahead. List nodes are scattered; each hop is pointer chasing that may cost a full RAM trip (~100 ns), and the next address isn't known until the current node arrives.</details></li>
+<li>What is a cache line and why is it 64 bytes rather than 1 byte?
+<details><summary>answer</summary>The unit of transfer between memory and cache. Fetching a block exploits spatial locality: nearby data is likely needed soon, and the cost of a memory trip is mostly the latency, not the size.</details></li>
+<li>An <code>if</code> inside a hot loop is true randomly 50% of the time. Why might that be slow, and what are two fixes?
+<details><summary>answer</summary>The branch predictor can't learn a random pattern, so about half the iterations mispredict (~5 ns each). Fixes: sort or partition the data so the branch is predictable, or write branchless code (arithmetic or conditional moves); then measure.</details></li>
+<li>Two threads increment two different counters and it's slower than one thread. Why?
+<details><summary>answer</summary>False sharing: both counters sit in the same cache line, so the line ping-pongs between cores on every write. Pad or align each counter to its own 64-byte line.</details></li>
+<li>Why does trading code avoid <code>new</code> in the hot path?
+<details><summary>answer</summary>Allocation is slow and unpredictable (searching free lists, possible locks and system calls) and returns cold memory. Pre-allocated pools give constant, cache-warm, fast access.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>Run, in order: <a href="../../cpp/08_low_latency/01_cache_hierarchy.cpp">01_cache_hierarchy</a> (watch latency jump as the working set outgrows each cache level), <a href="../../cpp/08_low_latency/02_branch_prediction.cpp">02_branch_prediction</a>, <a href="../../cpp/06_memory/01_object_layout_alignment.cpp">06_memory/01</a>, <a href="../../cpp/07_concurrency/05_false_sharing.cpp">07/05_false_sharing</a>.</li>
+<li>Record your numbers in <a href="../../experiments/README.md">the experiment log</a>.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

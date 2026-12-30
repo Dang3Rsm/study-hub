@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>03 · C++: why this language, and the ideas behind it</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="02_how_computers_really_run_code.html">02</a> | next: <a href="04_concurrency_from_scratch.html">04</a> | reference: <a href="../cpp.html">cpp.html</a> | code: <a href="../../cpp/README.md">cpp/</a></p>
+<hr>
+<h1>03 · C++: why this language, and the ideas behind RAII, moves and templates</h1>
+<p><i>Read time: about 60 minutes. Prerequisites: page 02; basic programming in any language.</i></p>
+
+<h2>The question this page answers</h2>
+<p>C++ has a reputation for being huge and complicated. Most of the complexity exists to solve <b>three problems</b>. Once you see the problems,
+the features stop looking random:</p>
+<ol>
+<li><b>Who cleans up?</b> Memory, files and locks must be released exactly once. This leads to RAII, destructors and smart pointers.</li>
+<li><b>Copying is expensive.</b> How do we hand big things around without duplicating them? This leads to references, move semantics and the rule of 5.</li>
+<li><b>Generic code without a speed penalty.</b> How do we write code once for many types and still have it run as fast as hand-written code? This leads to templates, <code>constexpr</code> and CRTP.</li>
+</ol>
+
+<h2>1. Why do trading firms use C++ at all?</h2>
+<p>Page 02 showed that speed is about <b>memory layout and predictability</b>. C++ gives you direct control over both:</p>
+<ul>
+<li><b>You decide where every byte lives</b>: on the stack, in a pre-allocated pool, packed into a struct with no padding. Java or Python decide for you.</li>
+<li><b>No garbage collector.</b> A garbage collector (GC) periodically pauses or slows your program to find and free unused memory. Imagine a waiter who, at random moments, stops serving to clean every table in the restaurant. For a website a 10 ms pause is invisible; for a market maker it means 10 ms of stale quotes that others can pick off.</li>
+<li><b>Zero-cost abstractions</b>: well-written high-level C++ (classes, templates, lambdas) compiles down to the same machine code as low-level C. You don't pay for the abstraction at run time.</li>
+</ul>
+<p>The price: C++ trusts you completely. If you read freed memory, it won't stop you. That's why this folder builds everything with
+sanitizers (<a href="../../cpp/09_tooling/README.md">cpp/09_tooling</a>).</p>
+
+<h2>2. Stack vs heap: two kinds of memory</h2>
+<p><b>The stack</b> is like a stack of plates. Each function call puts a plate (a "frame") on top holding its local variables, and removes it on return.
+It's extremely fast (just move one pointer), always cache-hot, and cleanup is automatic. But it's small (~8 MB) and a plate can't outlive its function.</p>
+<p><b>The heap</b> is a big warehouse. You ask for space (<code>new</code>) and it stays until someone returns it (<code>delete</code>). It's flexible, but slower
+(page 02 §4), and <b>someone must remember to return it</b>.</p>
+<pre>
+void f() {
+    int a = 5;                 // stack: gone automatically when f returns
+    Order o{42, 100};          // stack: whole object lives in f's frame
+    Order* p = new Order{7, 1};// heap: lives until delete p (or forever, if you forget = leak)
+}
+</pre>
+
+<h2>3. Problem 1, "who cleans up?", and the answer RAII</h2>
+<p>Look at this function. It opens a file, locks a mutex and allocates memory:</p>
+<pre>
+void process() {
+    FILE* f = fopen("trades.csv", "r");
+    mtx.lock();
+    char* buf = new char[4096];
+    if (!parse(f, buf)) return;        // BUG: early return → file never closed, mutex never unlocked, memory leaked
+    compute(buf);                      // if this throws an exception → same three leaks
+    delete[] buf; mtx.unlock(); fclose(f);
+}
+</pre>
+<p>Every early return and every exception is an escape route that skips the cleanup. With 5 resources and 10 exit paths, getting it right by hand is hopeless.</p>
+<p>C++'s insight: <b>a destructor runs automatically whenever an object goes out of scope, no matter how you leave the scope</b>
+(normal return, early return, exception). So: <b>tie every resource to an object; acquire it in the constructor and release it in the destructor.</b>
+This is <b>RAII</b> ("Resource Acquisition Is Initialisation", a famously bad name for a great idea; think of it as "scope-bound cleanup").</p>
+<pre>
+void process() {
+    std::ifstream f("trades.csv");           // closes itself
+    std::lock_guard&lt;std::mutex&gt; g(mtx);      // unlocks itself
+    std::vector&lt;char&gt; buf(4096);             // frees itself
+    if (!parse(f, buf)) return;              // all three cleaned up automatically
+    compute(buf);                            // even if this throws
+}
+</pre>
+<p>Analogy: a hotel key card that automatically stops working and bills you when you check out, however you leave: through the door, the fire exit, or a window.</p>
+<p>RAII is the most important idea in C++. Smart pointers, lock guards, containers and file streams are all RAII.
+See <a href="../../cpp/02_oop/01_raii_rule_of_five.cpp">cpp/02_oop/01</a>.</p>
+
+<h3>Smart pointers are RAII for heap objects, plus a statement about ownership</h3>
+<ul>
+<li><code>std::unique_ptr&lt;T&gt;</code>: "<b>I alone own this</b>, and I delete it when I die." It can't be copied (two owners would delete twice) but can be <i>moved</i> (ownership handed over). Costs nothing extra over a raw pointer. Use this by default.</li>
+<li><code>std::shared_ptr&lt;T&gt;</code>: "<b>several of us own this</b>; the last one out turns off the lights." It keeps a reference count, which costs an atomic operation on every copy, so it's avoided in hot paths.</li>
+<li><code>std::weak_ptr&lt;T&gt;</code>: "I can look at it if it still exists, but I don't keep it alive." This breaks cycles (A owns B, B owns A, so neither count ever reaches 0, which leaks).</li>
+<li>Raw pointer or reference: "I'm just <b>borrowing</b> it; somebody else owns it."</li>
+</ul>
+<p>Reading code becomes easier: the type tells you who is responsible. <a href="../../cpp/04_modern/02_smart_pointers.cpp">cpp/04_modern/02</a>.</p>
+
+<h2>4. Problem 2, "copying is expensive", and the answer references and moves</h2>
+<h3>Values vs references</h3>
+<p>In C++, <code>std::vector&lt;int&gt; b = a;</code> <b>copies</b> the whole vector, every element. In Java or Python the same line copies only a reference (both names point to one list).
+C++ defaults to copying because it's safe (changing b doesn't surprise a) and predictable. But copying a million elements to pass them into a function is wasteful, so:</p>
+<pre>
+void analyse(std::vector&lt;int&gt; v);         // by value: copies everything (slow for big data)
+void analyse(const std::vector&lt;int&gt;&amp; v);  // by const reference: no copy, and the function promises not to modify
+void fill(std::vector&lt;int&gt;&amp; v);           // by reference: no copy, function may modify the caller's vector
+</pre>
+<p>Rule: pass cheap things (ints, small structs) by value; pass big things by <code>const&amp;</code>.</p>
+
+<h3>Move semantics: "take it, I don't need it anymore"</h3>
+<p>Sometimes a copy is pointless because the original is about to be thrown away:</p>
+<pre>
+std::vector&lt;Order&gt; load() { std::vector&lt;Order&gt; v; /* fill 1M orders */ return v; }
+auto orders = load();   // copying 1M orders out of a vector that is about to die would be silly
+</pre>
+<p>A <code>vector</code> is really a small "handle" (pointer to the data, size, capacity) pointing to a big heap buffer.
+Instead of copying the buffer, we can <b>steal the pointer</b>: the new vector takes the buffer, and the old one is left empty.
+That's three pointer copies instead of a million element copies.</p>
+<p>Analogy: moving house. Copying = building an identical house next door and furnishing it identically. Moving = handing over the keys.</p>
+<p>C++11 lets a type define a <b>move constructor</b> (the "hand over the keys" operation). The compiler uses it automatically when the source is a
+temporary (an <b>rvalue</b>: a value with no name that's about to disappear, like the result of <code>load()</code>). When the source has a name but you're
+done with it, you say so: <code>auto b = std::move(a);</code>. Despite the name, <code>std::move</code> moves nothing; it's a <i>cast</i> that says
+"you may steal from <code>a</code>". After that, <code>a</code> is valid but unspecified (usually empty). Don't use its contents.</p>
+<p>See <a href="../../cpp/04_modern/01_value_categories_move.cpp">cpp/04_modern/01</a>, which counts copies vs moves so you can watch them happen.</p>
+
+<h3>Rule of 0 / 3 / 5: why these come in groups</h3>
+<p>If your class manages a resource by hand (owns a raw pointer), the compiler's default copy would copy the <i>pointer</i>, so two objects own the same memory
+and both delete it (a double free crash). So if you write a destructor, you almost certainly need custom copy operations too (rule of 3), and
+move operations for speed (rule of 5). The best answer is the <b>rule of 0</b>: don't own raw resources; hold <code>vector</code>, <code>unique_ptr</code>, etc.,
+whose defaults already do the right thing, and write none of the five.</p>
+
+<h2>5. Problem 3, "generic code without a speed penalty", and the answer templates</h2>
+<p>You want a <code>max</code> function for ints, doubles, prices... Writing it once per type is silly. Two ways to be generic:</p>
+<table border="1" cellpadding="4">
+<tr><th></th><th>Run-time polymorphism (virtual functions)</th><th>Compile-time polymorphism (templates)</th></tr>
+<tr><td>Idea</td><td>one function works on a base class pointer; the actual function is looked up <b>while running</b></td><td>the compiler <b>writes a separate copy</b> of the code for each type you use</td></tr>
+<tr><td>Mechanism</td><td>each object has a hidden pointer to a <b>vtable</b> (a table of function addresses); the call goes through it</td><td>code generation, like a stencil stamped once per type</td></tr>
+<tr><td>Cost</td><td>an indirect call (can mispredict) and, more importantly, the compiler <b>can't inline</b> or optimise across it</td><td>zero run-time cost; bigger binary and slower compiles</td></tr>
+<tr><td>Flexibility</td><td>types can be chosen at run time (load a strategy from a config file)</td><td>types must be known at compile time</td></tr>
+</table>
+<p>The hidden cost of virtual calls is <b>lost inlining</b>: the compiler can't see which function will run, so it can't merge it into the caller and optimise
+the combination. Measured in <a href="../../cpp/02_oop/02_inheritance_virtual_vtable.cpp">cpp/02_oop/02</a>: 4.0 vs 2.3 ns per call. Tiny, but in a loop
+over millions of messages it adds up. That's why low-latency code often uses templates where other code would use inheritance.</p>
+<p><b>CRTP</b> ("curiously recurring template pattern") is a trick to get inheritance-like structure with template speed: the base class is told the derived
+type as a template parameter, so it can call derived methods directly with no vtable. Think of it as "virtual functions resolved by the compiler".
+<a href="../../cpp/05_templates/03_crtp_static_polymorphism.cpp">cpp/05_templates/03</a>.</p>
+<p><b>Concepts</b> (C++20) let you state requirements: "T must be something you can compare with &lt;". Without them, misuse produces 200-line error messages; with them, one clear line.
+<a href="../../cpp/05_templates/02_sfinae_concepts.cpp">cpp/05_templates/02</a>.</p>
+<p><b><code>constexpr</code></b> asks the compiler to compute something <i>during compilation</i>, so at run time it's just a constant. Lookup tables, unit conversions and
+sizes can cost literally nothing in the hot path. <a href="../../cpp/04_modern/04_constexpr_compile_time.cpp">cpp/04_modern/04</a>.</p>
+
+<h2>6. Undefined behaviour: why C++ "trusts you"</h2>
+<p>Reading past the end of an array, using freed memory, signed integer overflow, two threads writing the same variable without synchronisation: the standard
+says these have <b>undefined behaviour</b> (UB). It's not "it crashes" or "you get garbage". It's "the compiler may assume this never happens."</p>
+<p>Why would a language do that? Because checking every array access or every addition for overflow costs speed. C++ chooses speed, and the compiler
+optimises <i>using</i> the assumption. Example: in <code>for (int i = 0; i &lt;= n; ++i)</code>, the compiler may assume <code>i</code> never overflows, which lets it simplify the loop.
+If your program <i>does</i> hit UB, those optimisations can produce bizarre results far from the bug.</p>
+<p>Defence: compile tests with <code>-fsanitize=address,undefined</code>; see the <a href="../../cpp/09_tooling/01_undefined_behaviour_zoo.cpp">UB zoo</a>, which
+shows each kind being caught.</p>
+
+<h2>7. A short guide to the rest of the language</h2>
+<ul>
+<li><b>const</b>: a promise "I won't modify this". It helps the reader, catches bugs, and lets you pass temporaries to <code>const&amp;</code>.</li>
+<li><b>Lambdas</b>: small unnamed functions written inline. <code>std::function</code> can store any callable, but it may allocate and adds an indirect call (2.35 vs 0.70 ns in <a href="../../cpp/04_modern/03_lambdas_functional.cpp">cpp/04/03</a>). In hot paths, pass lambdas as template parameters instead.</li>
+<li><b>std::optional / variant / expected</b>: "maybe a value", "one of several types", "a value or an error", without null pointers or exceptions. <a href="../../cpp/04_modern/05_optional_variant_expected.cpp">cpp/04/05</a>.</li>
+<li><b>Exceptions</b>: zero cost when not thrown, very expensive when thrown. Trading code typically uses them only for "this should never happen", never for normal control flow.</li>
+</ul>
+
+<h2>Common confusions</h2>
+<ul>
+<li><b>"<code>std::move</code> moves something."</b> No, it's a cast that <i>permits</i> moving. The move happens in the move constructor or assignment that receives it.</li>
+<li><b>"References are pointers."</b> Similar machinery, different promise: a reference can't be null and can't be re-seated to refer to something else.</li>
+<li><b>"<code>shared_ptr</code> is the safe default."</b> No, <code>unique_ptr</code> is. Shared ownership is rarely needed and has atomic overhead.</li>
+<li><b>"Templates are slow."</b> They're slow to <i>compile</i>, and fast to <i>run</i>.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>Explain RAII to a Python programmer in two sentences.
+<details><summary>answer</summary>Every resource is owned by an object whose destructor releases it, and destructors run automatically when the object leaves scope by any path, including exceptions. It's like Python's <code>with</code> statement, but built into every object.</details></li>
+<li>Why can't <code>unique_ptr</code> be copied but can be moved?
+<details><summary>answer</summary>A copy would create two owners that both delete the object (double free). A move transfers ownership, so there is still exactly one owner.</details></li>
+<li>What does a move constructor of a vector actually do?
+<details><summary>answer</summary>It copies the source's internal pointer, size and capacity into the new object and sets the source's pointer to null and size to 0. No elements are copied.</details></li>
+<li>Why might a virtual call be slower than a template call, beyond the indirect jump?
+<details><summary>answer</summary>The compiler can't inline it, so it loses optimisations across the call boundary (constant folding, vectorisation, removing redundant loads).</details></li>
+<li>What is the rule of zero?
+<details><summary>answer</summary>Design classes to hold resource-managing members (vector, string, unique_ptr) so the compiler-generated copy, move and destructor are correct, and write none of the five special members yourself.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>Work through <a href="../../cpp/README.md">cpp/</a> folders 01 → 05 in order; for each file read the header comment, predict the output, run it, then do one exercise.</li>
+<li>Build everything once with <code>make debug</code> (sanitizers on) and read any warnings.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

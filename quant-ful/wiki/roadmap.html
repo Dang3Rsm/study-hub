@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>24-Week Roadmap to Quant Developer</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | <a href="../index.html">Root index</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/index.html">explained/index</a>. This page is the short reference to revise from afterwards.</p>
+<h1>24-Week Roadmap: final-year B.Tech CSE to quant developer interview-ready</h1>
+<p>Assumes ~3–4 focused hours on weekdays and ~6 on weekends, alongside college. If you have more time, compress. If an internship or placement season is near,
+do <b>Phase 1 + DSA + probability + interview pages first</b>, then continue.</p>
+
+<h2>Daily template</h2>
+<ul>
+<li>45 min: DSA (2 problems from the <a href="../dsa/README.md">list</a>, C++). Every day, no exceptions.</li>
+<li>90 min: the week's main topic (C++/systems or quant notebook).</li>
+<li>30 min: probability puzzles / mental maths (<a href="../interview/mental_math_drill.py">drill</a>).</li>
+<li>30 min: project work or reading.</li>
+<li>Weekly: write a short summary of what you learnt in your own words. Update the <a href="../experiments/README.md">experiment log</a> with your measured numbers.</li>
+</ul>
+
+<h2>Phase 1: Foundations (weeks 1–6)</h2>
+<table border="1" cellpadding="4">
+<tr><th>Week</th><th>C++ / systems</th><th>Quant / maths</th><th>Deliverable</th></tr>
+<tr><td>1</td><td><a href="../cpp/01_basics/">cpp/01_basics</a> 01–03; Linux CLI, git (<a href="tools_linux_git.html">tools</a>)</td><td><a href="../python/notebooks/00_python_numpy_pandas_for_quants.ipynb">NB 00</a></td><td>git repo of this folder pushed to GitHub</td></tr>
+<tr><td>2</td><td>cpp/01_basics 04–05; <a href="../cpp/02_oop/01_raii_rule_of_five.cpp">RAII</a></td><td><a href="../python/notebooks/01_probability_puzzles.ipynb">NB 01</a>, green book ch. 2–4</td><td>your own dynamic array class (rule of 5) with tests</td></tr>
+<tr><td>3</td><td>cpp/02_oop 02–03; <a href="../cpp/03_stl/">cpp/03_stl</a></td><td><a href="math_probability_stats.html">maths page</a> beginner + distributions</td><td>benchmark table: vector/list/map/unordered_map</td></tr>
+<tr><td>4</td><td><a href="../cpp/04_modern/">cpp/04_modern</a> all</td><td><a href="../python/notebooks/02_statistics_for_trading.ipynb">NB 02</a></td><td>re-implement unique_ptr and shared_ptr from memory</td></tr>
+<tr><td>5</td><td><a href="os.html">OS</a> beginner + intermediate; <a href="../os/experiments/">os/experiments</a> 01–03</td><td><a href="markets_and_trading.html">markets 101</a>, <a href="glossary.html">glossary</a> sections 1–3</td><td>OS notes in your own words; experiment results logged</td></tr>
+<tr><td>6</td><td><a href="computer_architecture.html">architecture</a>; <a href="../cpp/06_memory/">cpp/06_memory</a></td><td><a href="../python/notebooks/03_time_series_analysis.ipynb">NB 03</a></td><td>cache hierarchy plot of your machine</td></tr>
+</table>
+
+<h2>Phase 2: Core quant dev (weeks 7–14)</h2>
+<table border="1" cellpadding="4">
+<tr><th>Week</th><th>C++ / systems</th><th>Quant / maths</th><th>Deliverable</th></tr>
+<tr><td>7</td><td><a href="../cpp/05_templates/">cpp/05_templates</a> 01–03</td><td><a href="../python/notebooks/04_stochastic_processes.ipynb">NB 04</a></td><td>CRTP-based handler of your own</td></tr>
+<tr><td>8</td><td>cpp/05_templates 04–05; <a href="concurrency.html">concurrency</a> beginner; cpp/07 01–02</td><td><a href="derivatives.html">derivatives</a> beginner/intermediate</td><td>thread-safe blocking queue from memory</td></tr>
+<tr><td>9</td><td>cpp/07 03–06 (memory model, SPSC, false sharing)</td><td><a href="../python/notebooks/05_options_pricing_and_hedging.ipynb">NB 05</a></td><td>SPSC queue from memory + benchmark</td></tr>
+<tr><td>10</td><td><b><a href="../projects/01_order_book/README.md">Project 01 order book</a></b> M1–M3</td><td>Hull ch. 13–15 (BS, Greeks)</td><td>your SimpleBook + tests</td></tr>
+<tr><td>11</td><td>Project 01 M3–M4; <a href="low_latency.html">low latency</a>; cpp/08 01–03</td><td><a href="../python/notebooks/06_portfolio_optimization_risk.ipynb">NB 06</a></td><td>FastBook with differential test and latency table</td></tr>
+<tr><td>12</td><td>cpp/08 04–07; <a href="../cpp/09_tooling/README.md">tooling</a> (perf, gdb, sanitizers)</td><td><a href="../projects/03_options_pricer/README.md">Project 03 pricer</a></td><td>perf report of your order book; pricer tests pass</td></tr>
+<tr><td>13</td><td><a href="networking.html">networking</a>; os/experiments 04–09</td><td><a href="../python/notebooks/07_market_microstructure.ipynb">NB 07</a></td><td>FIX encoder/decoder (exercise)</td></tr>
+<tr><td>14</td><td><b><a href="../projects/02_feed_handler/README.md">Project 02 feed handler</a></b></td><td><a href="microstructure_and_strategies.html">microstructure &amp; strategies</a></td><td>feed handler using your FastBook</td></tr>
+</table>
+
+<h2>Phase 3: Advanced and integration (weeks 15–20)</h2>
+<table border="1" cellpadding="4">
+<tr><th>Week</th><th>Focus</th><th>Deliverable</th></tr>
+<tr><td>15</td><td><b><a href="../projects/04_tick_to_trade_pipeline/README.md">Project 04 pipeline</a></b> + milestones 1–3</td><td>tick-to-trade histogram, and an explanation of every number</td></tr>
+<tr><td>16</td><td><a href="../python/notebooks/08_stat_arb_pairs_trading.ipynb">NB 08</a>, <a href="../python/notebooks/09_market_making_avellaneda_stoikov.ipynb">NB 09</a></td><td>exercises done</td></tr>
+<tr><td>17</td><td><b><a href="../projects/05_python_backtester/README.md">Project 05 backtester</a></b> + walk-forward</td><td>OOS vs IS report</td></tr>
+<tr><td>18</td><td><a href="../python/notebooks/10_ml_for_alpha_research.ipynb">NB 10</a>, <a href="../python/notebooks/11_numerical_methods.ipynb">NB 11</a>; <a href="research_backtesting.html">research</a></td><td>purged CV implemented by you</td></tr>
+<tr><td>19</td><td><a href="system_design.html">system design</a>; pick one project from <a href="../projects/README.md">projects/README.md</a> "build yourself" list</td><td>design doc for "design an exchange"</td></tr>
+<tr><td>20</td><td>Project 04 milestone 5 (simulated exchange + fills) = capstone</td><td>end-to-end demo, README with architecture diagram and numbers</td></tr>
+</table>
+
+<h2>Phase 4: Interview mode (weeks 21–24)</h2>
+<ul>
+<li>Timed mocks: 2 LeetCode mediums in 45 min; 1 hard in 45 min.</li>
+<li>All of <a href="../interview/index.html">interview/</a>: C++ Qs, OS/networking Qs, probability set, mental maths at target speed, behavioural stories.</li>
+<li>Mock design interviews (explain project 01 / 04 aloud in 10 minutes, then field "what if" questions).</li>
+<li>Resume: projects with numbers ("order book, 40 ns p50 add/cancel, differential-tested against a reference implementation over 300k random operations"). Only claim what you built and can explain.</li>
+<li>Apply widely: off-campus applications on firms' career pages, referrals via LinkedIn / alumni, campus placements, quant competitions (e.g. firm-run coding contests, Kaggle, IMC Prosperity, Jane Street puzzles).</li>
+</ul>
+
+<h2>Readiness checklist (you are ready when you can...)</h2>
+<ul>
+<li>[ ] Write vector, unique_ptr, shared_ptr, an LRU cache and an SPSC queue from scratch, compiling first time, and explain every line.</li>
+<li>[ ] Explain virtual dispatch, move semantics, memory orders, RAII, UB, template instantiation and object layout.</li>
+<li>[ ] Explain what happens on fork, page fault, context switch and syscall, from a packet arriving at the NIC to your code running, and why HFT busy-polls.</li>
+<li>[ ] Solve ~250 LeetCode problems across all patterns, with mediums in &lt;25 minutes.</li>
+<li>[ ] Solve green-book chapters 2–4 problems; 80+ score on mental maths tests.</li>
+<li>[ ] Derive BS via delta hedging; explain Greeks, put–call parity and implied vol; price a binomial option on paper.</li>
+<li>[ ] Design an order book and a trading system end to end, with failure handling.</li>
+<li>[ ] Show 2–3 polished projects on GitHub with measured performance numbers.</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

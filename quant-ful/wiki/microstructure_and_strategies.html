@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Market Microstructure &amp; Strategy Types</title></head>
+<body>
+<p><a href="index.html">Wiki home</a> | <a href="../index.html">Root index</a> | Notebooks: <a href="../python/notebooks/07_market_microstructure.ipynb">07</a>, <a href="../python/notebooks/08_stat_arb_pairs_trading.ipynb">08</a>, <a href="../python/notebooks/09_market_making_avellaneda_stoikov.ipynb">09</a></p>
+<hr>
+<p><b>Finding this page too dense?</b> Read the intuition-first guide first: <a href="explained/09_market_making_and_strategies.html">explained/09 market making and strategies</a>. This page is the short reference to revise from afterwards.</p>
+<h1>Market Microstructure &amp; Strategy Types</h1>
+
+<h2>Microstructure essentials</h2>
+<ul>
+<li><b>Order book mechanics</b>: price-time vs pro-rata, queue priority, iceberg refresh rules, auctions, self-match prevention. Build one: <a href="../projects/01_order_book/README.md">project 01</a>.</li>
+<li><b>Data levels</b>: L1 (BBO), L2 (price levels), L3 (orders). Feed handlers rebuild L3 → L2 → L1: <a href="../projects/02_feed_handler/README.md">project 02</a>.</li>
+<li><b>Short-term price signals</b>: order book imbalance, microprice, trade flow (aggressor side), queue depletion, OFI, lead-lag across related instruments.</li>
+<li><b>Costs</b>: spread, fees, market impact (square-root law), adverse selection (markouts).</li>
+<li><b>Models</b>: Kyle (informed trading), Glosten–Milgrom (spread from adverse selection), Roll (spread estimator), Almgren–Chriss (optimal execution), Avellaneda–Stoikov (market making), Hawkes (order arrivals).</li>
+</ul>
+
+<h2>Strategy families (what the systems you build will run)</h2>
+<table border="1" cellpadding="4">
+<tr><th>Strategy</th><th>Edge</th><th>Horizon</th><th>Key tech needs</th></tr>
+<tr><td>Market making</td><td>spread + rebates − adverse selection</td><td>ms – minutes</td><td>low latency quoting, fast cancels, inventory and risk management, fair value models</td></tr>
+<tr><td>Latency arbitrage</td><td>react first to public information</td><td>µs</td><td>colo, kernel bypass, FPGA, microwave</td></tr>
+<tr><td>Index / ETF / futures arbitrage</td><td>mispricing vs basket or fair carry</td><td>ms – s</td><td>many instruments, fast basket valuation, borrow and fees</td></tr>
+<tr><td>Statistical arbitrage</td><td>mean reversion of relative prices</td><td>minutes – days</td><td>research platform, portfolio optimiser, execution algos</td></tr>
+<tr><td>Momentum / trend</td><td>persistence of moves</td><td>hours – months</td><td>robust backtesting, risk sizing</td></tr>
+<tr><td>Options market making / vol arb</td><td>implied vs realised vol, surface mispricing</td><td>ms – weeks</td><td>vol surface fitting, fast Greeks, delta hedging</td></tr>
+<tr><td>Execution algorithms</td><td>minimise client cost</td><td>minutes – days</td><td>impact models, schedulers, SOR</td></tr>
+<tr><td>Event / news</td><td>react to announcements</td><td>ms – days</td><td>low latency parsing, NLP</td></tr>
+</table>
+
+<h2>Experiments in this repo</h2>
+<ul>
+<li>Imbalance predicts the next mid move (monotonic effect), the Roll spread estimator, Kyle's lambda, Almgren–Chriss trajectories: <a href="../python/notebooks/07_market_microstructure.ipynb">notebook 07</a>.</li>
+<li>Cointegrated pairs, Kalman hedge ratio, pair breakdown: <a href="../python/notebooks/08_stat_arb_pairs_trading.ipynb">notebook 08</a>.</li>
+<li>Avellaneda–Stoikov vs symmetric quoting (half the P&amp;L variance), the effect of toxicity: <a href="../python/notebooks/09_market_making_avellaneda_stoikov.ipynb">notebook 09</a>.</li>
+<li>Toy imbalance taker inside a full tick-to-trade pipeline: <a href="../projects/04_tick_to_trade_pipeline/README.md">project 04</a>.</li>
+</ul>
+<p>Reading: Harris, <i>Trading and Exchanges</i>; Bouchaud et al., <i>Trades, Quotes and Prices</i>; Cartea, Jaimungal &amp; Penalva, <i>Algorithmic and High-Frequency Trading</i>;
+Guéant, <i>The Financial Mathematics of Market Liquidity</i>; papers: Avellaneda &amp; Stoikov (2008), Cont, Kukanov &amp; Stoikov (2014) "The Price Impact of Order Book Events", Stoikov (2018) "The Micro-Price".</p>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>10 · Backtesting: why it lies</title></head>
+<body>
+<p><a href="index.html">Explained index</a> | prev: <a href="09_market_making_and_strategies.html">09</a> | reference: <a href="../research_backtesting.html">research_backtesting.html</a> | code: <a href="../../projects/05_python_backtester/README.md">project 05</a>, <a href="../../python/notebooks/10_ml_for_alpha_research.ipynb">notebook 10</a></p>
+<hr>
+<h1>10 · Backtesting: why a backtest almost always lies, and how to make it lie less</h1>
+<p><i>Read time: about 50 minutes. Prerequisites: pages 07 and 09.</i></p>
+
+<h2>The question this page answers</h2>
+<p>A <b>backtest</b> runs a strategy on historical data to see how it <i>would</i> have done. It's the main tool of quant research, and also the main way quants fool themselves.
+Experienced researchers assume every great backtest is wrong until proven otherwise. As a quant developer you'll often <b>build</b> the backtester, so the bugs on this page are your responsibility.</p>
+
+<h2>1. The core rule: only use what you could have known at the time</h2>
+<p>Imagine replaying history as a film, frame by frame. At each frame your strategy may only look at frames already shown. Every backtest bug on this page is a way information from the future leaks in.</p>
+
+<h2>2. Lookahead bias: peeking at the future</h2>
+<p><b>Example:</b> "Buy at today's open if today's close will be above the 20-day average." Obviously cheating, but it usually sneaks in subtly:</p>
+<ul>
+<li>Using the day's <b>closing price</b> to decide a trade executed <b>at that close</b>. In reality you only know the close after it happens; you'd trade at the next open or later.</li>
+<li><b>Normalising</b> data using the mean and σ of the <i>whole</i> dataset, which includes future values.</li>
+<li>Pandas pitfalls: forgetting <code>.shift(1)</code> when aligning a signal with the next period's returns; <code>rolling().mean()</code> is fine, but <code>center=True</code> peeks forward.</li>
+<li><b>Revised data</b>: economic figures and company fundamentals get corrected later. The backtest must use the value as first published (<b>point-in-time</b> data).</li>
+<li><b>Timestamps</b>: an earnings announcement at 16:05 can't drive a trade at 15:59. Time zones and "end of bar" vs "start of bar" labelling cause many such bugs.</li>
+</ul>
+<p><b>Symptom:</b> a Sharpe ratio of 5+ for a simple daily strategy. Real edges are rarely that clean. Check for lookahead first.</p>
+<p><b>How to defend in code:</b> an <b>event-driven</b> backtester feeds data one event at a time, so the strategy literally can't see the future (project 05's design). A test that randomly shuffles <i>future</i> prices and verifies today's signals don't change is a powerful lookahead detector.</p>
+
+<h2>3. Survivorship bias: only studying the winners</h2>
+<p>You backtest on "all stocks in the NIFTY 50" using <b>today's</b> list. But today's list contains companies that grew enough to be included, and excludes those that shrank, were dropped or went bankrupt.
+Your backtest unknowingly invests only in survivors. It's like judging whether starting a restaurant is a good idea by interviewing only restaurants still open after 10 years.</p>
+<p><b>Fix:</b> use point-in-time index membership and include delisted stocks (with their final prices, including going to zero).</p>
+
+<h2>4. Unrealistic execution: the backtest trades in a fantasy market</h2>
+<ul>
+<li><b>Fills at the mid or last price.</b> Real buys pay the ask; real sells get the bid. For a fast strategy, ignoring the spread can turn a loss into a profit.</li>
+<li><b>Ignoring impact and capacity</b>: the backtest buys ₹100 crore of a small stock at the screen price, which in reality would move the price a lot.</li>
+<li><b>Limit orders that always fill.</b> If your bid sits in the queue, you only fill if enough volume trades through your price after you, and those fills are often the adversely selected ones (page 09). Assuming "price touched my level, so I filled" is optimistic.</li>
+<li><b>Ignoring costs</b>: fees, taxes, borrowing costs for short positions, and whether the stock could even be shorted.</li>
+<li><b>Latency</b>: a signal computed at time t can't execute at t; model the delay.</li>
+</ul>
+
+<h2>5. Overfitting and data snooping: torturing the data until it confesses</h2>
+<p>Page 07 §8 showed that testing many ideas guarantees some look good by chance. In backtesting it happens even when you test "one" idea, through all the small choices:
+lookback 10 or 20 days? threshold 1.5σ or 2σ? exclude 2020? Each choice made after looking at results is another hidden test. This is the <b>garden of forking paths</b>.</p>
+<p><b>Pause and predict:</b> you try 200 parameter combinations of a strategy that truly has zero edge. The best one has an in-sample Sharpe of 1.8. What Sharpe do you expect on new data?</p>
+<p><b>About zero.</b> The best of 200 random results is just the luckiest noise. This is why researchers report the <b>number of trials</b> and use tools like the <i>deflated Sharpe ratio</i>, which raises the bar as trials increase.</p>
+<h3>Defences</h3>
+<ol>
+<li><b>Hold-out data</b>: keep a final period untouched. Look at it <b>once</b>, at the end. If you look again after tweaking, it's no longer held out.</li>
+<li><b>Walk-forward testing</b>: fit on years 1–3, test on year 4; fit on 2–4, test on 5; and so on. This mimics how you'd actually run it: always trading on data the model hasn't seen.</li>
+<li><b>Robustness</b>: a real effect works across nearby parameters (lookback 15, 20, 25 all fine). A fragile peak at exactly 17 is noise.</li>
+<li><b>Few parameters, simple rules.</b> Each knob is a chance to overfit.</li>
+<li><b>An economic story</b>: who is paying you, and why (page 09 §1)? No story means suspicion.</li>
+<li><b>For ML models, purged cross-validation</b>: ordinary k-fold shuffles time, leaking future information through overlapping samples. Leave gaps (purge/embargo) between train and test periods (<a href="../../python/notebooks/10_ml_for_alpha_research.ipynb">notebook 10</a>).</li>
+</ol>
+
+<h2>6. Regime change: the past isn't the future</h2>
+<p>Even a perfectly honest backtest describes a market that no longer exists. Rules change (SEBI margin rules, tick sizes), competitors arrive and arbitrage the edge away, and volatility regimes shift.
+Strategies <b>decay</b>. That's why firms monitor live performance against backtest expectations and retire strategies whose live results drift below the expected range.</p>
+
+<h2>7. A backtest checklist (use it on every result)</h2>
+<ol>
+<li>Could the strategy have known every input at decision time? (lookahead)</li>
+<li>Does the universe include dead and delisted instruments? (survivorship)</li>
+<li>Are fills at realistic prices, with spread, fees, taxes, impact and latency?</li>
+<li>How many variants were tried before this one?</li>
+<li>Was there a true out-of-sample test, looked at once?</li>
+<li>Do nearby parameters also work?</li>
+<li>Who is on the other side, and why are they paying?</li>
+<li>Does it survive in different periods (2008, 2020, quiet years)?</li>
+<li>Is the Sharpe suspiciously high? If above ~3 for a non-HFT strategy, find the bug.</li>
+</ol>
+
+<h2>Common confusions</h2>
+<ul>
+<li><b>"More history makes a backtest more reliable."</b> More <i>relevant</i> history does. Very old data may describe a different market.</li>
+<li><b>"Out-of-sample success proves it works."</b> Only if you didn't iterate on it. Repeatedly checking out-of-sample turns it into in-sample.</li>
+<li><b>"A vectorised backtest is just a faster event-driven one."</b> It's faster, but it makes lookahead easy and realistic fills hard. Use it for quick research, and an event-driven one before believing anything.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>Give three ways lookahead bias can sneak into pandas code.
+<details><summary>answer</summary>Not shifting signals relative to returns; normalising with full-sample statistics; centred rolling windows; using revised data or mislabelled timestamps.</details></li>
+<li>What is survivorship bias and how do you fix it?
+<details><summary>answer</summary>Using only instruments that exist today, which excludes failures and inflates returns. Fix it with point-in-time universes that include delisted instruments.</details></li>
+<li>Why is walk-forward testing more honest than one train/test split?
+<details><summary>answer</summary>It repeatedly fits only on the past and tests on the next unseen period, mimicking live trading, and it tests stability over several periods rather than one lucky split.</details></li>
+<li>Your limit-order strategy assumes a fill whenever the price touches your level. Why is that optimistic?
+<details><summary>answer</summary>You'd be behind others in the queue at that price, so a touch may not reach you. The fills you do get are disproportionately adverse (the price kept going through you).</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>Read <a href="../../projects/05_python_backtester/README.md">project 05</a> and find where it prevents lookahead and how it models fills and costs. Run its tests.</li>
+<li>Exercise: introduce a one-line lookahead bug (remove a shift) and watch the Sharpe jump. Then write a test that catches it.</li>
+</ul>
+<p>You've finished the quant-ful explained series. Go back to the <a href="../index.html">reference wiki</a>; it should now read like a set of summaries of things you understand.</p>
+<!-- progress-tracker -->
+<script src="../../progress_data.js"></script>
+<script src="../../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>
