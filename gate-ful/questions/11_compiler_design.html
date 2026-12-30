@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Questions: Compiler Design</title></head>
+<body>
+<p><a href="index.html">Questions</a> | <a href="../readings/11_compiler_design.html">Reading</a> | <a href="../remember/11_compiler_design.html">Remember sheet</a></p>
+<hr>
+<h1>Important questions: Compiler Design</h1>
+<p>Item-set counts, FIRST/FOLLOW sets and liveness were checked in code.</p>
+
+<h3 id="q1" data-mark>Q1 · NAT · 1 mark · Tokens</h3>
+<p>How many tokens are in: <code>printf("i = %d, &amp;i = %x", i, &amp;i);</code></p>
+<details><summary>Answer and solution</summary><p><b>10.</b> printf ( "…" , i , &amp; i ) ;</p></details>
+
+<h3 id="q2" data-mark>Q2 · NAT · 1 mark · Tokens</h3>
+<p>How many tokens are in: <code>int x = a+++b;</code></p>
+<details><summary>Answer and solution</summary><p><b>8.</b> int x = a ++ + b ; (longest match).</p></details>
+
+<h3 id="q3" data-mark>Q3 · MCQ · 2 marks · FOLLOW</h3>
+<p>For E → TE', E' → +TE' | ε, T → FT', T' → *FT' | ε, F → (E) | id, FOLLOW(F) is:</p>
+<ol type="A"><li>{ *, $ }</li><li>{ +, ), $ }</li><li>{ *, +, ), $ }</li><li>{ (, id }</li></ol>
+<details><summary>Answer and solution</summary><p><b>C.</b> F is followed by T', so FIRST(T') − ε = {*}; T' can vanish, so add FOLLOW(T) = {+, ), $}.</p></details>
+
+<h3 id="q4" data-mark>Q4 · MCQ · 1 mark · LL(1)</h3>
+<p>Which grammar is LL(1)?</p>
+<ol type="A"><li>S → Sa | b</li><li>S → aS | a</li><li>S → aSb | c</li><li>S → A | B, A → a, B → a</li></ol>
+<details><summary>Answer and solution</summary><p><b>C.</b> A is left-recursive; B needs left factoring; D has FIRST overlap. In C, the two choices start with a and c.</p></details>
+
+<h3 id="q5" data-mark>Q5 · NAT · 2 marks · LR(0) items</h3>
+<p>How many states are in the canonical LR(0) collection (including the augmented start state) for S → AA, A → aA | b?</p>
+<details><summary>Answer and solution</summary><p><b>7.</b> I0 (start), goto on S, A, a, b from I0 (4 more), goto on A from the "A·A" state, and goto on A from the "a·A" state.</p></details>
+
+<h3 id="q6" data-mark>Q6 · MSQ · 2 marks · LR parsers</h3>
+<p>Which statements are true?</p>
+<ol type="A"><li>LALR(1) and SLR(1) parsers have the same number of states.</li><li>Merging CLR(1) states into LALR(1) can create shift-reduce conflicts.</li><li>Every SLR(1) grammar is LALR(1).</li><li>An ambiguous grammar can be LR(1).</li></ol>
+<details><summary>Answer and solution</summary><p><b>A, C.</b></p></details>
+
+<h3 id="q7" data-mark>Q7 · NAT · 2 marks · SDT evaluation</h3>
+<p>E → E₁ # T {E.val = E₁.val × T.val} | T {E.val = T.val}; T → T₁ &amp; F {T.val = T₁.val + F.val} | F {T.val = F.val}; F → num {F.val = num.val}. Value of E for 2 # 3 &amp; 5 # 6 &amp; 4?</p>
+<details><summary>Answer and solution</summary><p><b>160.</b> &amp; binds tighter (it's lower in the grammar), so the parse is 2 # (3 &amp; 5) # (6 &amp; 4) = 2 × 8 × 10. # means × and &amp; means + here.</p></details>
+
+<h3 id="q8" data-mark>Q8 · MCQ · 1 mark · Attributes</h3>
+<p>An SDT uses only synthesized attributes. It is:</p>
+<ol type="A"><li>S-attributed only</li><li>both S-attributed and L-attributed</li><li>L-attributed only</li><li>neither</li></ol>
+<details><summary>Answer and solution</summary><p><b>B.</b></p></details>
+
+<h3 id="q9" data-mark>Q9 · NAT · 2 marks · DAG</h3>
+<p>The basic block t1 = a + b; t2 = a + b; t3 = t1 * c; t4 = t2 * c is converted into a DAG. How many nodes does it have?</p>
+<details><summary>Answer and solution</summary><p><b>5.</b> Leaves a, b, c; one + node (shared by t1, t2); one * node (shared by t3, t4).</p></details>
+
+<h3 id="q10" data-mark>Q10 · NAT · 2 marks · Registers from liveness</h3>
+<p>Straight-line code: a = 1; b = 10; c = 20; d = a + b; e = c + d; f = c + e; b = c + e; e = b + f; d = 5 + e; return d + f. Assuming every operand must be in a register and a result can reuse an operand's register, what is the minimum number of registers needed without spilling?</p>
+<details><summary>Answer and solution</summary><p><b>3.</b> Live sets (computed backwards) never exceed 3 variables: e.g. {a, b, c} before d = a + b, and {c, e, f} before b = c + e.</p></details>
+
+<h3 id="q11" data-mark>Q11 · MSQ · 1 mark · Data flow</h3>
+<p>Which analyses are backward?</p>
+<ol type="A"><li>Liveness</li><li>Reaching definitions</li><li>Available expressions</li><li>Very busy expressions</li></ol>
+<details><summary>Answer and solution</summary><p><b>A, D.</b> Very busy (anticipated) expressions look at future uses, like liveness.</p></details>
+
+<h3 id="q12" data-mark>Q12 · MCQ · 1 mark · Phases</h3>
+<p>A type mismatch in an assignment is detected in which phase?</p>
+<ol type="A"><li>Lexical analysis</li><li>Syntax analysis</li><li>Semantic analysis</li><li>Code generation</li></ol>
+<details><summary>Answer and solution</summary><p><b>C.</b></p></details>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

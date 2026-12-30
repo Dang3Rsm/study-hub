@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Flashcards: spaced repetition of the remember sheets</title></head>
+<body>
+<p><a href="../index.html">gate-ful home</a> | <a href="../remember/index.html">Remember sheets</a> | <a href="pyq_tracker.html">PYQ tracker</a> | <a href="../progress.html">My progress</a></p>
+<hr>
+<h1>Flashcards</h1>
+<p>Every fact on the <a href="../remember/index.html">remember sheets</a> as a flashcard, scheduled by <b>spaced repetition</b>: a card you know comes back after 1, 3, 7, 14, then 30 days; a card you miss comes back today. Ten to fifteen minutes a day is enough. Say the answer aloud (or write it) before revealing it, and be honest when you press the buttons.</p>
+<p>Keys: <b>Space</b> shows the answer, <b>1</b> = missed, <b>2</b> = got it. Your card progress is saved with your page marks, so it's backed up and synced the same way (see <a href="../progress.html">My progress</a>).</p>
+
+<h2>Choose what to study</h2>
+<p>
+<label>Deck: <select id="deck"><option value="">All subjects</option></select></label>
+&nbsp; <label>New cards per session: <input id="newmax" type="number" min="0" max="200" value="20" size="4"></label>
+&nbsp; <button type="button" id="start">Start session</button>
+</p>
+<p id="stats"></p>
+
+<h2>Session</h2>
+<div id="session"><p>Press <b>Start session</b>.</p></div>
+
+<h2>Decks</h2>
+<div id="decks"></div>
+
+<script src="cards.js"></script>
+<script>
+window.addEventListener("load", function () {
+  "use strict";
+  var DATA = window.GATE_CARDS || { decks: [], cards: [] };
+  var PT = window.PT;
+  var DAY = 864e5, INTERVALS = [0, 1, 3, 7, 14, 30];
+  var $ = function (id) { return document.getElementById(id); };
+  if (!PT) { $("session").textContent = "The progress tracker didn't load, so card progress can't be saved."; return; }
+
+  var deckTitle = {};
+  DATA.decks.forEach(function (d) {
+    deckTitle[d.id] = d.t;
+    var o = document.createElement("option"); o.value = d.id; o.textContent = d.t; $("deck").appendChild(o);
+  });
+  try { var saved = JSON.parse(localStorage.getItem("gate-ful:cards:prefs") || "{}");
+    if (saved.deck != null) $("deck").value = saved.deck; if (saved.newmax != null) $("newmax").value = saved.newmax; } catch (e) {}
+  function savePrefs() { localStorage.setItem("gate-ful:cards:prefs", JSON.stringify({ deck: $("deck").value, newmax: $("newmax").value })); }
+
+  function inDeck(c) { var d = $("deck").value; return !d || c.d === d; }
+  function stateOf(s, c) { return s.cards[c.id] || null; }
+  function counts(s, list) {
+    var now = Date.now(), r = { total: list.length, fresh: 0, due: 0, learning: 0, mastered: 0 };
+    list.forEach(function (c) {
+      var st = stateOf(s, c);
+      if (!st) { r.fresh++; return; }
+      if (st.due <= now) r.due++;
+      if (st.b >= 4) r.mastered++; else r.learning++;
+    });
+    return r;
+  }
+
+  /* ---------- the session ---------- */
+  var queue = [], current = null, shown = false, done = 0, right = 0;
+  function startSession() {
+    savePrefs();
+    var s = PT.load(), now = Date.now(), list = DATA.cards.filter(inDeck);
+    var due = list.filter(function (c) { var st = stateOf(s, c); return st && st.due <= now; });
+    due.sort(function (a, b) { return stateOf(s, a).due - stateOf(s, b).due; });
+    var max = Math.max(0, parseInt($("newmax").value, 10) || 0);
+    var fresh = list.filter(function (c) { return !stateOf(s, c); }).slice(0, max);
+    queue = due.concat(fresh);
+    done = 0; right = 0;
+    next();
+  }
+  function next() {
+    current = queue.shift() || null; shown = false; render();
+  }
+  function answer(ok) {
+    if (!current || !shown) return;
+    var c = current;
+    PT.update(function (s) {
+      var st = s.cards[c.id] || { b: 0, n: 0, l: 0 };
+      st.n = (st.n || 0) + 1;
+      if (ok) { st.b = Math.min((st.b || 0) + 1, INTERVALS.length - 1); st.due = Date.now() + INTERVALS[st.b] * DAY; }
+      else { st.b = 0; st.l = (st.l || 0) + 1; st.due = Date.now(); }
+      s.cards[c.id] = st;
+    });
+    done++; if (ok) right++;
+    if (!ok) queue.push(c); /* see it again before the session ends */
+    next();
+  }
+  function el(tag, text) { var e = document.createElement(tag); if (text != null) e.textContent = text; return e; }
+  function btn(label, fn) { var b = el("button", label); b.type = "button"; b.addEventListener("click", fn); return b; }
+  function render() {
+    var box = $("session"); box.textContent = "";
+    if (!current) {
+      box.appendChild(el("p", done ? "Session finished: " + right + " of " + done + " answers correct. Come back tomorrow for the cards that are due then."
+                                   : "Nothing due right now in this deck. Pick another deck, raise the number of new cards, or come back tomorrow."));
+      return;
+    }
+    var st = stateOf(PT.load(), current);
+    box.appendChild(el("p", (deckTitle[current.d] || current.d) + " › " + current.g + " · " +
+      (st ? "box " + st.b + " of 5" : "new card") + " · " + (queue.length + 1) + " left in this session"));
+    var q = el("p"); var b = el("b"); b.innerHTML = current.q; q.appendChild(b); box.appendChild(q);
+    if (!shown) {
+      box.appendChild(el("p")).appendChild(btn("Show answer (Space)", function () { shown = true; render(); }));
+    } else {
+      var a = el("p"); a.innerHTML = current.a; box.appendChild(a);
+      var p = el("p"); p.appendChild(btn("\u2717 Missed (1)", function () { answer(false); }));
+      p.appendChild(document.createTextNode(" ")); p.appendChild(btn("\u2713 Got it (2)", function () { answer(true); }));
+      box.appendChild(p);
+    }
+  }
+  document.addEventListener("keydown", function (e) {
+    if (!current || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    if ((e.key === " " || e.key === "Enter") && !shown) { e.preventDefault(); shown = true; render(); }
+    else if (e.key === "1" && shown) answer(false);
+    else if (e.key === "2" && shown) answer(true);
+  });
+
+  /* ---------- stats and deck table ---------- */
+  function renderStats(s) {
+    var c = counts(s, DATA.cards.filter(inDeck));
+    $("stats").textContent = "In this deck: " + c.total + " cards · " + c.due + " due now · " + c.fresh + " not started · " +
+      c.learning + " learning · " + c.mastered + " mastered (box 4+).";
+    var wrap = $("decks"); wrap.textContent = "";
+    var t = el("table"); t.setAttribute("border", "1"); t.setAttribute("cellpadding", "4");
+    var hr = el("tr"); ["Deck", "Cards", "Due", "Not started", "Learning", "Mastered", "Progress", ""].forEach(function (h) { hr.appendChild(el("th", h)); });
+    t.appendChild(hr);
+    DATA.decks.forEach(function (d) {
+      var list = DATA.cards.filter(function (x) { return x.d === d.id; }), k = counts(s, list);
+      var tr = el("tr");
+      var a = el("a", d.t); a.href = "../remember/" + d.id + ".html";
+      var td0 = el("td"); td0.appendChild(a); tr.appendChild(td0);
+      [k.total, k.due, k.fresh, k.learning, k.mastered].forEach(function (v) { tr.appendChild(el("td", String(v))); });
+      var pr = el("progress"); pr.max = k.total || 1; pr.value = k.learning + k.mastered;
+      var td1 = el("td"); td1.appendChild(pr); td1.appendChild(document.createTextNode(" " + Math.round(100 * (k.learning + k.mastered) / (k.total || 1)) + "% started")); tr.appendChild(td1);
+      var td2 = el("td");
+      td2.appendChild(btn("Study", function () { $("deck").value = d.id; startSession(); $("session").scrollIntoView(); }));
+      td2.appendChild(document.createTextNode(" "));
+      td2.appendChild(btn("Reset", function () {
+        if (!confirm("Forget your progress on all " + list.length + " cards of " + d.t + "?")) return;
+        PT.update(function (s) { list.forEach(function (x) { delete s.cards[x.id]; }); });
+      }));
+      tr.appendChild(td2);
+      t.appendChild(tr);
+    });
+    wrap.appendChild(t);
+  }
+  PT.onChange(renderStats);
+  $("deck").addEventListener("change", function () { savePrefs(); renderStats(PT.load()); });
+  $("start").addEventListener("click", startSession);
+  renderStats(PT.load());
+});
+</script>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

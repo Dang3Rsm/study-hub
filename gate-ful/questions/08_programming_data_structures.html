@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Questions: C and Data Structures</title></head>
+<body>
+<p><a href="index.html">Questions</a> | <a href="../readings/08_programming_data_structures.html">Reading</a> | <a href="../remember/08_programming_data_structures.html">Remember sheet</a></p>
+<hr>
+<h1>Important questions: Programming in C and Data Structures</h1>
+<p>Every C answer here was verified by compiling with gcc on a 64-bit Linux machine.</p>
+
+<h3 id="q1" data-mark>Q1 · NAT · 1 mark · Pointer arithmetic</h3>
+<pre>int a[] = {10, 20, 30, 40, 50};
+int *p = a + 1;
+printf("%d", *(p + 2) + p[-1]);</pre>
+<details><summary>Answer and solution</summary><p><b>50.</b> p points to a[1]. *(p + 2) = a[3] = 40; p[−1] = a[0] = 10.</p></details>
+
+<h3 id="q2" data-mark>Q2 · NAT · 1 mark · static</h3>
+<pre>int f(void) { static int x = 0; x += 2; return x; }
+int main(void) { int r = f(); r += f(); r += f(); printf("%d", r); }</pre>
+<details><summary>Answer and solution</summary><p><b>12.</b> The calls return 2, 4, 6 (x persists).</p></details>
+
+<h3 id="q3" data-mark>Q3 · NAT · 2 marks · Counting recursive calls</h3>
+<pre>int fib(int n) { if (n &lt;= 1) return 1; return fib(n-1) + fib(n-2); }</pre>
+<p>How many times is fib called (including the first call) when computing fib(5)?</p>
+<details><summary>Answer and solution</summary><p><b>15.</b> calls(n) = 1 + calls(n−1) + calls(n−2), calls(0) = calls(1) = 1: 1, 1, 3, 5, 9, 15.</p></details>
+
+<h3 id="q4" data-mark>Q4 · MCQ · 1 mark · Loop tracing</h3>
+<pre>int i = 0;
+while (i++ &lt; 3) printf("%d", i);
+printf(" %d", i);</pre>
+<ol type="A"><li>012 3</li><li>123 3</li><li>123 4</li><li>0123 4</li></ol>
+<details><summary>Answer and solution</summary><p><b>C.</b> Tests 0&lt;3, 1&lt;3, 2&lt;3 (printing 1, 2, 3), then 3&lt;3 fails but still increments i to 4.</p></details>
+
+<h3 id="q5" data-mark>Q5 · NAT · 1 mark · Structure padding</h3>
+<p>Assume char is 1 byte and int is 4 bytes with 4-byte alignment. What is sizeof(struct { char c; int i; char d; })?</p>
+<details><summary>Answer and solution</summary><p><b>12.</b> c at 0, padding 1–3, i at 4–7, d at 8, padding to 12 (a multiple of 4).</p></details>
+
+<h3 id="q6" data-mark>Q6 · MCQ · 1 mark · Short-circuit</h3>
+<pre>int a = 0, b = 1;
+if (a &amp;&amp; b++) { }
+printf("%d", b);</pre>
+<ol type="A"><li>0</li><li>1</li><li>2</li><li>undefined</li></ol>
+<details><summary>Answer and solution</summary><p><b>B.</b> a is 0 (false), so b++ never runs.</p></details>
+
+<h3 id="q7" data-mark>Q7 · NAT · 2 marks · Recursion</h3>
+<pre>int g(int n) { if (n == 0) return 0; return n % 10 + g(n / 10); }</pre>
+<p>Value of g(4096)?</p>
+<details><summary>Answer and solution</summary><p><b>19.</b> 6 + 9 + 0 + 4 (sum of digits).</p></details>
+
+<h3 id="q8" data-mark>Q8 · NAT · 1 mark · Row-major address</h3>
+<p>int A[10][20] is stored row-major from address 1000 with 4-byte ints (indices from 0). Address of A[5][7]?</p>
+<details><summary>Answer and solution</summary><p><b>1428.</b> 1000 + (5·20 + 7)·4.</p></details>
+
+<h3 id="q9" data-mark>Q9 · MCQ · 1 mark · Infix to postfix</h3>
+<p>Postfix of a + b * c − d / e:</p>
+<ol type="A"><li>a b + c * d e / −</li><li>a b c * + d e / −</li><li>a b c * d e / − +</li><li>a b c + * d e / −</li></ol>
+<details><summary>Answer and solution</summary><p><b>B.</b> b*c binds first; then a + (b*c); d/e; then the subtraction (left to right).</p></details>
+
+<h3 id="q10" data-mark>Q10 · NAT · 2 marks · Postfix evaluation</h3>
+<p>Evaluate: 6 2 3 + − 3 8 2 / + *</p>
+<details><summary>Answer and solution</summary><p><b>7.</b> 2+3 = 5; 6−5 = 1; 8/2 = 4; 3+4 = 7; 1×7 = 7.</p></details>
+
+<h3 id="q11" data-mark>Q11 · MCQ · 1 mark · Stack permutations</h3>
+<p>1, 2, 3 are pushed in that order onto a stack, with pops allowed at any time. Which output order is impossible?</p>
+<ol type="A"><li>1 2 3</li><li>3 2 1</li><li>2 3 1</li><li>3 1 2</li></ol>
+<details><summary>Answer and solution</summary><p><b>D.</b> Popping 3 first means 1 and 2 are on the stack with 2 on top; 1 can't come out before 2.</p></details>
+
+<h3 id="q12" data-mark>Q12 · NAT · 1 mark · Full binary tree</h3>
+<p>A binary tree where every node has 0 or 2 children has 20 internal nodes. How many leaves?</p>
+<details><summary>Answer and solution</summary><p><b>21.</b></p></details>
+
+<h3 id="q13" data-mark>Q13 · NAT · 1 mark · AVL</h3>
+<p>Minimum number of nodes in an AVL tree of height 4 (a single node has height 0)?</p>
+<details><summary>Answer and solution</summary><p><b>12.</b> 1, 2, 4, 7, 12.</p></details>
+
+<h3 id="q14" data-mark>Q14 · MCQ · 2 marks · Heap insertion</h3>
+<p>45 is inserted into the max-heap [50, 30, 40, 10, 20, 35] (array form). The resulting array is:</p>
+<ol type="A"><li>[50, 30, 40, 10, 20, 35, 45]</li><li>[50, 30, 45, 10, 20, 35, 40]</li><li>[50, 45, 40, 30, 20, 35, 10]</li><li>[45, 30, 50, 10, 20, 35, 40]</li></ol>
+<details><summary>Answer and solution</summary><p><b>B.</b> 45 goes to index 6; parent index 2 holds 40, so swap; parent index 0 holds 50, so stop.</p></details>
+
+<h3 id="q15" data-mark>Q15 · MCQ · 2 marks · BST traversal</h3>
+<p>Keys 50, 30, 70, 20, 40, 60, 80 are inserted into an empty BST in that order. The postorder traversal is:</p>
+<ol type="A"><li>20 30 40 50 60 70 80</li><li>20 40 30 60 80 70 50</li><li>50 30 20 40 70 60 80</li><li>40 20 30 80 60 70 50</li></ol>
+<details><summary>Answer and solution</summary><p><b>B.</b> The tree is perfectly balanced with root 50. Postorder: left subtree (20 40 30), right (60 80 70), then 50. A is inorder and C is preorder.</p></details>
+
+<h3 id="q16" data-mark>Q16 · MCQ · 2 marks · Tree reconstruction</h3>
+<p>Preorder: A B D E C F. Inorder: D B E A F C. Postorder is:</p>
+<ol type="A"><li>D E B F C A</li><li>D B E F C A</li><li>E D B F C A</li><li>D E F B C A</li></ol>
+<details><summary>Answer and solution</summary><p><b>A.</b> Root A; left subtree {D, B, E} with root B (children D, E); right subtree {F, C} with root C and left child F.</p></details>
+
+<h3 id="q17" data-mark>Q17 · NAT · 1 mark · Loop count</h3>
+<pre>int k, cnt = 0;
+for (k = 1; k &lt;= 10; k *= 2) cnt++;
+printf("%d %d", cnt, k);</pre>
+<p>Enter cnt + k.</p>
+<details><summary>Answer and solution</summary><p><b>20.</b> k = 1, 2, 4, 8 gives cnt = 4; then k = 16. 4 + 16.</p></details>
+
+<h3 id="q18" data-mark>Q18 · MCQ · 1 mark · Parameter passing</h3>
+<pre>void swap(int a, int b) { int t = a; a = b; b = t; }
+int main(void) { int x = 1, y = 2; swap(x, y); printf("%d %d", x, y); }</pre>
+<ol type="A"><li>1 2</li><li>2 1</li><li>2 2</li><li>compile error</li></ol>
+<details><summary>Answer and solution</summary><p><b>A.</b> Call by value: the function swaps its own copies.</p></details>
+
+<h3 id="q19" data-mark>Q19 · NAT · 2 marks · Pointer to pointer</h3>
+<pre>int v = 10; int *p = &amp;v; int **pp = &amp;p;
+**pp += 5; *p *= 2;
+printf("%d", v);</pre>
+<details><summary>Answer and solution</summary><p><b>30.</b> **pp and *p both are v: (10 + 5) × 2.</p></details>
+
+<h3 id="q20" data-mark>Q20 · NAT · 1 mark · Strings</h3>
+<pre>char s[] = "GATE";
+printf("%d", (int)(sizeof(s) + strlen(s)));</pre>
+<details><summary>Answer and solution</summary><p><b>9.</b> 5 + 4.</p></details>
+
+<h3 id="q21" data-mark>Q21 · NAT · 1 mark · Unsigned overflow</h3>
+<pre>unsigned char u = 255; u++; printf("%d", u);</pre>
+<details><summary>Answer and solution</summary><p><b>0.</b> Unsigned arithmetic wraps modulo 256.</p></details>
+
+<h3 id="q22" data-mark>Q22 · NAT · 2 marks · Circular queue</h3>
+<p>A circular queue uses an array of size 8, keeping one slot empty to distinguish full from empty. front = 6, rear = 3 (front is the index before the first element, rear the last element's index). How many elements are in the queue?</p>
+<details><summary>Answer and solution</summary><p><b>5.</b> (rear − front + n) % n = (3 − 6 + 8) % 8 = 5 (indices 7, 0, 1, 2, 3).</p></details>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

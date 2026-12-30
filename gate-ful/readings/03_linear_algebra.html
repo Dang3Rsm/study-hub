@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>03 · Linear Algebra</title></head>
+<body>
+<p><a href="index.html">Readings</a> | <a href="../remember/03_linear_algebra.html">Remember sheet</a> | <a href="../questions/03_linear_algebra.html">Important questions</a> | prev: <a href="02_discrete_mathematics.html">02</a> | next: <a href="04_calculus.html">04 Calculus</a></p>
+<hr>
+<h1>03 · Linear Algebra</h1>
+<p><i>Weight: about 2–4 marks. Small syllabus, very formulaic: excellent marks per hour. Prerequisites: school matrices.</i></p>
+
+<h2>Syllabus</h2>
+<p>Matrices, determinants, systems of linear equations, eigenvalues and eigenvectors, LU decomposition.</p>
+
+<h2>1. Matrices as machines</h2>
+<p>A matrix is a rectangular table of numbers, but the useful way to think about an n×n matrix A is as a <b>machine that transforms vectors</b>: you feed in a vector x and get out Ax. A rotation, a stretch, a projection: each is a matrix.
+Multiplying matrices (AB) means "apply B, then A". That's why AB ≠ BA in general: rotating then stretching differs from stretching then rotating.</p>
+<ul>
+<li>(AB)<sup>T</sup> = B<sup>T</sup>A<sup>T</sup> and (AB)<sup>−1</sup> = B<sup>−1</sup>A<sup>−1</sup> (undo in reverse order).</li>
+<li>2×2 inverse: for A = [[a, b], [c, d]], A<sup>−1</sup> = (1/(ad − bc)) [[d, −b], [−c, a]]. Swap the diagonal, negate the off-diagonal, divide by the determinant.</li>
+<li>Special matrices: symmetric (A<sup>T</sup> = A), skew-symmetric (A<sup>T</sup> = −A, diagonal all 0), orthogonal (A<sup>T</sup>A = I, so A<sup>−1</sup> = A<sup>T</sup>), idempotent (A² = A), nilpotent (A<sup>k</sup> = 0 for some k), triangular, diagonal.</li>
+</ul>
+
+<h2>2. Determinants: how much the machine scales area/volume</h2>
+<p>det(A) is the factor by which A scales areas (2D) or volumes (3D). If det(A) = 0, the machine squashes space into a lower dimension (a plane into a line), information is lost, and the transformation can't be undone: <b>A is singular (no inverse)</b>.</p>
+<ul>
+<li>2×2: ad − bc. 3×3: expand along a row (choose one with zeros), or use Sarrus' rule.</li>
+<li>det(AB) = det(A)·det(B); det(A<sup>T</sup>) = det(A); det(A<sup>−1</sup>) = 1/det(A).</li>
+<li><b>det(kA) = k<sup>n</sup>·det(A)</b> for an n×n matrix (every row is scaled by k). Very common trap.</li>
+<li>Swapping two rows flips the sign. Adding a multiple of one row to another changes nothing. A row of zeros, or two equal/proportional rows, gives det = 0.</li>
+<li>Triangular matrix: det = product of diagonal entries.</li>
+<li>Skew-symmetric of <b>odd</b> order: det = 0 (since det(A) = det(−A<sup>T</sup>) = (−1)<sup>n</sup>det(A)).</li>
+<li>Orthogonal: det = ±1.</li>
+</ul>
+
+<h2>3. Rank: how many dimensions survive</h2>
+<p>The <b>rank</b> of A is the number of linearly independent rows (equivalently, columns): the dimension of the output space. Find it by row-reducing to echelon form and counting non-zero rows.</p>
+<p>Example: rows (1, 2, 3), (2, 4, 6), (1, 1, 1). Row 2 is twice row 1, so it adds nothing; row 3 isn't a multiple of row 1. Rank = 2.</p>
+<ul>
+<li>rank(A) ≤ min(rows, columns). An n×n matrix is invertible ⇔ rank n ⇔ det ≠ 0.</li>
+<li><b>Rank–nullity</b>: for an m×n matrix, rank + nullity = n (number of columns). Nullity is the dimension of the solution space of Ax = 0: the "free variables".</li>
+<li>rank(AB) ≤ min(rank A, rank B). An outer product uv<sup>T</sup> (non-zero vectors) has rank 1.</li>
+</ul>
+
+<h2>4. Systems of linear equations</h2>
+<p>Write the system as Ax = b and form the augmented matrix [A | b]. Compare ranks (n = number of unknowns):</p>
+<table border="1" cellpadding="4">
+<tr><th>Condition</th><th>Solutions</th><th>Geometric picture (3 unknowns)</th></tr>
+<tr><td>rank(A) ≠ rank([A|b])</td><td>none (inconsistent)</td><td>planes with no common point</td></tr>
+<tr><td>rank(A) = rank([A|b]) = n</td><td>exactly one</td><td>planes meet at a single point</td></tr>
+<tr><td>rank(A) = rank([A|b]) &lt; n</td><td>infinitely many (n − rank free parameters)</td><td>planes share a line or plane</td></tr>
+</table>
+<p><b>Homogeneous system</b> Ax = 0 always has the trivial solution x = 0. It has a <b>non-trivial</b> solution iff rank &lt; n, i.e. (for square A) iff det(A) = 0.</p>
+<p><b>Worked example.</b> x + y + z = 6, x + 2y + 3z = 10, x + 2y + λz = μ. Subtract row 1 from rows 2 and 3, then row 2 from row 3: the last row becomes (λ − 3)z = μ − 10.</p>
+<ul>
+<li>λ ≠ 3: unique solution.</li>
+<li>λ = 3, μ ≠ 10: 0 = non-zero, so no solution.</li>
+<li>λ = 3, μ = 10: 0 = 0, so infinitely many.</li>
+</ul>
+<p>This "reduce and look at the last row" pattern answers almost every GATE system question.</p>
+
+<h2>5. Eigenvalues and eigenvectors: the directions a matrix doesn't turn</h2>
+<p>Most vectors get rotated by A. An <b>eigenvector</b> is a special direction that A only stretches: Av = λv. The stretch factor λ is the <b>eigenvalue</b>.
+Rearranged: (A − λI)v = 0 with v ≠ 0, which (from §4) needs det(A − λI) = 0: the <b>characteristic equation</b>.</p>
+<p>Example: A = [[2, 1], [1, 2]]. det(A − λI) = (2 − λ)² − 1 = 0 gives λ = 1 or 3. For λ = 3, (A − 3I)v = 0 gives v = (1, 1): the diagonal direction is stretched by 3. For λ = 1, v = (1, −1).</p>
+<h3>Properties to know cold (they turn long questions into one-liners)</h3>
+<ul>
+<li><b>Sum of eigenvalues = trace</b> (sum of diagonal). <b>Product of eigenvalues = det</b>. (So det = 0 ⇔ some eigenvalue is 0.)</li>
+<li>Triangular or diagonal matrix: eigenvalues are the diagonal entries.</li>
+<li>If A has eigenvalue λ: A<sup>k</sup> has λ<sup>k</sup>; A<sup>−1</sup> has 1/λ; A + cI has λ + c; cA has cλ; any polynomial p(A) has p(λ). <b>Same eigenvectors</b> in all these cases.</li>
+<li>A and A<sup>T</sup> have the same eigenvalues (not necessarily the same eigenvectors).</li>
+<li>Real symmetric matrix: all eigenvalues real, and eigenvectors for distinct eigenvalues are orthogonal. Always diagonalisable.</li>
+<li>Skew-symmetric real: eigenvalues are 0 or purely imaginary. Orthogonal: |λ| = 1. Idempotent: λ ∈ {0, 1}. Nilpotent: all λ = 0.</li>
+<li>Eigenvectors belonging to distinct eigenvalues are linearly independent. So an n×n matrix with n distinct eigenvalues is diagonalisable.</li>
+<li>Rank-1 matrix uv<sup>T</sup>: eigenvalues v<sup>T</sup>u (once) and 0 (n − 1 times).</li>
+<li>Algebraic multiplicity (times λ repeats as a root) ≥ geometric multiplicity (number of independent eigenvectors) ≥ 1. A matrix is diagonalisable iff they're equal for every λ. [[1, 1], [0, 1]] has λ = 1 twice but only one eigenvector direction, so it's <b>not</b> diagonalisable.</li>
+</ul>
+<h3>Cayley–Hamilton theorem</h3>
+<p>Every matrix satisfies its own characteristic equation. If λ² − 4λ + 3 = 0 is A's characteristic equation, then A² − 4A + 3I = 0. Uses: computing A<sup>−1</sup> (multiply by A<sup>−1</sup>: A − 4I + 3A<sup>−1</sup> = 0, so A<sup>−1</sup> = (4I − A)/3) and high powers of A without repeated multiplication.</p>
+
+<h2>6. LU decomposition</h2>
+<p>Write A = LU with L lower-triangular (1s on its diagonal, the Doolittle form) and U upper-triangular. Why bother? Solving Ax = b becomes two easy triangular solves (Ly = b by forward substitution, Ux = y by back substitution), and the same L and U can be reused for many right-hand sides.</p>
+<p>U is just the result of Gaussian elimination; L stores the multipliers used. Example: A = [[2, 3], [4, 7]]. To eliminate the 4, subtract 2 × row 1 from row 2 (multiplier 2): U = [[2, 3], [0, 1]], L = [[1, 0], [2, 1]]. Check: LU = [[2, 3], [4, 6 + 1]] ✓.
+LU without row swaps exists when all leading principal minors are non-zero; otherwise use PA = LU (with a permutation matrix).</p>
+
+<h2>Traps</h2>
+<ul>
+<li>det(kA) = k<sup>n</sup> det(A), not k·det(A).</li>
+<li>Eigenvalues of A + B are not the sums of eigenvalues of A and B in general (only the trace adds).</li>
+<li>Repeated eigenvalues don't automatically mean "not diagonalisable" (the identity matrix is diagonal).</li>
+<li>Rank–nullity uses the number of <b>columns</b>.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>A 3×3 matrix has eigenvalues 1, 2, 4. What is det(A<sup>−1</sup>)? And trace(A²)?
+<details><summary>answer</summary>det(A) = 8, so det(A<sup>−1</sup>) = 1/8. A² has eigenvalues 1, 4, 16, so trace 21.</details></li>
+<li>For which k does x + ky = 0, kx + 4y = 0 have non-trivial solutions?
+<details><summary>answer</summary>det = 4 − k² = 0, so k = ±2.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul><li><a href="../remember/03_linear_algebra.html">Remember sheet</a> → <a href="../questions/03_linear_algebra.html">important questions</a> → linear algebra PYQs in your booklet.</li></ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

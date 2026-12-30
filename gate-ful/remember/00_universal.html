@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Remember: Universal facts (every subject)</title></head>
+<body>
+<p><a href="index.html">Remember sheets</a> | <a href="../practice/flashcards.html">Flashcards</a> | <a href="../start/how_to_study.html">How to study</a></p>
+<hr>
+<h1>Remember: Universal facts</h1>
+<p>These ideas appear across many subjects: the same "bits needed", "powers of 2" and "count the cases" thinking solves questions in COA, OS, CN, DBMS, algorithms and maths. Memorise these first; they make every numerical faster.</p>
+
+<h2>Powers of two and units</h2>
+<dl>
+<dt>2¹⁰, 2¹⁶, 2²⁰, 2³⁰, 2³²</dt><dd>1024 (K), 65,536 (64 K), about 10⁶ (M), about 10⁹ (G), about 4.29 × 10⁹ (4 G).</dd>
+<dt>2⁰ to 2⁸</dt><dd>1, 2, 4, 8, 16, 32, 64, 128, 256.</dd>
+<dt>2¹¹ to 2¹⁵</dt><dd>2048, 4096, 8192, 16384, 32768.</dd>
+<dt>KB, MB, GB in memory sizes</dt><dd>2¹⁰, 2²⁰, 2³⁰ bytes.</dd>
+<dt>Kbps, Mbps, Gbps in data rates</dt><dd>10³, 10⁶, 10⁹ bits per second (decimal).</dd>
+<dt>Byte vs bit</dt><dd>1 byte = 8 bits; B is bytes, b is bits.</dd>
+<dt>ms, µs, ns, ps</dt><dd>10⁻³, 10⁻⁶, 10⁻⁹, 10⁻¹² seconds.</dd>
+<dt>Time for one cycle at f GHz</dt><dd>1/f ns (2 GHz → 0.5 ns).</dd>
+</dl>
+
+<h2>Bits needed (the most reused idea in GATE)</h2>
+<dl>
+<dt>Bits needed to label n distinct things</dt><dd>⌈log₂ n⌉.</dd>
+<dt>Number of things k bits can label</dt><dd>2<sup>k</sup>.</dd>
+<dt>Address bits for a memory of 2<sup>n</sup> addressable units</dt><dd>n.</dd>
+<dt>Offset bits in a block/page of size S</dt><dd>log₂ S.</dd>
+<dt>Where "bits needed" appears</dt><dd>Cache tag/index/offset, page number/offset, sequence numbers, opcode fields, subnet and host bits, DFA state encoding, microprogram fields.</dd>
+<dt>Splitting a k-bit address</dt><dd>High bits pick the "which one" (tag/page/network), low bits pick the position inside (offset/host).</dd>
+</dl>
+
+<h2>Logarithms and growth</h2>
+<dl>
+<dt>log₂ 10 and log₁₀ 2</dt><dd>≈ 3.32 and ≈ 0.301.</dd>
+<dt>log rules</dt><dd>log(ab) = log a + log b; log a<sup>k</sup> = k log a; log<sub>b</sub> a = log a / log b.</dd>
+<dt>a<sup>log<sub>b</sub> c</sup> equals</dt><dd>c<sup>log<sub>b</sub> a</sup>.</dd>
+<dt>Number of times you can halve n before reaching 1</dt><dd>log₂ n (binary search, tree height, recursion depth).</dd>
+<dt>Growth order</dt><dd>log n &lt; √n &lt; n &lt; n log n &lt; n² &lt; 2<sup>n</sup> &lt; n! &lt; n<sup>n</sup>.</dd>
+<dt>e and 1/e</dt><dd>≈ 2.718 and ≈ 0.368.</dd>
+</dl>
+
+<h2>Sums</h2>
+<dl>
+<dt>1 + 2 + … + n</dt><dd>n(n + 1)/2.</dd>
+<dt>1² + 2² + … + n²</dt><dd>n(n + 1)(2n + 1)/6.</dd>
+<dt>1³ + … + n³</dt><dd>(n(n + 1)/2)².</dd>
+<dt>1 + r + r² + … + r<sup>n−1</sup></dt><dd>(r<sup>n</sup> − 1)/(r − 1); infinite sum 1/(1 − r) for |r| &lt; 1.</dd>
+<dt>1 + 2 + 4 + … + 2<sup>k</sup></dt><dd>2<sup>k+1</sup> − 1.</dd>
+<dt>Σ i·r<sup>i</sup> (i ≥ 1, |r| &lt; 1)</dt><dd>r/(1 − r)².</dd>
+<dt>Harmonic sum 1 + 1/2 + … + 1/n</dt><dd>≈ ln n.</dd>
+</dl>
+
+<h2>Counting</h2>
+<dl>
+<dt>Arrangements of n distinct items; of r chosen from n</dt><dd>n!; n!/(n − r)!.</dd>
+<dt>Choose r from n</dt><dd>C(n, r) = n!/(r!(n − r)!). C(10, 5) = 252.</dd>
+<dt>Distribute n identical items into k boxes</dt><dd>C(n + k − 1, k − 1).</dd>
+<dt>Subsets of an n-set</dt><dd>2<sup>n</sup>.</dd>
+<dt>Functions from an m-set to an n-set</dt><dd>n<sup>m</sup>.</dd>
+<dt>Catalan numbers C₀…C₇</dt><dd>1, 1, 2, 5, 14, 42, 132, 429: binary trees, stack permutations, parenthesisations, Dyck paths.</dd>
+<dt>Catalan formula</dt><dd>C<sub>n</sub> = C(2n, n)/(n + 1).</dd>
+<dt>Inclusion-exclusion for two sets</dt><dd>|A ∪ B| = |A| + |B| − |A ∩ B|.</dd>
+<dt>Pigeonhole principle</dt><dd>n + 1 items in n boxes → some box has ≥ 2 (generally ⌈N/k⌉).</dd>
+<dt>Derangements D(n): 1, 2, 3, 4, 5</dt><dd>0, 1, 2, 9, 44 (≈ n!/e).</dd>
+<dt>Edges in the complete graph K<sub>n</sub></dt><dd>n(n − 1)/2.</dd>
+</dl>
+
+<h2>Probability and averages</h2>
+<dl>
+<dt>Expected value of a sum</dt><dd>Sum of expected values (always, even if dependent).</dd>
+<dt>Weighted average formula (used everywhere: CPI, AMAT, EAT)</dt><dd>Σ (fraction × cost).</dd>
+<dt>Expected trials until first success with probability p</dt><dd>1/p.</dd>
+<dt>Probability of at least one success in n tries</dt><dd>1 − (1 − p)<sup>n</sup>.</dd>
+<dt>Expected cost with a fast path hit rate h</dt><dd>h·(fast) + (1 − h)·(slow): caches, TLBs, page faults, branch prediction.</dd>
+</dl>
+
+<h2>Recurrences and pipelines (reused in algorithms, COA, CN)</h2>
+<dl>
+<dt>T(n) = 2T(n/2) + n</dt><dd>Θ(n log n).</dd>
+<dt>T(n) = T(n/2) + 1</dt><dd>Θ(log n).</dd>
+<dt>T(n) = 2T(n − 1) + 1</dt><dd>2<sup>n</sup> − 1.</dd>
+<dt>Time for n items through a k-stage pipeline</dt><dd>(k + n − 1) × stage time (instruction pipelines, store-and-forward packets, assembly lines).</dd>
+<dt>Utilisation of a "send then wait" system</dt><dd>busy time / (busy time + idle time): stop-and-wait, DMA, polling.</dd>
+</dl>
+
+<h2>Number representation</h2>
+<dl>
+<dt>Range of n-bit unsigned / two's complement</dt><dd>0 … 2<sup>n</sup> − 1 / −2<sup>n−1</sup> … 2<sup>n−1</sup> − 1.</dd>
+<dt>Two's complement of x</dt><dd>Invert bits and add 1.</dd>
+<dt>Hex digit = bits; octal digit = bits</dt><dd>4; 3.</dd>
+<dt>x mod 2<sup>k</sup> and x / 2<sup>k</sup> in binary</dt><dd>Low k bits; drop the low k bits (shift right).</dd>
+</dl>
+
+<h2>Exam habits worth memorising</h2>
+<dl>
+<dt>Negative marking</dt><dd>MCQ 1-mark −1/3, 2-mark −2/3; MSQ and NAT none.</dd>
+<dt>When to guess an MCQ</dt><dd>Only if you can eliminate at least two options.</dd>
+<dt>First step for any numerical</dt><dd>Write units and powers of two explicitly before multiplying.</dd>
+<dt>Before submitting a NAT answer</dt><dd>Check the rounding and unit asked for.</dd>
+</dl>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

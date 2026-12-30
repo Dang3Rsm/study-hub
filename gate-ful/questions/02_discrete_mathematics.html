@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Questions: Discrete Mathematics</title></head>
+<body>
+<p><a href="index.html">Questions</a> | <a href="../readings/02_discrete_mathematics.html">Reading</a> | <a href="../remember/02_discrete_mathematics.html">Remember sheet</a></p>
+<hr>
+<h1>Important questions: Discrete Mathematics</h1>
+
+<h3 id="q1" data-mark>Q1 · MSQ · 2 marks · Valid arguments</h3>
+<p>Which of the following are tautologies?</p>
+<ol type="A"><li>(p ∧ (p → q)) → q</li><li>((p → q) ∧ q) → p</li><li>(¬q ∧ (p → q)) → ¬p</li><li>((p ∨ q) ∧ ¬p) → q</li></ol>
+<details><summary>Answer and solution</summary><p><b>A, C, D.</b> A is modus ponens, C is modus tollens, D is disjunctive syllogism. B is affirming the consequent: p = F, q = T makes the left side true and p false.</p></details>
+
+<h3 id="q2" data-mark>Q2 · MCQ · 1 mark · Translation</h3>
+<p>Let S(x) be "x is a student" and P(x) be "x passed". Which formula says "Not every student passed"?</p>
+<ol type="A"><li>∀x (S(x) → ¬P(x))</li><li>∃x (S(x) ∧ ¬P(x))</li><li>∃x (S(x) → ¬P(x))</li><li>¬∃x (S(x) ∧ P(x))</li></ol>
+<details><summary>Answer and solution</summary><p><b>B.</b> ¬∀x (S → P) ≡ ∃x ¬(S → P) ≡ ∃x (S ∧ ¬P). A says no student passed. C is true whenever some non-student exists. D says no student passed.</p></details>
+
+<h3 id="q3" data-mark>Q3 · MCQ · 2 marks · Quantifier order</h3>
+<p>Over the domain of integers, which statement is FALSE?</p>
+<ol type="A"><li>∀x ∃y (x + y = 0)</li><li>∃y ∀x (x + y = x)</li><li>∃y ∀x (x + y = 0)</li><li>∀x ∃y (y &gt; x)</li></ol>
+<details><summary>Answer and solution</summary><p><b>C.</b> No single y makes x + y = 0 for every x. A: y = −x. B: y = 0. D: y = x + 1.</p></details>
+
+<h3 id="q4" data-mark>Q4 · NAT · 1 mark · Counting relations</h3>
+<p>How many symmetric relations are there on the set {1, 2, 3}?</p>
+<details><summary>Answer and solution</summary><p><b>64.</b> 2<sup>n(n+1)/2</sup> = 2<sup>6</sup>. (3 diagonal cells + 3 mirror pairs = 6 free choices.)</p></details>
+
+<h3 id="q5" data-mark>Q5 · NAT · 2 marks · Counting relations</h3>
+<p>How many relations on {1, 2, 3} are both reflexive and antisymmetric?</p>
+<details><summary>Answer and solution</summary><p><b>27.</b> The diagonal is forced on. Each of the 3 off-diagonal pairs {(a,b),(b,a)} has 3 options: neither, (a,b) only, (b,a) only. 3³ = 27.</p></details>
+
+<h3 id="q6" data-mark>Q6 · NAT · 2 marks · Onto functions</h3>
+<p>How many onto functions are there from a set of 4 elements to a set of 3 elements?</p>
+<details><summary>Answer and solution</summary><p><b>36.</b> 3⁴ − C(3,1)·2⁴ + C(3,2)·1⁴ = 81 − 48 + 3 = 36. Alternative: choose which 2 inputs share an output (C(4,2) = 6), then assign the 3 groups to 3 outputs bijectively (3! = 6): 36.</p></details>
+
+<h3 id="q7" data-mark>Q7 · NAT · 1 mark · Derangements</h3>
+<p>Five letters are put into five addressed envelopes at random, one per envelope. In how many ways does no letter go into its correct envelope?</p>
+<details><summary>Answer and solution</summary><p><b>44.</b> D(5) = 5!(1 − 1 + 1/2 − 1/6 + 1/24 − 1/120) = 44.</p></details>
+
+<h3 id="q8" data-mark>Q8 · NAT · 2 marks · Recurrence</h3>
+<p>a<sub>n</sub> = 5a<sub>n−1</sub> − 6a<sub>n−2</sub> with a₀ = 1, a₁ = 4. Find a₄.</p>
+<details><summary>Answer and solution</summary><p><b>146.</b> Closed form 2·3<sup>n</sup> − 2<sup>n</sup>: 2·81 − 16 = 146. Check by iterating: 1, 4, 14, 46, 5·46 − 6·14 = 230 − 84 = 146.</p></details>
+
+<h3 id="q9" data-mark>Q9 · NAT · 2 marks · Stars and bars</h3>
+<p>How many non-negative integer solutions does x₁ + x₂ + x₃ = 10 have with x₁ ≥ 2?</p>
+<details><summary>Answer and solution</summary><p><b>45.</b> Put y₁ = x₁ − 2: y₁ + x₂ + x₃ = 8, giving C(8 + 2, 2) = C(10, 2) = 45.</p></details>
+
+<h3 id="q10" data-mark>Q10 · NAT · 2 marks · Handshake</h3>
+<p>A simple graph has 15 edges. Three vertices have degree 4 and all others have degree 3. How many vertices does it have?</p>
+<details><summary>Answer and solution</summary><p><b>9.</b> Σ deg = 30 = 3·4 + 3(n − 3), so 3n = 27 and n = 9.</p></details>
+
+<h3 id="q11" data-mark>Q11 · NAT · 1 mark · Planar graphs</h3>
+<p>A connected planar graph has 10 vertices, each of degree 3. How many faces (including the outer face) does any planar drawing have?</p>
+<details><summary>Answer and solution</summary><p><b>7.</b> e = 10·3/2 = 15. f = 2 − v + e = 2 − 10 + 15 = 7.</p></details>
+
+<h3 id="q12" data-mark>Q12 · MCQ · 1 mark · Colouring</h3>
+<p>The chromatic number of the wheel graph formed by a cycle of 7 vertices plus one hub adjacent to all of them is:</p>
+<ol type="A"><li>2</li><li>3</li><li>4</li><li>7</li></ol>
+<details><summary>Answer and solution</summary><p><b>C.</b> The 7-cycle (odd) needs 3 colours; the hub is adjacent to all of them, so it needs a 4th.</p></details>
+
+<h3 id="q13" data-mark>Q13 · MSQ · 2 marks · Lattices</h3>
+<p>Consider the posets D12 and D30 (divisors under "divides"). Which statements are true?</p>
+<ol type="A"><li>Both are lattices.</li><li>D30 is a Boolean algebra.</li><li>In D12, the element 2 has a complement.</li><li>Both are distributive lattices.</li></ol>
+<details><summary>Answer and solution</summary><p><b>A, B, D.</b> Divisor lattices are always lattices (lcm and gcd exist) and always distributive. 30 = 2·3·5 is square-free, so D30 is Boolean. In D12, a complement of 2 needs gcd(2, x) = 1 and lcm(2, x) = 12; the odd divisors 1 and 3 give lcm 2 and 6. None works, so C is false.</p></details>
+
+<h3 id="q14" data-mark>Q14 · NAT · 1 mark · Groups</h3>
+<p>How many generators does the cyclic group (ℤ<sub>20</sub>, +) have?</p>
+<details><summary>Answer and solution</summary><p><b>8.</b> φ(20) = 20(1 − 1/2)(1 − 1/5) = 8 (namely 1, 3, 7, 9, 11, 13, 17, 19).</p></details>
+
+<h3 id="q15" data-mark>Q15 · MSQ · 2 marks · Algebraic structures</h3>
+<p>Which of these are groups?</p>
+<ol type="A"><li>(ℤ, −)</li><li>({1, 3, 5, 7}, × mod 8)</li><li>(ℤ<sub>6</sub> − {0}, × mod 6)</li><li>(set of all 2×2 real matrices with non-zero determinant, matrix multiplication)</li></ol>
+<details><summary>Answer and solution</summary><p><b>B, D.</b> A isn't associative ((1−2)−3 ≠ 1−(2−3)). B: every element squares to 1 mod 8, closed, identity 1, each is its own inverse. C isn't closed (2 × 3 = 0 mod 6). D is the general linear group (non-abelian).</p></details>
+
+<h3 id="q16" data-mark>Q16 · NAT · 1 mark · Connectivity</h3>
+<p>What is the minimum number of edges that guarantees a simple graph on 8 vertices is connected?</p>
+<details><summary>Answer and solution</summary><p><b>22.</b> A disconnected graph can have up to (n−1)(n−2)/2 = 7·6/2 = 21 edges (K₇ plus an isolated vertex). So 22 edges force connectivity.</p></details>
+
+<h3 id="q17" data-mark>Q17 · NAT · 2 marks · Independence and cover</h3>
+<p>For the cycle C<sub>9</sub>, what is the size of a minimum vertex cover?</p>
+<details><summary>Answer and solution</summary><p><b>5.</b> Max independent set of C<sub>n</sub> is ⌊n/2⌋ = 4, and α + β = n, so β = 9 − 4 = 5.</p></details>
+
+<h3 id="q18" data-mark>Q18 · NAT · 1 mark · Catalan</h3>
+<p>How many structurally different binary search trees can store the keys 1, 2, 3, 4?</p>
+<details><summary>Answer and solution</summary><p><b>14.</b> Catalan C₄ = C(8,4)/5 = 70/5 = 14.</p></details>
+
+<h3 id="q19" data-mark>Q19 · NAT · 2 marks · Equivalence relations</h3>
+<p>How many equivalence relations on {a, b, c, d} have exactly 2 equivalence classes?</p>
+<details><summary>Answer and solution</summary><p><b>7.</b> This is the number of ways to split 4 items into 2 non-empty unlabeled groups: S(4, 2) = 2³ − 1 = 7 (sizes 1+3: 4 ways; 2+2: 3 ways).</p></details>
+
+<h3 id="q20" data-mark>Q20 · NAT · 1 mark · Pigeonhole</h3>
+<p>At least how many integers must be picked from 1 to 20 to guarantee two of them sum to 21?</p>
+<details><summary>Answer and solution</summary><p><b>11.</b> The pairs (1,20), (2,19), …, (10,11) are 10 boxes. Picking 10 could take one from each pair; the 11th must complete a pair.</p></details>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

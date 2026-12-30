@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Remember: C and Data Structures</title></head>
+<body>
+<p><a href="index.html">Remember sheets</a> | <a href="../readings/08_programming_data_structures.html">Reading</a> | <a href="../questions/08_programming_data_structures.html">Questions</a> | <a href="../practice/flashcards.html">Flashcards</a></p>
+<hr>
+<h1>Remember: Programming in C and Data Structures</h1>
+<h2>C</h2>
+<dl>
+<dt>−7/2 and −7 % 3 in C</dt><dd>−3 and −1 (truncation toward zero; % takes the dividend's sign).</dd>
+<dt>Is −1 &gt; 1u true in C?</dt><dd>Yes: −1 is converted to a huge unsigned value.</dd>
+<dt>Short-circuit rules</dt><dd>a &amp;&amp; b skips b if a is false; a || b skips b if a is true.</dd>
+<dt>Precedence of * / % vs + −; associativity of * / %</dt><dd>Higher; left to right.</dd>
+<dt>i = i++ + ++i</dt><dd>Undefined behaviour (modified twice without a sequence point).</dd>
+<dt>C parameter passing</dt><dd>By value; use pointers to modify the caller's variables.</dd>
+<dt>static local variable</dt><dd>Initialised once; keeps its value between calls; default 0.</dd>
+<dt>Default values of globals/statics vs locals</dt><dd>0 vs garbage (indeterminate).</dd>
+<dt>Static vs dynamic scoping</dt><dd>Static: binding from where the code is written (C). Dynamic: most recent binding on the call stack.</dd>
+<dt>a[i] is equivalent to</dt><dd>*(a + i), and also i[a].</dd>
+<dt>Row-major address of A[i][j] (R×C, 0-based)</dt><dd>base + (i·C + j)·size. Column-major: base + (j·R + i)·size.</dd>
+<dt>sizeof vs strlen for char s[] = "GATE"</dt><dd>5 vs 4.</dd>
+<dt>sizeof of an array parameter inside a function</dt><dd>Size of a pointer.</dd>
+<dt>Struct size rule</dt><dd>Members aligned to their size; total rounded up to the largest alignment ({char, int, char} = 12).</dd>
+<dt>Union size</dt><dd>Size of the largest member (rounded to alignment).</dd>
+<dt>x &amp; (x − 1)</dt><dd>Clears the lowest set bit; x is a power of 2 iff x &amp;&amp; !(x &amp; (x−1)).</dd>
+<dt>switch without break</dt><dd>Falls through into the following cases.</dd>
+</dl>
+<h2>Stacks and queues</h2>
+<dl>
+<dt>Infix → postfix rule</dt><dd>Operands out; pop operators of higher (or equal, left-assoc) precedence before pushing; ( push, ) pop to (.</dd>
+<dt>Associativity of ^ (exponent) in expression conversion</dt><dd>Right-associative.</dd>
+<dt>Postfix evaluation: which popped operand is on the right?</dt><dd>The first popped.</dd>
+<dt>Number of stack permutations of 1..n</dt><dd>Catalan C<sub>n</sub> (n = 3: 5; 3,1,2 impossible).</dd>
+<dt>Circular queue (one slot kept empty): empty, full, count</dt><dd>front == rear; (rear+1) % n == front; (rear − front + n) % n.</dd>
+<dt>Queue using two stacks: cost per operation</dt><dd>Amortised O(1).</dd>
+</dl>
+<h2>Trees</h2>
+<dl>
+<dt>Max nodes in a binary tree of height h (root height 0)</dt><dd>2<sup>h+1</sup> − 1.</dd>
+<dt>Min height of a binary tree with n nodes (root height 0)</dt><dd>⌈log₂(n+1)⌉ − 1.</dd>
+<dt>Leaves vs nodes with two children</dt><dd>leaves = (2-child nodes) + 1.</dd>
+<dt>Full binary tree with i internal nodes</dt><dd>i + 1 leaves, 2i + 1 nodes.</dd>
+<dt>Unlabeled / labeled binary trees with n nodes</dt><dd>C<sub>n</sub> / n!·C<sub>n</sub>.</dd>
+<dt>Which traversal pairs determine a binary tree uniquely?</dt><dd>Inorder + preorder, inorder + postorder (not pre + post, unless full).</dd>
+<dt>BST inorder traversal gives</dt><dd>Sorted order.</dd>
+<dt>BST operations cost</dt><dd>O(h): O(log n) balanced, O(n) skewed.</dd>
+<dt>Minimum nodes in an AVL tree of height h</dt><dd>N(h) = N(h−1) + N(h−2) + 1; 1, 2, 4, 7, 12, 20, 33.</dd>
+<dt>AVL balance factor range</dt><dd>−1, 0, +1.</dd>
+</dl>
+<h2>Heaps and graphs</h2>
+<dl>
+<dt>Heap array indices (0-based): children, parent</dt><dd>2i+1, 2i+2; ⌊(i−1)/2⌋. (1-based: 2i, 2i+1; ⌊i/2⌋.)</dd>
+<dt>Heap insert / delete-max / build-heap / find-max</dt><dd>O(log n) / O(log n) / O(n) / O(1).</dd>
+<dt>Where is the minimum in a max-heap?</dt><dd>At a leaf (search about n/2 elements: O(n)).</dd>
+<dt>Adjacency matrix vs list space; BFS/DFS time</dt><dd>O(V²) vs O(V + E); O(V²) vs O(V + E).</dd>
+</dl>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

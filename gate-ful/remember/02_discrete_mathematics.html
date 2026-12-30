@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Remember: Discrete Mathematics</title></head>
+<body>
+<p><a href="index.html">Remember sheets</a> | <a href="../readings/02_discrete_mathematics.html">Reading</a> | <a href="../questions/02_discrete_mathematics.html">Questions</a> | <a href="../practice/flashcards.html">Flashcards</a></p>
+<hr>
+<h1>Remember: Discrete Mathematics</h1>
+<h2>Logic</h2>
+<dl>
+<dt>When is p → q false?</dt><dd>Only when p is true and q is false. p → q ≡ ¬p ∨ q.</dd>
+<dt>Which of converse, inverse, contrapositive is equivalent to p → q?</dt><dd>Only the contrapositive ¬q → ¬p. (Converse ≡ inverse.)</dd>
+<dt>"p only if q"; "p is necessary for q"</dt><dd>p → q; q → p.</dd>
+<dt>Two invalid argument forms</dt><dd>Affirming the consequent (p→q, q ⊢ p) and denying the antecedent (p→q, ¬p ⊢ ¬q).</dd>
+<dt>p → (q → r) is equivalent to</dt><dd>(p ∧ q) → r.</dd>
+<dt>Translation pattern for "every S is P" / "some S is P"</dt><dd>∀x (S(x) → P(x)) / ∃x (S(x) ∧ P(x)). ∀ with →, ∃ with ∧.</dd>
+<dt>¬∀x P(x) and ¬∃x P(x)</dt><dd>∃x ¬P(x) and ∀x ¬P(x).</dd>
+<dt>Which implies which: ∃y∀x P(x,y) and ∀x∃y P(x,y)?</dt><dd>∃y∀x ⇒ ∀x∃y, not the converse.</dd>
+<dt>∀ distributes over …; ∃ distributes over …</dt><dd>∀ over ∧; ∃ over ∨. (∀P ∨ ∀Q ⇒ ∀(P∨Q) and ∃(P∧Q) ⇒ ∃P ∧ ∃Q only one way.)</dd>
+<dt>F is valid iff …</dt><dd>¬F is unsatisfiable.</dd>
+</dl>
+<h2>Sets, relations, functions</h2>
+<dl>
+<dt>|P(A)| for |A| = n</dt><dd>2<sup>n</sup>.</dd>
+<dt>Relations on an n-set: total, reflexive, symmetric</dt><dd>2<sup>n²</sup>; 2<sup>n²−n</sup>; 2<sup>n(n+1)/2</sup>.</dd>
+<dt>Relations on an n-set: antisymmetric, asymmetric, reflexive+symmetric</dt><dd>2<sup>n</sup>·3<sup>n(n−1)/2</sup>; 3<sup>n(n−1)/2</sup>; 2<sup>n(n−1)/2</sup>.</dd>
+<dt>Number of equivalence relations on an n-set</dt><dd>Bell number B(n): 1, 1, 2, 5, 15, 52, 203 (n = 0…6).</dd>
+<dt>Functions from m-set to n-set: all / one-to-one</dt><dd>n<sup>m</sup> / n!/(n−m)! (m ≤ n).</dd>
+<dt>Onto functions from m-set to n-set</dt><dd>Σ<sub>k=0..n</sub> (−1)<sup>k</sup> C(n,k)(n−k)<sup>m</sup>. (4→3: 36; 4→2: 14.)</dd>
+<dt>Pigeonhole: m items, n boxes</dt><dd>Some box has ≥ ⌈m/n⌉ items. To force k in one box: n(k−1) + 1 items.</dd>
+<dt>If g∘f is one-to-one / onto</dt><dd>f is one-to-one / g is onto.</dd>
+<dt>Inclusion–exclusion for 3 sets</dt><dd>|A|+|B|+|C| − |A∩B| − |A∩C| − |B∩C| + |A∩B∩C|.</dd>
+</dl>
+<h2>Posets, lattices, groups</h2>
+<dl>
+<dt>Partial order properties</dt><dd>Reflexive, antisymmetric, transitive.</dd>
+<dt>Lattice</dt><dd>Poset where every pair has a lub (join) and glb (meet).</dd>
+<dt>Distributive lattice test</dt><dd>No sublattice isomorphic to the diamond M3 or the pentagon N5.</dd>
+<dt>Divisors of n under "divides" form a Boolean algebra iff…</dt><dd>n is square-free (D30 yes, D12 no).</dd>
+<dt>In a distributive lattice, complements are…</dt><dd>unique (if they exist).</dd>
+<dt>Semigroup → monoid → group: what each adds</dt><dd>closure+associative → + identity → + inverses (abelian: + commutative).</dd>
+<dt>Lagrange's theorem</dt><dd>Order of a subgroup (or element) divides the order of a finite group.</dd>
+<dt>Order of a in (ℤ<sub>n</sub>, +)</dt><dd>n / gcd(a, n).</dd>
+<dt>Number of generators of ℤ<sub>n</sub></dt><dd>φ(n) (Euler's totient).</dd>
+<dt>Groups of prime order are …; groups of order ≤ 5 are …</dt><dd>cyclic; abelian.</dd>
+<dt>φ(n) for n = p<sup>a</sup>q<sup>b</sup></dt><dd>n(1 − 1/p)(1 − 1/q).</dd>
+<dt>(ab)<sup>−1</sup></dt><dd>b<sup>−1</sup>a<sup>−1</sup>.</dd>
+</dl>
+<h2>Counting</h2>
+<dl>
+<dt>Non-negative integer solutions of x₁+…+x<sub>k</sub> = n</dt><dd>C(n + k − 1, k − 1). (Lower bounds: subtract first.)</dd>
+<dt>Arrangements of n items with repeats n₁, n₂, …</dt><dd>n!/(n₁! n₂! …).</dd>
+<dt>Circular arrangements of n distinct items</dt><dd>(n − 1)! (necklaces that can flip: (n−1)!/2).</dd>
+<dt>Derangements D(1..6)</dt><dd>0, 1, 2, 9, 44, 265; D(n) = (n−1)(D(n−1) + D(n−2)) ≈ n!/e.</dd>
+<dt>Catalan numbers and formula</dt><dd>C(2n,n)/(n+1): 1, 1, 2, 5, 14, 42, 132.</dd>
+<dt>Things counted by Catalan numbers</dt><dd>BST shapes with n keys, binary trees with n nodes, balanced parentheses, triangulations of an (n+2)-gon.</dd>
+<dt>Solution of a recurrence with distinct characteristic roots r₁, r₂ / a repeated root r</dt><dd>A r₁<sup>n</sup> + B r₂<sup>n</sup> / (A + Bn) r<sup>n</sup>.</dd>
+<dt>Binary strings of length n with no two consecutive 1s</dt><dd>F(n+2) (Fibonacci): 2, 3, 5, 8, … for n = 1, 2, 3, 4.</dd>
+<dt>Coefficients of 1/(1 − x)<sup>k</sup></dt><dd>C(n + k − 1, k − 1).</dd>
+</dl>
+<h2>Graphs</h2>
+<dl>
+<dt>Handshake lemma</dt><dd>Σ deg = 2e; the number of odd-degree vertices is even.</dd>
+<dt>Edges of K<sub>n</sub> and K<sub>m,n</sub></dt><dd>n(n−1)/2 and mn.</dd>
+<dt>Tree with n vertices / forest with k components</dt><dd>n − 1 edges / n − k edges.</dd>
+<dt>Labeled trees on n vertices (= spanning trees of K<sub>n</sub>)</dt><dd>n<sup>n−2</sup> (Cayley).</dd>
+<dt>Max edges in a disconnected simple graph on n vertices</dt><dd>(n−1)(n−2)/2.</dd>
+<dt>Euler circuit / Euler path condition</dt><dd>Connected, all degrees even / exactly 0 or 2 odd-degree vertices.</dd>
+<dt>Euler's formula (connected planar) and with k components</dt><dd>v − e + f = 2; v − e + f = k + 1.</dd>
+<dt>Edge bound for simple planar graphs (v ≥ 3), with / without triangles</dt><dd>e ≤ 3v − 6; triangle-free e ≤ 2v − 4.</dd>
+<dt>Chromatic number: K<sub>n</sub>, even cycle, odd cycle, tree, bipartite</dt><dd>n, 2, 3, 2, 2.</dd>
+<dt>Chromatic number of wheel W<sub>n</sub> (n rim vertices)</dt><dd>3 if n even, 4 if n odd.</dd>
+<dt>Bipartite iff…</dt><dd>no odd-length cycle.</dd>
+<dt>Independent set and vertex cover relation</dt><dd>α(G) + β(G) = n.</dd>
+<dt>König's theorem (bipartite)</dt><dd>Max matching = min vertex cover.</dd>
+<dt>Perfect matchings in K<sub>2n</sub> and K<sub>n,n</sub></dt><dd>(2n)!/(2<sup>n</sup>n!) and n!.</dd>
+<dt>Whitney inequality</dt><dd>κ ≤ λ ≤ δ (vertex connectivity ≤ edge connectivity ≤ min degree).</dd>
+<dt>e(G) + e(Ḡ)</dt><dd>n(n−1)/2.</dd>
+</dl>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

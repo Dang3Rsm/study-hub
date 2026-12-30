@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>05 · Probability and Statistics</title></head>
+<body>
+<p><a href="index.html">Readings</a> | <a href="../remember/05_probability_statistics.html">Remember sheet</a> | <a href="../questions/05_probability_statistics.html">Important questions</a> | prev: <a href="04_calculus.html">04</a> | next: <a href="06_digital_logic.html">06 Digital Logic</a></p>
+<hr>
+<h1>05 · Probability and Statistics</h1>
+<p><i>Weight: about 2–4 marks (plus probability inside GA, algorithms and networks). Prerequisites: counting from <a href="02_discrete_mathematics.html">02</a>.</i></p>
+
+<h2>Syllabus</h2>
+<p>Random variables; uniform, normal, exponential, Poisson and binomial distributions; mean, median, mode and standard deviation; conditional probability and Bayes' theorem.</p>
+
+<h2>1. Probability basics</h2>
+<p>An <b>experiment</b> (roll a die) has a <b>sample space</b> S of outcomes {1,…,6}; an <b>event</b> is a subset ("even" = {2, 4, 6}). With equally likely outcomes, P(E) = |E| / |S|.</p>
+<ul>
+<li>0 ≤ P(E) ≤ 1; P(not E) = 1 − P(E).</li>
+<li>P(A ∪ B) = P(A) + P(B) − P(A ∩ B). Mutually exclusive (can't both happen): P(A ∩ B) = 0.</li>
+<li>"At least one" = 1 − P(none). P(at least one 6 in 4 rolls) = 1 − (5/6)⁴ ≈ 0.518.</li>
+</ul>
+
+<h2>2. Conditional probability: shrinking the world</h2>
+<p>P(A | B) is "the probability of A, given that B happened". Knowing B, the world shrinks to B, and we ask what fraction of B is also A:</p>
+<p><b>P(A | B) = P(A ∩ B) / P(B)</b>.</p>
+<p><b>Pause and predict:</b> a family has two children. At least one is a boy. What's the probability both are boys?</p>
+<p>Not 1/2. Equally likely outcomes: BB, BG, GB, GG. "At least one boy" leaves BB, BG, GB. Only BB qualifies, so <b>1/3</b>. (If instead you're told "the elder is a boy", the world is {BB, BG} and the answer is 1/2. The exact wording decides the shrunken world.)</p>
+<h3>Independence</h3>
+<p>A and B are independent if knowing one tells you nothing about the other: P(A | B) = P(A), equivalently <b>P(A ∩ B) = P(A)·P(B)</b>.</p>
+<ul>
+<li>Independent ≠ mutually exclusive. Mutually exclusive events (with non-zero probabilities) are very dependent: if one happens, the other can't.</li>
+<li>For three events, <b>mutual independence</b> needs all pairs independent <i>and</i> P(A∩B∩C) = P(A)P(B)P(C). Pairwise independence alone isn't enough (classic example: two fair coins, A = first is heads, B = second is heads, C = they match. Any two are independent, but all three aren't).</li>
+</ul>
+<h3>Total probability and Bayes' theorem</h3>
+<p>If B₁, …, B<sub>k</sub> split the world into cases: <b>P(A) = Σ P(A | B<sub>i</sub>) P(B<sub>i</sub>)</b> (total probability). Bayes reverses the condition:</p>
+<p><b>P(B<sub>i</sub> | A) = P(A | B<sub>i</sub>) P(B<sub>i</sub>) / P(A)</b>.</p>
+<p><b>Worked example</b>: 1% of people have a disease. A test detects 90% of sick people, and wrongly flags 5% of healthy people. You test positive. P(sick)?
+Think of 10,000 people: 100 sick → 90 test positive; 9,900 healthy → 495 test positive. Total positive 585, of whom 90 are sick: 90/585 ≈ <b>0.154</b>.
+The disease is rare, so false alarms from the large healthy group dominate. Counting with a concrete population (10,000 people) makes Bayes problems hard to get wrong.</p>
+
+<h2>3. Random variables, expectation, variance</h2>
+<p>A <b>random variable</b> X assigns a number to each outcome (the sum of two dice). Discrete X has a probability mass function P(X = x); continuous X has a density f(x), with probabilities as areas: P(a ≤ X ≤ b) = ∫<sub>a</sub><sup>b</sup> f(x) dx, and P(X = exact value) = 0. The CDF is F(x) = P(X ≤ x).</p>
+<ul>
+<li><b>Expectation</b> (long-run average): E[X] = Σ x P(X = x) or ∫ x f(x) dx.</li>
+<li><b>Linearity</b>: E[aX + bY + c] = aE[X] + bE[Y] + c, <b>always</b>, even for dependent X and Y. Using it with indicator variables (1 if an event happens, else 0) solves many hard-looking questions: the expected number of fixed points of a random permutation of n items is n × 1/n = 1.</li>
+<li><b>Variance</b> (spread): Var(X) = E[(X − μ)²] = <b>E[X²] − (E[X])²</b>. Standard deviation σ = √Var.</li>
+<li>Var(aX + b) = a²Var(X) (shifting doesn't change spread; scaling by a scales σ by |a|).</li>
+<li>Var(X + Y) = Var X + Var Y + 2Cov(X, Y); for independent X and Y the covariance is 0. E[XY] = E[X]E[Y] for independent variables.</li>
+<li>Correlation ρ = Cov(X, Y)/(σ<sub>X</sub>σ<sub>Y</sub>), between −1 and 1.</li>
+</ul>
+<p><b>First-step analysis</b> for "expected number of tries": let E be the answer and condition on the first step. Expected tosses of a fair coin until the first head: E = 1 + (1/2)·0 + (1/2)·E, so E = 2.</p>
+
+<h2>4. The five distributions in the syllabus</h2>
+<table border="1" cellpadding="4">
+<tr><th>Distribution</th><th>Story (when to use it)</th><th>Formula</th><th>Mean</th><th>Variance</th></tr>
+<tr><td><b>Binomial</b>(n, p)</td><td>number of successes in n independent yes/no trials</td><td>P(X = k) = C(n,k) p<sup>k</sup>(1−p)<sup>n−k</sup></td><td>np</td><td>np(1−p)</td></tr>
+<tr><td><b>Poisson</b>(λ)</td><td>number of rare events in a fixed interval (calls per minute, typos per page)</td><td>P(X = k) = e<sup>−λ</sup>λ<sup>k</sup>/k!</td><td>λ</td><td>λ</td></tr>
+<tr><td><b>Uniform</b>(a, b)</td><td>every value in [a, b] equally likely</td><td>f(x) = 1/(b − a)</td><td>(a+b)/2</td><td>(b−a)²/12</td></tr>
+<tr><td><b>Exponential</b>(λ)</td><td>waiting time until the next random event (rate λ)</td><td>f(x) = λe<sup>−λx</sup>, P(X &gt; t) = e<sup>−λt</sup></td><td>1/λ</td><td>1/λ²</td></tr>
+<tr><td><b>Normal</b>(μ, σ²)</td><td>sums of many small independent effects (CLT), measurement errors</td><td>bell curve; Z = (X − μ)/σ is standard normal</td><td>μ</td><td>σ²</td></tr>
+</table>
+<p>Also useful: <b>Geometric</b> (number of trials until the first success): P(X = k) = (1−p)<sup>k−1</sup>p, mean 1/p, variance (1−p)/p². <b>Bernoulli</b>(p): one trial, mean p, variance p(1−p).</p>
+<h3>Key facts</h3>
+<ul>
+<li><b>Exponential is memoryless</b>: P(X &gt; s + t | X &gt; s) = P(X &gt; t). A bulb that has survived 20 hours is "as good as new". Example: mean life 10 h (λ = 0.1): P(survives another 5 h) = e<sup>−0.5</sup> ≈ 0.607 regardless of age. (The geometric distribution is its discrete memoryless cousin.)</li>
+<li>Poisson approximates Binomial when n is large and p small, with λ = np.</li>
+<li>Normal: about 68% within μ ± σ, 95% within μ ± 2σ, 99.7% within μ ± 3σ. Symmetric, so mean = median = mode. Sums of independent normals are normal (means add, variances add).</li>
+<li>For a continuous variable, P(X = c) = 0, so P(X ≤ c) = P(X &lt; c).</li>
+<li>A valid density must be ≥ 0 and integrate to 1. Questions often ask you to find the constant k that makes ∫ f = 1.</li>
+</ul>
+
+<h2>5. Descriptive statistics</h2>
+<ul>
+<li><b>Mean</b>: sum/count. <b>Median</b>: the middle value after sorting (average of the two middle values for an even count). <b>Mode</b>: the most frequent value.</li>
+<li>Data 2, 3, 3, 5, 7, 10: mean 5, median (3 + 5)/2 = 4, mode 3.</li>
+<li>Adding a constant to every value shifts the mean, median and mode but not the standard deviation. Multiplying by k multiplies all of them (σ by |k|).</li>
+<li>Skew: a long right tail pulls the mean above the median (incomes). Empirical relation for moderately skewed data: mode ≈ 3·median − 2·mean.</li>
+<li>Population variance divides by n; sample variance (an unbiased estimate) divides by n − 1. GATE usually tells you which; if not, use n for a "given set of numbers".</li>
+<li>For a continuous distribution, the median m satisfies F(m) = 1/2 (exponential: m = ln 2/λ).</li>
+</ul>
+
+<h2>Traps</h2>
+<ul>
+<li>Confusing independent with mutually exclusive.</li>
+<li>Pairwise independence assumed to be mutual independence.</li>
+<li>"At least one boy" vs "the elder is a boy".</li>
+<li>Var(X − Y) = Var X + Var Y for independent variables (it's still a plus).</li>
+<li>Var(2X) = 4Var(X), not 2Var(X).</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>X ~ Poisson(2). P(X ≥ 1)?
+<details><summary>answer</summary>1 − e<sup>−2</sup> ≈ 0.865.</details></li>
+<li>X ~ Uniform(0, 1). Var(3X + 2)?
+<details><summary>answer</summary>9 × 1/12 = 0.75.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul><li><a href="../remember/05_probability_statistics.html">Remember sheet</a> → <a href="../questions/05_probability_statistics.html">important questions</a> → probability PYQs in your booklet.</li></ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>13 · Databases</title></head>
+<body>
+<p><a href="index.html">Readings</a> | <a href="../remember/13_databases.html">Remember sheet</a> | <a href="../questions/13_databases.html">Important questions</a> | prev: <a href="12_operating_systems.html">12</a> | next: <a href="14_computer_networks.html">14 Networks</a></p>
+<hr>
+<h1>13 · Databases (DBMS)</h1>
+<p><i>Weight: about 7–9 marks. Normalisation (keys, normal forms), SQL output, transactions (serializability) and B+ trees are asked every year. Prerequisites: sets, relations and logic (<a href="02_discrete_mathematics.html">discrete maths</a>). Practise SQL by running queries in SQLite (<code>sqlite3</code> on Linux or <code>python3 -c "import sqlite3"</code>).</i></p>
+
+<h2>Syllabus</h2>
+<p>ER model. Relational model: relational algebra, tuple calculus, SQL. Integrity constraints, normal forms. File organisation, indexing (e.g. B and B+ trees). Transactions and concurrency control.</p>
+
+<h2>1. ER model</h2>
+<ul>
+<li><b>Entity sets</b> (rectangles) with attributes (ovals): simple/composite, single/multivalued (double oval), derived (dashed). The <b>key</b> attribute is underlined.</li>
+<li><b>Relationship sets</b> (diamonds) with cardinality 1:1, 1:N, M:N, and participation <b>total</b> (double line: every entity must participate) or partial.</li>
+<li><b>Weak entity</b> (double rectangle): has no key of its own; identified by its owner's key plus a partial key (discriminator), through an identifying relationship with total participation.</li>
+</ul>
+<p><b>Minimum number of tables</b> when converting ER to relations (a common question): each strong entity gets a table; an M:N relationship needs its own table; a 1:N relationship can be merged into the N side; a 1:1 relationship can be merged into either side (into the total-participation side); a multivalued attribute needs its own table. Example: E1 —(M:N)— E2 needs 3 tables; E1 —(1:N)— E2 needs 2.</p>
+
+<h2>2. Relational model and keys</h2>
+<p>A relation is a set of tuples (no duplicates, no order). Keys:</p>
+<ul>
+<li><b>Superkey</b>: a set of attributes that determines a unique tuple.</li>
+<li><b>Candidate key</b>: a minimal superkey. <b>Primary key</b>: the chosen candidate key (not null). <b>Prime attribute</b>: belongs to some candidate key.</li>
+<li><b>Foreign key</b>: refers to a primary key of another (or the same) relation. Referential actions on delete: restrict, cascade, set null.</li>
+<li>Counting superkeys of R with n attributes: if A is the only candidate key, 2<sup>n−1</sup>. With candidate keys A and B (single attributes), by inclusion-exclusion 2<sup>n−1</sup> + 2<sup>n−1</sup> − 2<sup>n−2</sup>. For n = 4: 8 + 8 − 4 = 12.</li>
+</ul>
+
+<h2>3. Relational algebra and calculus</h2>
+<table border="1" cellpadding="4">
+<tr><th>Operation</th><th>Meaning</th></tr>
+<tr><td>σ<sub>condition</sub>(R)</td><td>select rows</td></tr>
+<tr><td>π<sub>attributes</sub>(R)</td><td>project columns (removes duplicates)</td></tr>
+<tr><td>R × S</td><td>Cartesian product: |R|·|S| tuples</td></tr>
+<tr><td>R ⋈ S</td><td>natural join on common attributes</td></tr>
+<tr><td>∪, ∩, −</td><td>set operations (union-compatible relations)</td></tr>
+<tr><td>R ÷ S</td><td>division: values of R's other attributes paired with <b>every</b> tuple of S ("students who took all courses")</td></tr>
+<tr><td>ρ</td><td>rename</td></tr>
+</table>
+<ul>
+<li>Size bounds: R ⋈ S has between 0 and |R|·|S| tuples. If the common attribute is a key of S and a foreign key in R (not null), R ⋈ S has exactly |R| tuples.</li>
+<li><b>Outer joins</b> keep unmatched tuples padded with nulls (left, right, full).</li>
+<li><b>Tuple relational calculus</b>: {t | P(t)}. A <b>safe</b> expression gives a finite answer; relational algebra and safe TRC have the same power (relationally complete). SQL is more (aggregates, ordering).</li>
+</ul>
+
+<h2>4. SQL</h2>
+<ul>
+<li>Logical evaluation order: FROM (and joins) → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY. That's why WHERE can't use aggregates but HAVING can.</li>
+<li>SQL keeps duplicates unless DISTINCT is used; UNION removes duplicates, UNION ALL keeps them.</li>
+<li><b>NULLs</b>: any comparison with NULL is <b>unknown</b>, and WHERE keeps only true rows. So <code>salary &lt;&gt; 50</code> doesn't return rows where salary is NULL. COUNT(*) counts rows; COUNT(col), SUM, AVG ignore NULLs. <code>x NOT IN (subquery)</code> returns no rows if the subquery contains a NULL.</li>
+<li>Subqueries: IN, EXISTS (true if the subquery returns any row), ANY/SOME, ALL. <code>&gt; ALL (S)</code> means greater than the maximum; <code>&gt; ANY (S)</code> greater than the minimum. A <b>correlated</b> subquery refers to the outer row and is re-evaluated per row.</li>
+<li>Self-joins: a table joined with itself; count result rows by grouping. If department d has n<sub>d</sub> employees, an equi-join of the table with itself on dept gives Σ n<sub>d</sub>² rows.</li>
+</ul>
+<p>For SQL-output questions, write the table out, apply each clause in the evaluation order above, and watch for NULLs and duplicates.</p>
+
+<h2>5. Functional dependencies and normalisation</h2>
+<h3>Why normalise</h3>
+<p>A table that mixes several facts repeats data, which causes <b>anomalies</b>: update (change in one place, not another), insert (can't add a department without an employee), delete (deleting the last employee loses the department). Normalisation splits tables so each fact is stored once.</p>
+<h3>Functional dependencies</h3>
+<p>X → Y means equal X values force equal Y values. <b>Armstrong's axioms</b>: reflexivity (Y ⊆ X ⇒ X → Y), augmentation (X → Y ⇒ XZ → YZ), transitivity. Derived: union, decomposition, pseudo-transitivity.</p>
+<p><b>Attribute closure X⁺</b>: start with X and keep adding the right side of any FD whose left side is inside. X is a superkey iff X⁺ contains all attributes.</p>
+<p><b>Finding candidate keys</b>: attributes that never appear on any right side must be in every key. Start from them, compute the closure, and add attributes as needed. Example: R(A, B, C, D, E) with A → B, BC → E, ED → A. C and D never appear on the right, so every key contains CD. (CD)⁺ = CD; try adding one attribute: ACD⁺ = all, BCD⁺ = all, CDE⁺ = all. Candidate keys: <b>ACD, BCD, CDE</b>. Prime attributes: all five.</p>
+<p><b>Minimal (canonical) cover</b>: split right sides into single attributes, remove extraneous left-side attributes, remove redundant FDs.</p>
+<h3>Normal forms</h3>
+<table border="1" cellpadding="4">
+<tr><th>Form</th><th>Condition</th></tr>
+<tr><td>1NF</td><td>all attributes atomic (no repeating groups or multivalued attributes)</td></tr>
+<tr><td>2NF</td><td>1NF, and no <b>partial dependency</b>: no non-prime attribute depends on a proper subset of a candidate key</td></tr>
+<tr><td>3NF</td><td>for every non-trivial X → A: X is a superkey <b>or</b> A is prime (no transitive dependency of a non-prime attribute on a key)</td></tr>
+<tr><td>BCNF</td><td>for every non-trivial X → A: X is a superkey</td></tr>
+<tr><td>4NF</td><td>BCNF and no non-trivial multivalued dependency except from superkeys</td></tr>
+</table>
+<p>To find the highest normal form, check each FD against the conditions from BCNF downward. In the example above, every attribute is prime, so it's in 3NF; but A → B has A not a superkey, so it isn't in BCNF. A relation with only two attributes is always in BCNF.</p>
+<h3>Decomposition</h3>
+<ul>
+<li><b>Lossless join</b>: R into R1, R2 is lossless iff R1 ∩ R2 → R1 or R1 ∩ R2 → R2 (the common attributes are a key of one side). A lossy decomposition produces spurious tuples when joined back.</li>
+<li><b>Dependency preserving</b>: every FD can be checked within a single piece (the union of the projected FDs implies the original set).</li>
+<li>3NF decomposition can always be both lossless and dependency preserving. BCNF can always be lossless, but not always dependency preserving.</li>
+</ul>
+
+<h2>6. File organisation and indexing</h2>
+<ul>
+<li>Blocking factor bfr = ⌊block size / record size⌋. Blocks = ⌈records / bfr⌉. Unordered file: linear search, average b/2 block accesses. Sorted file: binary search, ⌈log₂ b⌉.</li>
+<li><b>Primary index</b>: on the ordering key field of a sorted file, one entry per block (sparse). <b>Clustering index</b>: on a non-key ordering field. <b>Secondary index</b>: on a non-ordering field, one entry per record (dense).</li>
+<li>A <b>multi-level index</b> indexes the index until the top fits in one block.</li>
+<li><b>Example</b>: 30,000 records of 100 B, 1024 B blocks: bfr = 10, 3000 blocks, binary search 12 accesses. A primary index with 15 B entries (9 B key + 6 B pointer): 68 entries per block, 45 index blocks, binary search 6 accesses + 1 for the data block = 7.</li>
+</ul>
+<h3>B-trees and B+ trees</h3>
+<ul>
+<li>Balanced search trees with high fan-out to minimise disk accesses. In a B-tree of order p, each internal node has at most p children and p − 1 keys, and at least ⌈p/2⌉ children (except the root).</li>
+<li><b>B+ tree</b>: all data pointers at the leaves; internal nodes only guide the search; leaves are linked for range queries. More keys fit in internal nodes, so B+ trees are shallower.</li>
+<li><b>Order from block size</b>: an internal node of order p holds p child pointers and p − 1 keys: p·P + (p − 1)·K ≤ B. With B = 1024, P = 6, K = 9: 15p − 9 ≤ 1024 → p = 68.</li>
+<li>Height h holds at most p<sup>h</sup> leaves; the minimum height for n keys is about log<sub>p</sub> n. Insertion splits full nodes (the middle key goes up); deletion merges or redistributes.</li>
+</ul>
+
+<h2>7. Transactions and concurrency control</h2>
+<p><b>ACID</b>: atomicity (all or nothing: undo logs), consistency, isolation (as if alone: concurrency control), durability (survives crashes: redo logs).</p>
+<h3>Serializability</h3>
+<p>A schedule interleaves operations of several transactions. It's <b>serializable</b> if equivalent to some serial order.</p>
+<ul>
+<li>Two operations <b>conflict</b> if they're in different transactions, touch the same item and at least one is a write (RW, WR, WW).</li>
+<li><b>Conflict serializable</b> iff the <b>precedence graph</b> (edge Ti → Tj when an operation of Ti conflicts with a later one of Tj) has no cycle. The equivalent serial orders are the topological orders of that graph.</li>
+<li><b>View serializable</b>: same reads-from relationships and final writes as a serial schedule. Every conflict-serializable schedule is view serializable; a view-serializable schedule that isn't conflict serializable must contain a <b>blind write</b>. Testing view serializability is NP-complete.</li>
+</ul>
+<h3>Recoverability (from strongest to weakest)</h3>
+<ul>
+<li><b>Strict</b>: no transaction reads or overwrites an item until the last writer of it commits or aborts.</li>
+<li><b>Cascadeless</b> (avoids cascading aborts): transactions read only committed data.</li>
+<li><b>Recoverable</b>: if Tj reads from Ti, Ti commits before Tj commits.</li>
+</ul>
+<p>Strict ⊂ cascadeless ⊂ recoverable. These are independent of serializability.</p>
+<h3>Protocols</h3>
+<ul>
+<li><b>Two-phase locking (2PL)</b>: a growing phase (acquire locks) then a shrinking phase (release only). Guarantees conflict serializability, but <b>not</b> freedom from deadlock or cascading aborts. <b>Strict 2PL</b> holds exclusive locks until commit (cascadeless, strict schedules); <b>rigorous 2PL</b> holds all locks until commit.</li>
+<li><b>Timestamp ordering</b>: older transactions go first; a conflicting operation that arrives "too late" aborts its transaction. Conflict serializable and deadlock-free (no waiting), but can starve. <b>Thomas write rule</b> ignores obsolete writes and allows some view-serializable schedules.</li>
+<li>Deadlock prevention with timestamps: <b>wait-die</b> (an older transaction waits for a younger one; a younger one requesting from an older one dies) and <b>wound-wait</b> (an older transaction wounds, i.e. aborts, the younger; a younger one waits).</li>
+</ul>
+
+<h2>Traps</h2>
+<ul>
+<li>NULL comparisons are unknown, not false; NOT IN with a NULL in the list returns nothing.</li>
+<li>2PL doesn't prevent deadlocks.</li>
+<li>Third normal form allows X → A where A is prime even if X isn't a key.</li>
+<li>Projection in relational algebra removes duplicates; SQL SELECT doesn't.</li>
+<li>B+ tree order: count pointers and keys exactly as the question defines them (leaf nodes often hold record pointers plus one sibling pointer).</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>R(A, B, C) with A → B, B → C. Highest normal form?
+<details><summary>answer</summary>2NF: the key is A (single attribute, so no partial dependency), but B → C is transitive with B not a superkey and C not prime.</details></li>
+<li>Schedule r1(A) w2(A) r2(B) w1(B). Conflict serializable?
+<details><summary>answer</summary>No: T1 → T2 (on A) and T2 → T1 (on B) form a cycle.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul><li><a href="../remember/13_databases.html">Remember sheet</a> → <a href="../questions/13_databases.html">important questions</a> → DBMS PYQs.</li></ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

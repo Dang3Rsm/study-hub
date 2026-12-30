@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Remember: COA</title></head>
+<body>
+<p><a href="index.html">Remember sheets</a> | <a href="../readings/07_computer_organization.html">Reading</a> | <a href="../questions/07_computer_organization.html">Questions</a> | <a href="../practice/flashcards.html">Flashcards</a></p>
+<hr>
+<h1>Remember: Computer Organization and Architecture</h1>
+<h2>Performance and instructions</h2>
+<dl>
+<dt>CPU time equation</dt><dd>Instruction count × CPI × clock period.</dd>
+<dt>Average CPI from an instruction mix</dt><dd>Σ (fraction × CPI of class).</dd>
+<dt>Expanding opcode rule</dt><dd>One-address instructions possible = (unused opcode patterns of the longer format) × 2<sup>bits freed</sup>.</dd>
+<dt>Memory accesses to get the operand: immediate, direct, indirect, register indirect</dt><dd>0, 1, 2, 1.</dd>
+<dt>Addressing mode for position-independent code / arrays / pointers</dt><dd>PC-relative / indexed (base + index) / register indirect.</dd>
+<dt>Horizontal vs vertical microprogramming</dt><dd>Horizontal: 1 bit per signal, wide, fast, parallel. Vertical: encoded fields, narrow, needs decoding, slower.</dd>
+<dt>Bits needed in a vertical field for k mutually exclusive signals</dt><dd>⌈log₂(k + 1)⌉ (one code for "none").</dd>
+<dt>Hardwired vs microprogrammed control</dt><dd>Hardwired: fast, inflexible (RISC). Microprogrammed: flexible, slower (CISC).</dd>
+</dl>
+<h2>Pipelining</h2>
+<dl>
+<dt>Time for n instructions on a k-stage pipeline</dt><dd>(k + n − 1) × τ.</dd>
+<dt>Pipeline cycle time with unequal stages</dt><dd>max(stage delay) + latch delay.</dd>
+<dt>Ideal speedup (equal stages) and its limit</dt><dd>nk/(k + n − 1) → k.</dd>
+<dt>Effective CPI with stalls</dt><dd>1 + average stall cycles per instruction (e.g. branch fraction × penalty).</dd>
+<dt>Speedup of a balanced pipeline with stalls</dt><dd>depth / (1 + stalls per instruction).</dd>
+<dt>Three hazard types</dt><dd>Structural, data, control.</dd>
+<dt>RAW, WAR, WAW</dt><dd>True dependence; anti-dependence; output dependence (WAR/WAW removed by renaming).</dd>
+<dt>Load-use hazard in a 5-stage pipeline with forwarding</dt><dd>1 stall cycle still needed.</dd>
+</dl>
+<h2>Caches and memory</h2>
+<dl>
+<dt>Address split</dt><dd>Tag | index (line or set) | offset (log₂ block size).</dd>
+<dt>Index bits for direct-mapped / k-way / fully associative</dt><dd>log₂(lines) / log₂(lines/k) / 0.</dd>
+<dt>Line for a block in direct-mapped; set in set-associative</dt><dd>block mod lines; block mod sets.</dd>
+<dt>Tag directory size</dt><dd>Lines × (tag + valid + dirty + replacement bits).</dd>
+<dt>AMAT</dt><dd>Hit time + miss rate × miss penalty.</dd>
+<dt>Two-level hierarchical access time</dt><dd>t₁ + (1 − h₁)t₂.</dd>
+<dt>Two-level simultaneous access time</dt><dd>h₁t₁ + (1 − h₁)t₂.</dd>
+<dt>Three Cs of misses</dt><dd>Compulsory, capacity, conflict (no conflict misses in fully associative).</dd>
+<dt>Write-through vs write-back</dt><dd>Through: every write to memory. Back: only on eviction of dirty blocks.</dd>
+<dt>Comparators needed in a k-way set-associative cache</dt><dd>k (one per way), each tag-width wide.</dd>
+<dt>Address bits: byte-addressable 2<sup>n</sup> bytes</dt><dd>n (word-addressable with 2<sup>w</sup>-byte words: n − w).</dd>
+<dt>Locality types</dt><dd>Temporal (reuse soon) and spatial (neighbours soon).</dd>
+</dl>
+<h2>Disk and I/O</h2>
+<dl>
+<dt>Disk capacity</dt><dd>Surfaces × tracks × sectors × bytes per sector.</dd>
+<dt>Average rotational latency</dt><dd>Half a rotation: (60/rpm)/2 seconds.</dd>
+<dt>Disk access time</dt><dd>Seek + rotational latency + transfer.</dd>
+<dt>DMA burst vs cycle stealing</dt><dd>Burst: holds the bus for the whole block. Cycle stealing: one bus cycle at a time, interleaved with the CPU.</dd>
+<dt>Fraction of CPU time blocked by cycle-stealing DMA</dt><dd>(bus time per unit transferred) / (time between units from the device).</dd>
+<dt>Polling vs interrupts</dt><dd>Polling: CPU busy-checks. Interrupt: device signals; CPU saves state and runs the ISR.</dd>
+</dl>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

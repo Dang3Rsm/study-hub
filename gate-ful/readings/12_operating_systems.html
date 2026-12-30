@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>12 · Operating Systems</title></head>
+<body>
+<p><a href="index.html">Readings</a> | <a href="../remember/12_operating_systems.html">Remember sheet</a> | <a href="../questions/12_operating_systems.html">Important questions</a> | prev: <a href="11_compiler_design.html">11</a> | next: <a href="13_databases.html">13 DBMS</a></p>
+<hr>
+<h1>12 · Operating Systems</h1>
+<p><i>Weight: about 8–10 marks. Scheduling, synchronisation, deadlock, paging and page replacement are asked every year, mostly as numericals. Prerequisites: <a href="07_computer_organization.html">COA</a> (memory, caches, disks). Drill with <code>python3 practice/drills.py</code>.</i></p>
+
+<h2>Syllabus</h2>
+<p>System calls, processes, threads, inter-process communication, concurrency and synchronisation. Deadlock. CPU and I/O scheduling. Memory management and virtual memory. File systems.</p>
+
+<h2>1. What an OS does</h2>
+<p>The OS shares the hardware safely among programs. The CPU runs in <b>user mode</b> (restricted) or <b>kernel mode</b> (full access). A program asks the OS for services through <b>system calls</b> (fork, exec, read, write, open), which switch to kernel mode via a trap. Interrupts (from devices) and exceptions (like division by zero) also enter the kernel.</p>
+
+<h2>2. Processes and threads</h2>
+<ul>
+<li>A <b>process</b> is a program in execution: code, data, heap, stack, registers, open files, described by a process control block (PCB).</li>
+<li>States: new → <b>ready</b> → <b>running</b> → (waiting/blocked on I/O → ready) → terminated. Running → ready happens on preemption (timer interrupt).</li>
+<li>A <b>context switch</b> saves one process's state and loads another's: pure overhead.</li>
+<li><b>fork()</b> creates a copy of the calling process; it returns 0 in the child and the child's PID in the parent. n fork() calls in sequence create <b>2<sup>n</sup></b> processes in total (2<sup>n</sup> − 1 new children). With fork() inside conditions like <code>if (fork() &amp;&amp; fork())</code>, trace each process separately with a tree.</li>
+<li><b>Threads</b> within a process share code, data, heap and open files; each has its own stack, registers and PC. Switching threads is cheaper than switching processes. User-level threads are invisible to the kernel (one blocking call blocks all of them in a many-to-one model); kernel-level threads are scheduled by the OS.</li>
+<li>Zombie: finished but not yet waited for by its parent. Orphan: its parent died (adopted by init).</li>
+</ul>
+
+<h2>3. CPU scheduling</h2>
+<p>Definitions for each process: <b>turnaround time</b> = completion − arrival; <b>waiting time</b> = turnaround − burst; <b>response time</b> = first run − arrival.</p>
+<table border="1" cellpadding="4">
+<tr><th>Algorithm</th><th>Rule</th><th>Preemptive?</th><th>Note</th></tr>
+<tr><td>FCFS</td><td>in arrival order</td><td>no</td><td>convoy effect (short jobs behind a long one)</td></tr>
+<tr><td>SJF</td><td>shortest burst next</td><td>no</td><td>optimal average waiting time among non-preemptive; needs burst knowledge</td></tr>
+<tr><td>SRTF</td><td>shortest remaining time</td><td>yes</td><td>optimal average waiting time overall; starvation possible</td></tr>
+<tr><td>Priority</td><td>highest priority next</td><td>either</td><td>starvation; fix with <b>aging</b></td></tr>
+<tr><td>Round robin</td><td>each gets a time quantum q in turn</td><td>yes</td><td>good response time; large q → FCFS, tiny q → too many switches</td></tr>
+<tr><td>Multilevel (feedback) queue</td><td>several queues with different policies; jobs move between queues in feedback queues</td><td>yes</td><td>favours interactive jobs</td></tr>
+</table>
+<p><b>Always draw a Gantt chart.</b> Example: P1 (arrival 0, burst 8), P2 (1, 4), P3 (2, 9), P4 (3, 5).</p>
+<ul>
+<li>FCFS: P1 0–8, P2 8–12, P3 12–21, P4 21–26. Waiting: 0, 7, 10, 18 → average <b>8.75</b>.</li>
+<li>Non-preemptive SJF: P1 0–8 (only one ready at 0), then P2 8–12, P4 12–17, P3 17–26. Waiting: 0, 7, 15, 9 → average <b>7.75</b>.</li>
+<li>SRTF: P1 0–1, P2 1–5, P4 5–10, P1 10–17, P3 17–26. Waiting: P1 9, P2 0, P3 15, P4 2 → average <b>6.5</b>.</li>
+</ul>
+<p>For round robin, the convention matters when a new process arrives at the same moment one is preempted: the usual GATE convention puts the newly arrived process in the queue <b>before</b> the preempted one. Check the question's wording.</p>
+
+<h2>4. Synchronisation</h2>
+<h3>The problem</h3>
+<p>Two threads run <code>count = count + 1</code>. That is three steps (load, add, store), and if they interleave, one update is lost. A <b>race condition</b> is when the result depends on timing. The code that touches shared data is a <b>critical section</b>. A solution must give:</p>
+<ol>
+<li><b>Mutual exclusion</b>: at most one process inside at a time.</li>
+<li><b>Progress</b>: if nobody is inside, a process that wants to enter can't be blocked forever by processes not interested.</li>
+<li><b>Bounded waiting</b>: a limit on how many times others can enter before a waiting process does (no starvation).</li>
+</ol>
+<p><b>Peterson's solution</b> (two processes, using flag[i] and turn) satisfies all three. Many GATE questions show a variant with one variable missing: check each property by finding a bad interleaving. Strict alternation with a single turn variable gives mutual exclusion but violates progress.</p>
+<p>Hardware help: <b>test-and-set</b> and <b>compare-and-swap</b> are atomic instructions. A simple spinlock using test-and-set gives mutual exclusion and progress but not bounded waiting. Disabling interrupts works only on a single processor.</p>
+<h3>Semaphores</h3>
+<p>An integer S with two atomic operations: <b>wait/P</b>: S = S − 1, and block if S &lt; 0; <b>signal/V</b>: S = S + 1, and wake a waiting process if any. A <b>binary semaphore</b> (mutex) is initialised to 1; a <b>counting semaphore</b> to the number of available resources. With a negative value, |S| is the number of processes waiting. Semaphore arithmetic questions: start from the initial value and apply each P (−1) and V (+1). Starting at 10, after 6 P and 4 V operations the value is 8.</p>
+<ul>
+<li><b>Producer-consumer (bounded buffer of n)</b>: semaphores empty = n, full = 0, mutex = 1. Producer: wait(empty); wait(mutex); add; signal(mutex); signal(full). Consumer: wait(full); wait(mutex); remove; signal(mutex); signal(empty). Swapping the two waits (mutex first) can deadlock.</li>
+<li><b>Readers-writers</b>: many readers may read together; writers need exclusive access. The first-readers version can starve writers.</li>
+<li><b>Dining philosophers</b>: everyone picking up the left fork first can deadlock; fixes include an asymmetric order, or allowing at most 4 philosophers to sit.</li>
+<li><b>Monitors</b>: a language construct where only one process is active inside at a time, with condition variables (wait/signal).</li>
+</ul>
+
+<h2>5. Deadlock</h2>
+<p>A set of processes each waiting for a resource held by another in the set. It needs all four <b>Coffman conditions</b>: mutual exclusion, hold and wait, no preemption, circular wait. Break any one to <b>prevent</b> it (for example, request resources in a fixed global order to kill circular wait).</p>
+<ul>
+<li><b>Avoidance</b> with the <b>Banker's algorithm</b>: Need = Max − Allocation. A state is <b>safe</b> if there's an order in which every process can get its remaining need from Available (plus what earlier processes release). Grant a request only if the resulting state is safe. Unsafe doesn't mean deadlocked; it means deadlock is possible.</li>
+<li><b>Detection</b>: with single-instance resources, a cycle in the wait-for graph means deadlock. With multiple instances, a cycle is necessary but not sufficient: run the detection algorithm (like Banker's with current requests).</li>
+<li><b>Minimum resources for no deadlock</b>: n processes each needing at most k instances of a resource. Deadlock is impossible if the number of instances R ≥ n(k − 1) + 1. Intuition: in the worst case, every process holds k − 1 and waits; one more instance lets someone finish. Example: 3 processes each needing 4 → 3·3 + 1 = 10.</li>
+</ul>
+
+<h2>6. Memory management</h2>
+<h3>Contiguous allocation</h3>
+<p>Placement: first fit, best fit (smallest hole that fits), worst fit (largest hole). Problems: <b>external fragmentation</b> (free memory split into unusable holes; fixed by compaction or paging) and <b>internal fragmentation</b> (unused space inside an allocated block, as with fixed partitions or the last page).</p>
+<h3>Paging</h3>
+<p>Divide the logical address space into fixed-size <b>pages</b> and physical memory into <b>frames</b> of the same size. A page table maps page number → frame number. Logical address = page number | offset.</p>
+<ul>
+<li>Offset bits = log₂(page size). Page-number bits = logical address bits − offset bits.</li>
+<li><b>Page table size</b> = number of pages × PTE size. 32-bit addresses, 4 KB pages, 4-byte entries: 2²⁰ pages × 4 B = <b>4 MB</b> per process. Too big, hence:</li>
+<li><b>Multi-level paging</b>: page the page table. Choose the levels so each level's table fits in one page. With 4 KB pages and 4 B entries, one page holds 1024 entries = 10 bits of the page number per level. A 32-bit address with 20 page-number bits needs 2 levels.</li>
+<li><b>Inverted page table</b>: one entry per frame (not per page), searched by hashing.</li>
+<li><b>TLB</b>: a small cache of page table entries. Effective access time with a TLB (single-level table): EAT = h(t + m) + (1 − h)(t + 2m), where t is the TLB time and m the memory time. With t = 20, m = 100, h = 0.8: 0.8·120 + 0.2·220 = <b>140 ns</b>. With k-level paging a TLB miss costs k + 1 memory accesses.</li>
+</ul>
+<h3>Segmentation</h3>
+<p>Divides memory into variable-size logical units (code, stack, data). Address = (segment, offset); check offset &lt; limit, then physical = base + offset. Causes external fragmentation; segmentation with paging combines both.</p>
+
+<h2>7. Virtual memory</h2>
+<p>Keep only some pages in memory; load others on demand. Accessing a page not in memory causes a <b>page fault</b>: the OS finds a frame (evicting a page if needed), reads the page from disk, updates the table, and restarts the instruction.</p>
+<ul>
+<li>EAT with page faults = (1 − p)·m + p·(fault service time). Since a fault costs milliseconds and memory nanoseconds, p must be tiny: for m = 200 ns, service 8 ms and a target of 220 ns, p ≤ 2.5 × 10⁻⁶.</li>
+<li><b>Thrashing</b>: too many processes, too few frames each, so the system spends its time paging. The <b>working set</b> model gives each process the frames it's actively using.</li>
+</ul>
+<h3>Page replacement</h3>
+<p>Reference string 7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1 with 3 frames:</p>
+<table border="1" cellpadding="4">
+<tr><th>Algorithm</th><th>Evicts</th><th>Faults</th><th>Note</th></tr>
+<tr><td>FIFO</td><td>the oldest loaded page</td><td>15</td><td>suffers <b>Belady's anomaly</b> (more frames can mean more faults: 1 2 3 4 1 2 5 1 2 3 4 5 gives 9 faults with 3 frames, 10 with 4)</td></tr>
+<tr><td>Optimal</td><td>the page used farthest in the future</td><td>9</td><td>a benchmark; needs the future</td></tr>
+<tr><td>LRU</td><td>the least recently used page</td><td>12</td><td>a stack algorithm: no Belady's anomaly</td></tr>
+</table>
+<p>Count faults with a column per reference showing the frame contents; initial loads into empty frames count as faults. Clock (second chance) approximates LRU with a reference bit.</p>
+
+<h2>8. File systems and disks</h2>
+<ul>
+<li>Allocation: <b>contiguous</b> (fast, external fragmentation), <b>linked</b> (no fragmentation, slow random access; FAT keeps the links in a table), <b>indexed</b> (an index block of pointers).</li>
+<li><b>Unix inode</b>: direct pointers plus single, double and triple indirect pointers. Maximum file size with block size B and pointer size p: let k = B/p pointers per block; max size = (direct + k + k² + k³) × B. With 10 direct, B = 1 KB, p = 4 B: k = 256, so (10 + 256 + 65536 + 16777216) KB ≈ 16 GB.</li>
+<li>Directory structures: single-level, two-level, tree, acyclic graph (links). Hard links share an inode; symbolic links store a path.</li>
+</ul>
+<h3>Disk scheduling</h3>
+<p>Requests on cylinders 98, 183, 37, 122, 14, 124, 65, 67 with the head at 53 (cylinders 0–199):</p>
+<table border="1" cellpadding="4">
+<tr><th>Algorithm</th><th>Rule</th><th>Head movement</th></tr>
+<tr><td>FCFS</td><td>in order</td><td>640</td></tr>
+<tr><td>SSTF</td><td>nearest request next (can starve far requests)</td><td>236</td></tr>
+<tr><td>SCAN (elevator), moving toward 0 first</td><td>go to the end of the disk, then reverse</td><td>53 + 183 = 236</td></tr>
+<tr><td>LOOK, moving toward 0 first</td><td>reverse at the last request instead of the disk end</td><td>39 + 169 = 208</td></tr>
+<tr><td>C-SCAN, moving up</td><td>go up to the end, jump to 0, continue up</td><td>146 + 199 + 37 = 382 (if the return jump counts)</td></tr>
+<tr><td>C-LOOK, moving up</td><td>up to the last request, jump to the lowest request</td><td>130 + 169 + 23 = 322</td></tr>
+</table>
+<p>Check whether the question counts the return jump in C-SCAN/C-LOOK.</p>
+
+<h2>Traps</h2>
+<ul>
+<li>Waiting time = turnaround − burst, not start − arrival (for preemptive algorithms, a process can wait several times).</li>
+<li>Count the initial loads as page faults.</li>
+<li>A TLB miss costs a TLB lookup plus the page table access(es) plus the data access.</li>
+<li>Unsafe state ≠ deadlock.</li>
+<li>Semaphore P on a value of 0 blocks; the value goes negative only in the "counting waiters" implementation.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>How many times is "hello" printed by <code>fork(); fork(); printf("hello");</code>?
+<details><summary>answer</summary>4.</details></li>
+<li>5 processes each need at most 3 tape drives. Minimum drives so that deadlock is impossible?
+<details><summary>answer</summary>5·2 + 1 = 11.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul><li><a href="../remember/12_operating_systems.html">Remember sheet</a> → <a href="../questions/12_operating_systems.html">important questions</a> → OS PYQs. Then <code>python3 practice/drills.py</code> for scheduling, paging and page-replacement drills.</li></ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

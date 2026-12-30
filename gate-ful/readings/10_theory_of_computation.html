@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>10 · Theory of Computation</title></head>
+<body>
+<p><a href="index.html">Readings</a> | <a href="../remember/10_theory_of_computation.html">Remember sheet</a> | <a href="../questions/10_theory_of_computation.html">Important questions</a> | prev: <a href="09_algorithms.html">09</a> | next: <a href="11_compiler_design.html">11 Compiler design</a></p>
+<hr>
+<h1>10 · Theory of Computation (TOC)</h1>
+<p><i>Weight: about 6–9 marks. Highly scoring once the closure and decidability tables are memorised. Prerequisites: sets and logic (<a href="02_discrete_mathematics.html">discrete maths</a>).</i></p>
+
+<h2>Syllabus</h2>
+<p>Regular expressions and finite automata. Context-free grammars and push-down automata. Regular and context-free languages, pumping lemma. Turing machines and undecidability.</p>
+
+<h2>1. The big picture: what can machines with limited memory recognise?</h2>
+<p>A <b>language</b> is a set of strings over an alphabet Σ. Each machine type has a different kind of memory, and more memory means more languages it can recognise:</p>
+<table border="1" cellpadding="4">
+<tr><th>Machine</th><th>Memory</th><th>Languages</th><th>Grammar (Chomsky type)</th><th>Example language</th></tr>
+<tr><td>Finite automaton (DFA/NFA)</td><td>only the current state</td><td>regular</td><td>type 3, regular</td><td>strings ending in 01</td></tr>
+<tr><td>Pushdown automaton (PDA)</td><td>a stack</td><td>context-free (CFL)</td><td>type 2, context-free</td><td>a<sup>n</sup>b<sup>n</sup></td></tr>
+<tr><td>Linear-bounded automaton</td><td>tape as long as the input</td><td>context-sensitive</td><td>type 1</td><td>a<sup>n</sup>b<sup>n</sup>c<sup>n</sup></td></tr>
+<tr><td>Turing machine</td><td>unlimited tape</td><td>recursively enumerable (RE)</td><td>type 0, unrestricted</td><td>the halting problem's language</td></tr>
+</table>
+<p>Regular ⊂ DCFL ⊂ CFL ⊂ context-sensitive ⊂ recursive (decidable) ⊂ RE ⊂ all languages. Every containment is strict.</p>
+<p><b>The intuition for "regular or not"</b>: a finite automaton can only remember a bounded amount. If deciding membership needs an unbounded counter (count a's to match b's), the language is not regular. Counting modulo k, or remembering the last k symbols, is bounded, so it is regular.</p>
+
+<h2>2. Finite automata</h2>
+<h3>DFA</h3>
+<p>A DFA is (Q, Σ, δ, q₀, F): states, alphabet, a transition function giving exactly one next state for each state and symbol, a start state and accepting states. It reads the input once and accepts if it ends in F.</p>
+<p><b>Designing a DFA</b>: decide what you need to remember about the prefix read so far; each distinct "memory" is a state.</p>
+<ul>
+<li>Binary numbers divisible by k: remember the value mod k; reading bit b takes r to (2r + b) mod k. k states.</li>
+<li>Strings ending in 01: remember how much of "01" the end of the input matches: 3 states.</li>
+<li>Even number of 0s and even number of 1s: remember both parities: 4 states.</li>
+<li>Third symbol from the end is 1: must remember the last 3 symbols: 2³ = 8 states in the minimal DFA (an NFA needs only 4). In general, n-th from the end needs 2<sup>n</sup> DFA states.</li>
+<li>Strings with exactly two 1s: counts 0, 1, 2, and "too many" (a dead state): 4 states. Don't forget dead states in minimal <b>complete</b> DFAs.</li>
+</ul>
+<h3>NFA and equivalence</h3>
+<p>An NFA may have several (or zero) next states and ε-moves; it accepts if <b>any</b> path accepts. NFAs are no more powerful than DFAs: the <b>subset construction</b> makes a DFA whose states are sets of NFA states, so an n-state NFA gives at most 2<sup>n</sup> DFA states.</p>
+<h3>Minimisation</h3>
+<p>Two states are equivalent if no suffix distinguishes them (one accepts, the other rejects). Merge equivalent states (table-filling or partition refinement: start with {F, Q − F} and split groups until stable). The minimal DFA is unique. <b>Myhill-Nerode</b>: the number of states of the minimal DFA equals the number of classes of strings that no suffix can tell apart; infinitely many classes means not regular.</p>
+<p>Mealy machines (output on transitions) and Moore machines (output on states) are the same power; converting Mealy to Moore may add states.</p>
+
+<h2>3. Regular expressions</h2>
+<p>Built from symbols, ε, ∅ with union (+), concatenation and star (*). Every regex has an equivalent NFA and vice versa (Kleene's theorem). Useful identities:</p>
+<ul>
+<li>(a + b)* = (a*b*)* = (a* + b*)*: all strings.</li>
+<li>(ab)*a = a(ba)*. (a*)* = a*. ε* = ε. ∅* = ε. a∅ = ∅.</li>
+<li>Arden's theorem: R = Q + RP has the solution R = QP* (if ε ∉ P). Used to get a regex from a DFA.</li>
+</ul>
+<p>Check a regex claim by testing small strings: does it include ε? the string "ba"? Most MCQs fall to a short counterexample.</p>
+
+<h2>4. Proving a language is not regular</h2>
+<p><b>Pumping lemma</b>: if L is regular, there's a p such that every s ∈ L with |s| ≥ p splits as s = xyz with |xy| ≤ p, |y| ≥ 1, and xy<sup>i</sup>z ∈ L for all i ≥ 0. To show L is <b>not</b> regular, pick s cleverly and show every split fails. For a<sup>n</sup>b<sup>n</sup>, take a<sup>p</sup>b<sup>p</sup>: y lies within the a's, so pumping changes the number of a's only.</p>
+<p>Non-regular (memorise): a<sup>n</sup>b<sup>n</sup>; balanced parentheses; ww<sup>R</sup> (palindromes); a<sup>n²</sup>; a<sup>prime</sup>; strings with equal numbers of a's and b's.
+Regular even though it looks like counting: a<sup>m</sup>b<sup>n</sup> (no relation); strings with equal numbers of "ab" and "ba" substrings; a<sup>n</sup>b<sup>n</sup> with n ≤ 1000 (finite languages are regular).</p>
+
+<h2>5. Context-free grammars and PDAs</h2>
+<p>A CFG has rules A → string of variables and terminals. S → aSb | ε generates a<sup>n</sup>b<sup>n</sup>. A <b>derivation</b> replaces variables step by step; a <b>parse tree</b> shows the structure. A grammar is <b>ambiguous</b> if some string has two parse trees (or two leftmost derivations). E → E + E | E * E | id is ambiguous; fixing precedence with levels (E → E + T | T, T → T * F | F) removes it. Some CFLs are <b>inherently ambiguous</b> (every grammar for them is ambiguous). Ambiguity of a CFG is undecidable.</p>
+<ul>
+<li><b>Chomsky normal form</b>: rules A → BC or A → a. A string of length n has a derivation of exactly <b>2n − 1</b> steps. CYK parsing in O(n³).</li>
+<li><b>Greibach normal form</b>: A → a followed by variables; derivation length n.</li>
+<li>Simplification: remove ε-rules, unit rules and useless symbols.</li>
+</ul>
+<p>A <b>PDA</b> is an NFA plus a stack. Nondeterministic PDAs recognise exactly the CFLs. <b>Deterministic</b> PDAs are weaker: DCFLs ⊂ CFLs. ww<sup>R</sup> is a CFL but not a DCFL (the machine can't tell where the middle is); wcw<sup>R</sup> (with a centre marker) is a DCFL. Every DCFL has an unambiguous grammar.</p>
+<p>Non-context-free (memorise): a<sup>n</sup>b<sup>n</sup>c<sup>n</sup>; ww (copy); a<sup>n²</sup>; a<sup>prime</sup>; a<sup>i</sup>b<sup>j</sup>c<sup>k</sup> with i = j = k. Context-free: a<sup>n</sup>b<sup>n</sup>c<sup>m</sup>; a<sup>i</sup>b<sup>j</sup>c<sup>k</sup> with i = j <b>or</b> j = k (a union of two CFLs); ww<sup>R</sup>; a<sup>n</sup>b<sup>m</sup> with n ≠ m. Intuition: one stack can match one pair of counts at a time.</p>
+
+<h2>6. Closure properties (memorise this table)</h2>
+<table border="1" cellpadding="4">
+<tr><th>Operation</th><th>Regular</th><th>DCFL</th><th>CFL</th><th>Recursive</th><th>RE</th></tr>
+<tr><td>Union</td><td>yes</td><td>no</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>Intersection</td><td>yes</td><td>no</td><td>no</td><td>yes</td><td>yes</td></tr>
+<tr><td>Complement</td><td>yes</td><td>yes</td><td>no</td><td>yes</td><td>no</td></tr>
+<tr><td>Concatenation</td><td>yes</td><td>no</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>Kleene star</td><td>yes</td><td>no</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>Intersection with a regular language</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>Reversal</td><td>yes</td><td>no</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>Homomorphism</td><td>yes</td><td>no</td><td>yes</td><td>no</td><td>yes</td></tr>
+<tr><td>Inverse homomorphism</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+</table>
+<p>Why CFLs aren't closed under intersection: a<sup>n</sup>b<sup>n</sup>c<sup>m</sup> ∩ a<sup>m</sup>b<sup>n</sup>c<sup>n</sup> = a<sup>n</sup>b<sup>n</sup>c<sup>n</sup>. Complement then fails too, since intersection = complement of the union of complements. RE isn't closed under complement because if both L and its complement are RE, L is recursive.</p>
+<p>A subset of a regular language need not be regular (a<sup>n</sup>b<sup>n</sup> ⊂ a*b*). A finite union of regular languages is regular; an infinite union need not be.</p>
+
+<h2>7. Turing machines and decidability</h2>
+<p>A Turing machine has a finite control and an infinite tape it can read, write and move on. Variants (multi-tape, nondeterministic) have the same power. The <b>Church-Turing thesis</b>: anything computable by an algorithm is computable by a TM.</p>
+<ul>
+<li>A language is <b>recursive (decidable)</b> if some TM always halts and answers yes or no.</li>
+<li>It's <b>recursively enumerable (semi-decidable)</b> if some TM halts and accepts on every string in it (but may loop forever on strings not in it).</li>
+<li>L is recursive iff both L and its complement are RE.</li>
+<li>The <b>halting problem</b> (does TM M halt on input w?) is RE but undecidable; its complement is not even RE.</li>
+<li><b>Rice's theorem</b>: every non-trivial property of the <i>language</i> a TM recognises is undecidable ("is L(M) empty / finite / regular / equal to Σ*?"). It doesn't apply to properties of the machine itself ("does M have 5 states?", "does M make more than 100 moves on ε?" are decidable).</li>
+<li>Post correspondence problem: undecidable. Used to prove CFG problems undecidable.</li>
+</ul>
+<h3>Decidability table (memorise)</h3>
+<table border="1" cellpadding="4">
+<tr><th>Problem</th><th>Regular</th><th>DCFL</th><th>CFL</th><th>Recursive</th><th>RE</th></tr>
+<tr><td>Membership (w ∈ L?)</td><td>D</td><td>D</td><td>D</td><td>D</td><td>U</td></tr>
+<tr><td>Emptiness (L = ∅?)</td><td>D</td><td>D</td><td>D</td><td>U</td><td>U</td></tr>
+<tr><td>Finiteness</td><td>D</td><td>D</td><td>D</td><td>U</td><td>U</td></tr>
+<tr><td>Universality (L = Σ*?)</td><td>D</td><td>D</td><td>U</td><td>U</td><td>U</td></tr>
+<tr><td>Equivalence (L₁ = L₂?)</td><td>D</td><td>D</td><td>U</td><td>U</td><td>U</td></tr>
+<tr><td>Containment (L₁ ⊆ L₂?)</td><td>D</td><td>U</td><td>U</td><td>U</td><td>U</td></tr>
+<tr><td>Is L regular?</td><td>D (trivially yes)</td><td>D</td><td>U</td><td>U</td><td>U</td></tr>
+<tr><td>Is L₁ ∩ L₂ empty?</td><td>D</td><td>U</td><td>U</td><td>U</td><td>U</td></tr>
+</table>
+<p>D = decidable, U = undecidable. Ambiguity of a CFG: undecidable.</p>
+
+<h2>Traps</h2>
+<ul>
+<li>Minimal DFA questions usually mean <b>complete</b> DFAs, including a dead state.</li>
+<li>"Every subset of a regular language is regular": false.</li>
+<li>Complement of a CFL can be a CFL (it's just not guaranteed); complement of a DCFL is always a DCFL.</li>
+<li>Rice's theorem is about the language, not the machine.</li>
+<li>Finite languages are always regular, however strange they look.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>Minimum states in a DFA accepting binary numbers divisible by 5 (ε counts as 0)?
+<details><summary>answer</summary>5.</details></li>
+<li>Is {a<sup>i</sup>b<sup>j</sup>c<sup>k</sup> : i = j or j = k} context-free? Deterministic context-free?
+<details><summary>answer</summary>Context-free (union of two CFLs), but not a DCFL and inherently ambiguous.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul><li><a href="../remember/10_theory_of_computation.html">Remember sheet</a> → <a href="../questions/10_theory_of_computation.html">important questions</a> → TOC PYQs. Write the closure and decidability tables from memory once a day in the last two weeks.</li></ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Remember: Algorithms</title></head>
+<body>
+<p><a href="index.html">Remember sheets</a> | <a href="../readings/09_algorithms.html">Reading</a> | <a href="../questions/09_algorithms.html">Questions</a> | <a href="../practice/flashcards.html">Flashcards</a></p>
+<hr>
+<h1>Remember: Algorithms</h1>
+<h2>Growth and recurrences</h2>
+<dl>
+<dt>Growth order (slow → fast)</dt><dd>1, log log n, log n, (log n)<sup>k</sup>, n<sup>ε</sup>, n, n log n, n², n³, 2<sup>n</sup>, n!, n<sup>n</sup>.</dd>
+<dt>How to compare two tricky functions</dt><dd>Compare their logarithms.</dd>
+<dt>log(n!)</dt><dd>Θ(n log n).</dd>
+<dt>Harmonic sum 1 + 1/2 + … + 1/n</dt><dd>Θ(log n).</dd>
+<dt>Master theorem: what to compare</dt><dd>f(n) against n<sup>log<sub>b</sub> a</sup>.</dd>
+<dt>Master case 2 result</dt><dd>f = Θ(n<sup>log<sub>b</sub>a</sup> log<sup>k</sup> n) → T = Θ(n<sup>log<sub>b</sub>a</sup> log<sup>k+1</sup> n).</dd>
+<dt>T(n) = T(n−1) + n; T(n) = 2T(n−1) + 1</dt><dd>Θ(n²); Θ(2<sup>n</sup>).</dd>
+<dt>T(n) = 2T(√n) + log n</dt><dd>Θ(log n log log n) (substitute n = 2<sup>m</sup>).</dd>
+<dt>T(n) = T(√n) + 1</dt><dd>Θ(log log n).</dd>
+<dt>Karatsuba and Strassen</dt><dd>Θ(n<sup>log₂3</sup>) ≈ n<sup>1.585</sup>; Θ(n<sup>log₂7</sup>) ≈ n<sup>2.81</sup>.</dd>
+</dl>
+<h2>Searching and sorting</h2>
+<dl>
+<dt>Comparison sort lower bound</dt><dd>Ω(n log n) (decision tree with n! leaves).</dd>
+<dt>Stable sorts among the common ones</dt><dd>Bubble, insertion, merge, counting, radix (not selection, quick, heap).</dd>
+<dt>Quicksort worst case and when</dt><dd>Θ(n²): extreme pivots every time (sorted input with first/last pivot).</dd>
+<dt>Sort with fewest swaps</dt><dd>Selection sort (n − 1).</dd>
+<dt>Best sort for nearly sorted input</dt><dd>Insertion sort (time ≈ n + inversions).</dd>
+<dt>Maximum inversions in n elements</dt><dd>n(n−1)/2.</dd>
+<dt>Comparisons to merge sorted lists of sizes m, n (worst)</dt><dd>m + n − 1.</dd>
+<dt>Comparisons to find both min and max</dt><dd>⌈3n/2⌉ − 2.</dd>
+<dt>Comparisons to find the second largest</dt><dd>n + ⌈log₂ n⌉ − 2.</dd>
+<dt>Binary search comparisons (worst)</dt><dd>⌊log₂ n⌋ + 1.</dd>
+</dl>
+<h2>Hashing</h2>
+<dl>
+<dt>Chaining expected search time</dt><dd>Θ(1 + α), α = n/m.</dd>
+<dt>Open addressing expected probes (unsuccessful)</dt><dd>About 1/(1 − α).</dd>
+<dt>Linear vs quadratic probing problem</dt><dd>Primary clustering vs secondary clustering (double hashing avoids both).</dd>
+</dl>
+<h2>Greedy and graphs</h2>
+<dl>
+<dt>Activity selection greedy rule</dt><dd>Earliest finish time first.</dd>
+<dt>Huffman total bits</dt><dd>Sum of all merged node weights (= Σ freq × depth).</dd>
+<dt>BFS / DFS time with adjacency list / matrix</dt><dd>O(V + E) / O(V²).</dd>
+<dt>Back edge in DFS means</dt><dd>A cycle.</dd>
+<dt>Edge types in undirected DFS</dt><dd>Only tree and back edges.</dd>
+<dt>Topological order from DFS</dt><dd>Decreasing finish time (DAGs only).</dd>
+<dt>Kruskal and Prim time</dt><dd>O(E log E); O(E log V) with heap, O(V²) with matrix.</dd>
+<dt>Cut property</dt><dd>The lightest edge crossing a cut is in some MST.</dd>
+<dt>When is the MST unique?</dt><dd>When all edge weights are distinct (sufficient condition).</dd>
+<dt>Dijkstra time; limitation</dt><dd>O((V + E) log V); fails with negative edges.</dd>
+<dt>Bellman-Ford time; extra power</dt><dd>O(VE); handles negative edges and detects negative cycles.</dd>
+<dt>Floyd-Warshall time</dt><dd>O(V³), all pairs.</dd>
+<dt>Shortest paths in a DAG</dt><dd>Relax in topological order: O(V + E), negatives allowed.</dd>
+</dl>
+<h2>Dynamic programming</h2>
+<dl>
+<dt>Two properties needed for DP</dt><dd>Optimal substructure and overlapping subproblems.</dd>
+<dt>DP time formula</dt><dd>Number of states × work per state.</dd>
+<dt>LCS / edit distance time</dt><dd>O(mn).</dd>
+<dt>0/1 knapsack time</dt><dd>O(nW), pseudo-polynomial.</dd>
+<dt>Matrix chain cost of multiplying p×q by q×r</dt><dd>pqr scalar multiplications; the DP is O(n³).</dd>
+<dt>Ways to parenthesise n matrices</dt><dd>Catalan C<sub>n−1</sub>.</dd>
+<dt>Fractional vs 0/1 knapsack</dt><dd>Greedy by value/weight works vs needs DP.</dd>
+</dl>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

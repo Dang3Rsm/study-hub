@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Questions: Theory of Computation</title></head>
+<body>
+<p><a href="index.html">Questions</a> | <a href="../readings/10_theory_of_computation.html">Reading</a> | <a href="../remember/10_theory_of_computation.html">Remember sheet</a></p>
+<hr>
+<h1>Important questions: Theory of Computation</h1>
+<p>Minimal DFA sizes were checked by computing the Myhill-Nerode classes in code.</p>
+
+<h3 id="q1" data-mark>Q1 · NAT · 1 mark · Minimal DFA</h3>
+<p>Minimum number of states in a DFA over {0, 1} accepting all strings that end in 01?</p>
+<details><summary>Answer and solution</summary><p><b>3.</b> States: "nothing useful", "ends in 0", "ends in 01" (accepting).</p></details>
+
+<h3 id="q2" data-mark>Q2 · NAT · 1 mark · Divisibility DFA</h3>
+<p>Minimum states in a DFA accepting binary strings whose value is divisible by 5 (the empty string counts as 0)?</p>
+<details><summary>Answer and solution</summary><p><b>5.</b> One state per remainder.</p></details>
+
+<h3 id="q3" data-mark>Q3 · NAT · 2 marks · n-th from the end</h3>
+<p>Minimum states in a DFA over {0, 1} accepting strings whose third symbol from the right is 1?</p>
+<details><summary>Answer and solution</summary><p><b>8.</b> The DFA must remember the last three symbols: 2³ combinations, all distinguishable.</p></details>
+
+<h3 id="q4" data-mark>Q4 · NAT · 1 mark · Dead state</h3>
+<p>Minimum states in a complete DFA over {0, 1} accepting strings with exactly two 1s?</p>
+<details><summary>Answer and solution</summary><p><b>4.</b> Seen zero, one, two 1s, and a dead state for three or more.</p></details>
+
+<h3 id="q5" data-mark>Q5 · MSQ · 2 marks · Regular or not</h3>
+<p>Which languages are regular?</p>
+<ol type="A"><li>{a<sup>m</sup>b<sup>n</sup> : m, n ≥ 0}</li><li>{a<sup>n</sup>b<sup>n</sup> : n ≥ 0}</li><li>{a<sup>n</sup>b<sup>n</sup> : 0 ≤ n ≤ 1000}</li><li>{w ∈ {0,1}* : w has an even number of 0s and an odd number of 1s}</li></ol>
+<details><summary>Answer and solution</summary><p><b>A, C, D.</b> A is a*b*. C is finite. D needs 4 states (two parities). B needs an unbounded counter.</p></details>
+
+<h3 id="q6" data-mark>Q6 · MSQ · 2 marks · Context-free or not</h3>
+<p>Which are context-free?</p>
+<ol type="A"><li>{a<sup>n</sup>b<sup>n</sup>c<sup>n</sup>}</li><li>{ww<sup>R</sup> : w ∈ {a,b}*}</li><li>{ww : w ∈ {a,b}*}</li><li>{a<sup>n</sup>b<sup>m</sup>c<sup>m</sup>d<sup>n</sup>}</li></ol>
+<details><summary>Answer and solution</summary><p><b>B, D.</b> D nests: push a's, push b's, pop with c's, pop with d's. A and C need two independent matches.</p></details>
+
+<h3 id="q7" data-mark>Q7 · MSQ · 2 marks · Closure</h3>
+<p>Which statements are true?</p>
+<ol type="A"><li>The complement of a CFL is always a CFL.</li><li>The intersection of a CFL and a regular language is a CFL.</li><li>The complement of a DCFL is a DCFL.</li><li>RE languages are closed under complement.</li></ol>
+<details><summary>Answer and solution</summary><p><b>B, C.</b></p></details>
+
+<h3 id="q8" data-mark>Q8 · MSQ · 2 marks · Decidability</h3>
+<p>Which problems are decidable?</p>
+<ol type="A"><li>Is a given CFG's language empty?</li><li>Do two CFGs generate the same language?</li><li>Is a given CFG ambiguous?</li><li>Is a given string in the language of a given CFG?</li></ol>
+<details><summary>Answer and solution</summary><p><b>A, D.</b></p></details>
+
+<h3 id="q9" data-mark>Q9 · MCQ · 2 marks · Rice's theorem</h3>
+<p>Which is decidable for an arbitrary Turing machine M?</p>
+<ol type="A"><li>Is L(M) empty?</li><li>Is L(M) regular?</li><li>Does M have more than 10 states?</li><li>Does M accept the string 0101?</li></ol>
+<details><summary>Answer and solution</summary><p><b>C.</b> It's a property of the machine's description, not of its language. A and B fall under Rice's theorem; D is the acceptance problem.</p></details>
+
+<h3 id="q10" data-mark>Q10 · NAT · 1 mark · CNF derivation</h3>
+<p>A grammar is in Chomsky normal form. How many steps does a derivation of a string of length 10 take?</p>
+<details><summary>Answer and solution</summary><p><b>19.</b> 2n − 1: n − 1 steps of A → BC to make n variables, then n steps of A → a.</p></details>
+
+<h3 id="q11" data-mark>Q11 · MCQ · 1 mark · Regular expressions</h3>
+<p>Which regular expression is <b>not</b> equal to (a + b)*?</p>
+<ol type="A"><li>(a*b*)*</li><li>(a* + b*)*</li><li>a*(ba*)*</li><li>(ab)*</li></ol>
+<details><summary>Answer and solution</summary><p><b>D.</b> (ab)* doesn't contain "a". C is all strings (any string is a block of a's, then blocks each starting with b).</p></details>
+
+<h3 id="q12" data-mark>Q12 · MCQ · 2 marks · Recursive vs RE</h3>
+<p>L is RE and its complement is RE. Then L is:</p>
+<ol type="A"><li>regular</li><li>context-free</li><li>recursive</li><li>RE but not necessarily recursive</li></ol>
+<details><summary>Answer and solution</summary><p><b>C.</b> Run both recognisers in parallel; one of them halts on every input.</p></details>
+
+<h3 id="q13" data-mark>Q13 · NAT · 2 marks · NFA to DFA</h3>
+<p>An NFA has 4 states. What is the maximum number of states in the DFA produced by the subset construction (including the empty set state)?</p>
+<details><summary>Answer and solution</summary><p><b>16.</b> 2⁴.</p></details>
+
+<h3 id="q14" data-mark>Q14 · MCQ · 1 mark · DCFL</h3>
+<p>Which language is a CFL but not a DCFL?</p>
+<ol type="A"><li>{a<sup>n</sup>b<sup>n</sup>}</li><li>{wcw<sup>R</sup>}</li><li>{ww<sup>R</sup>}</li><li>{a<sup>n</sup>b<sup>2n</sup>}</li></ol>
+<details><summary>Answer and solution</summary><p><b>C.</b> Without a centre marker, a deterministic PDA can't know when to switch from pushing to popping.</p></details>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

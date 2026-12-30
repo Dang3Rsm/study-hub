@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>06 · Digital Logic</title></head>
+<body>
+<p><a href="index.html">Readings</a> | <a href="../remember/06_digital_logic.html">Remember sheet</a> | <a href="../questions/06_digital_logic.html">Important questions</a> | prev: <a href="05_probability_statistics.html">05</a> | next: <a href="07_computer_organization.html">07 COA</a></p>
+<hr>
+<h1>06 · Digital Logic</h1>
+<p><i>Weight: about 3–6 marks. Easy and very scoring. Prerequisites: propositional logic (<a href="02_discrete_mathematics.html">02</a> §1). Foundation for COA.</i></p>
+
+<h2>Syllabus</h2>
+<p>Boolean algebra. Combinational and sequential circuits. Minimisation. Number representations and computer arithmetic (fixed and floating point).</p>
+
+<h2>1. Number systems</h2>
+<p>In base b, each position is worth a power of b: 157 in octal = 1·64 + 5·8 + 7 = 111 in decimal. Hex 2AF = 2·256 + 10·16 + 15 = 687.</p>
+<ul>
+<li><b>Decimal → base b</b>: divide repeatedly by b and read the remainders bottom-up. For fractions, multiply by b repeatedly and read the integer parts top-down (0.625 = 0.101 in binary).</li>
+<li><b>Binary ↔ octal/hex</b>: group bits in 3s (octal) or 4s (hex) from the binary point. 1101 0110 = D6 in hex.</li>
+<li>Some decimal fractions (0.1) have infinite binary expansions. That's why 0.1 + 0.2 ≠ 0.3 in floating point.</li>
+<li>Equations like "(123)<sub>b</sub> = (38)<sub>10</sub>": expand: b² + 2b + 3 = 38, so b = 5. Remember every digit must be less than the base.</li>
+</ul>
+
+<h2>2. Signed numbers: why two's complement won</h2>
+<table border="1" cellpadding="4">
+<tr><th>Representation</th><th>−5 in 8 bits</th><th>Range with n bits</th><th>Zeros</th></tr>
+<tr><td>Sign-magnitude</td><td>1000 0101</td><td>−(2<sup>n−1</sup>−1) … 2<sup>n−1</sup>−1</td><td>two (+0, −0)</td></tr>
+<tr><td>1's complement (flip all bits)</td><td>1111 1010</td><td>−(2<sup>n−1</sup>−1) … 2<sup>n−1</sup>−1</td><td>two</td></tr>
+<tr><td><b>2's complement</b> (flip all bits, add 1)</td><td>1111 1011</td><td><b>−2<sup>n−1</sup> … 2<sup>n−1</sup>−1</b></td><td>one</td></tr>
+</table>
+<p><b>Intuition</b>: think of an 8-bit car odometer that wraps from 255 back to 0. Going one step back from 0 shows 255 (1111 1111), so we let that pattern <i>mean</i> −1. Then ordinary binary addition "just works" for negatives too, with no special cases. That's why every modern CPU uses 2's complement.</p>
+<ul>
+<li>Value of an n-bit 2's complement number: the top bit has weight <b>−2<sup>n−1</sup></b>, the rest are positive as usual. 1110 0111 = −128 + 64 + 32 + 4 + 2 + 1 = −25.</li>
+<li>Shortcut to negate: copy bits from the right up to and including the first 1, then flip the rest.</li>
+<li>The range is asymmetric: 8 bits hold −128 to 127. Negating −128 overflows back to −128.</li>
+<li><b>Sign extension</b>: to widen, copy the sign bit (1011 → 1111 1011).</li>
+<li><b>Overflow</b> in signed addition happens only when both operands have the same sign and the result's sign differs. In hardware: carry into the MSB ≠ carry out of the MSB. Adding numbers of opposite signs never overflows.</li>
+</ul>
+<p><b>Other codes</b>: BCD stores each decimal digit in 4 bits (25 = 0010 0101). <b>Gray code</b>: consecutive values differ in exactly one bit (used in K-maps and rotary encoders). Binary to Gray: g = b XOR (b &gt;&gt; 1). Excess-3 = BCD + 3.</p>
+
+<h2>3. Floating point (IEEE 754)</h2>
+<p>Scientific notation in binary: value = (−1)<sup>s</sup> × 1.M × 2<sup>E − bias</sup>. The leading 1 isn't stored (a free bit of precision: the "hidden bit").</p>
+<table border="1" cellpadding="4">
+<tr><th>Format</th><th>Sign</th><th>Exponent</th><th>Mantissa (fraction)</th><th>Bias</th></tr>
+<tr><td>Single (32-bit)</td><td>1</td><td>8</td><td>23</td><td>127</td></tr>
+<tr><td>Double (64-bit)</td><td>1</td><td>11</td><td>52</td><td>1023</td></tr>
+</table>
+<p><b>Why a bias?</b> Storing the exponent as an unsigned number with an offset makes comparison of floats work like comparison of integers (bigger bit patterns mean bigger magnitudes).</p>
+<p><b>Worked example: −12.5 in single precision.</b> 12.5 = 1100.1 in binary = 1.1001 × 2³. Sign 1; exponent 3 + 127 = 130 = 1000 0010; mantissa 1001 followed by zeros. Bits: 1 10000010 10010000…0, which in hex is <b>C1480000</b>.</p>
+<h3>Special values (single precision)</h3>
+<table border="1" cellpadding="4">
+<tr><th>Exponent field</th><th>Mantissa</th><th>Meaning</th></tr>
+<tr><td>0</td><td>0</td><td>±0</td></tr>
+<tr><td>0</td><td>≠ 0</td><td>denormal: 0.M × 2<sup>−126</sup> (gradual underflow)</td></tr>
+<tr><td>1 … 254</td><td>any</td><td>normal: 1.M × 2<sup>E−127</sup></td></tr>
+<tr><td>255</td><td>0</td><td>±∞</td></tr>
+<tr><td>255</td><td>≠ 0</td><td>NaN</td></tr>
+</table>
+<p>Smallest positive normal: 2<sup>−126</sup>. Largest: (2 − 2<sup>−23</sup>) × 2<sup>127</sup> ≈ 3.4 × 10<sup>38</sup>. Smallest positive denormal: 2<sup>−149</sup>. Floating-point addition isn't associative (rounding), and the gap between representable numbers grows with magnitude.</p>
+
+<h2>4. Boolean algebra</h2>
+<ul>
+<li>Identities: x + 0 = x, x·1 = x, x + 1 = 1, x·0 = 0, x + x = x, x + x' = 1, x·x' = 0, (x')' = x.</li>
+<li>Absorption: x + xy = x; x(x + y) = x. Also x + x'y = x + y.</li>
+<li>De Morgan: (x + y)' = x'y'; (xy)' = x' + y'.</li>
+<li><b>Consensus</b>: xy + x'z + yz = xy + x'z (the yz term is redundant). Frequently used to simplify.</li>
+<li><b>Duality</b>: swap + ↔ · and 0 ↔ 1, and a true identity stays true.</li>
+<li>XOR: x ⊕ y = x'y + xy'. Associative and commutative; x ⊕ x = 0, x ⊕ 0 = x, x ⊕ 1 = x'. XNOR is its complement.</li>
+</ul>
+<h3>Canonical forms and counting functions</h3>
+<p>A <b>minterm</b> is an AND of all variables (each plain or complemented) that is 1 for exactly one input row; a function is the OR of its minterms (sum of products, Σm). A <b>maxterm</b> is an OR that is 0 for exactly one row; a function is the AND of its maxterms (product of sums, ΠM). The minterm list and maxterm list are complements of each other.</p>
+<ul>
+<li>Number of Boolean functions of n variables: <b>2<sup>2<sup>n</sup></sup></b> (the truth table has 2<sup>n</sup> rows, each 0 or 1). For n = 2: 16.</li>
+<li><b>Self-dual</b> functions (f equals its dual): 2<sup>2<sup>n−1</sup></sup>. Neutral functions (equal numbers of 0s and 1s): C(2<sup>n</sup>, 2<sup>n−1</sup>).</li>
+<li><b>Functionally complete</b> sets (can build any function): {NAND}, {NOR}, {AND, NOT}, {OR, NOT}, {XOR, AND, 1}. {AND, OR} alone isn't (can't make NOT). Implication with constant 0 is complete (x → 0 = x').</li>
+</ul>
+
+<h2>5. Minimisation with Karnaugh maps</h2>
+<p>A K-map arranges the truth table so that neighbouring cells differ in one variable (rows and columns in Gray order 00, 01, 11, 10, with wrap-around: left edge touches right, top touches bottom). Then grouping adjacent 1s removes the variable that changes inside the group.</p>
+<ol>
+<li>Groups must be rectangles of size 1, 2, 4, 8… (powers of 2), possibly wrapping around edges.</li>
+<li>Make groups as large as possible; use as few groups as possible; overlap is allowed.</li>
+<li>Don't-cares (X) may be included in a group if it helps, but needn't be covered.</li>
+</ol>
+<p>Vocabulary: an <b>implicant</b> is any valid group; a <b>prime implicant</b> (PI) can't be enlarged; an <b>essential prime implicant</b> (EPI) covers some 1 that no other PI covers, so it must appear in every minimal answer.</p>
+<p><b>Example</b>: f(A,B,C,D) = Σm(0, 2, 5, 7, 8, 10, 13, 15). The four corners (0, 2, 8, 10) form one group: B = 0 and D = 0 throughout, giving B'D'. The centre square (5, 7, 13, 15) has B = 1, D = 1, giving BD. So f = B'D' + BD = (B ⊙ D) (XNOR).</p>
+
+<h2>6. Combinational circuits (no memory: output depends only on current inputs)</h2>
+<ul>
+<li><b>Half adder</b>: sum = a ⊕ b, carry = ab. <b>Full adder</b>: sum = a ⊕ b ⊕ c<sub>in</sub>; carry = ab + c<sub>in</sub>(a ⊕ b) (= majority of a, b, c<sub>in</sub>).</li>
+<li><b>Ripple-carry adder</b>: n full adders chained; each waits for the previous carry, so delay grows linearly: O(n). <b>Carry look-ahead</b> computes carries in parallel from generate g<sub>i</sub> = a<sub>i</sub>b<sub>i</sub> and propagate p<sub>i</sub> = a<sub>i</sub> ⊕ b<sub>i</sub> (c<sub>i+1</sub> = g<sub>i</sub> + p<sub>i</sub>c<sub>i</sub>), with roughly constant (or log n) delay at the cost of more gates.</li>
+<li><b>Multiplexer</b> (2<sup>n</sup>:1, n select lines): a switch that routes one of 2<sup>n</sup> inputs to the output. A 2<sup>n</sup>:1 MUX implements <b>any</b> function of n variables (put the truth table on the inputs), and with one variable fed to the data inputs, any function of n + 1 variables.</li>
+<li><b>Decoder</b> (n to 2<sup>n</sup>): exactly one output line is active, the one numbered by the input. A decoder plus OR gates implements any function (OR together its minterm outputs).</li>
+<li><b>Encoder</b> (2<sup>n</sup> to n) and <b>priority encoder</b> (outputs the index of the highest-priority active input).</li>
+<li>Larger MUXes from smaller: to build 64:1 from 4:1 needs 16 + 4 + 1 = 21 4:1 MUXes (each level divides by 4).</li>
+<li><b>Propagation delay</b>: the circuit's delay is the longest path (critical path) from any input to any output, counting gate delays.</li>
+</ul>
+
+<h2>7. Sequential circuits (with memory)</h2>
+<p>Outputs depend on inputs <i>and</i> stored state. The basic memory element stores one bit.</p>
+<ul>
+<li>A <b>latch</b> is level-triggered (transparent while enabled). A <b>flip-flop</b> is edge-triggered (samples only at the clock edge), which makes synchronous design predictable.</li>
+</ul>
+<table border="1" cellpadding="4">
+<tr><th>Flip-flop</th><th>Behaviour</th><th>Characteristic equation (Q⁺ = next state)</th></tr>
+<tr><td>SR</td><td>S sets, R resets; S = R = 1 forbidden</td><td>Q⁺ = S + R'Q (with SR = 0)</td></tr>
+<tr><td>JK</td><td>like SR, but J = K = 1 toggles</td><td>Q⁺ = JQ' + K'Q</td></tr>
+<tr><td>D</td><td>copies D</td><td>Q⁺ = D</td></tr>
+<tr><td>T</td><td>T = 1 toggles, T = 0 holds</td><td>Q⁺ = T ⊕ Q</td></tr>
+</table>
+<p><b>Excitation table</b> (reverse question: which inputs cause Q → Q⁺?): for JK: 0→0: J = 0, K = X; 0→1: J = 1, K = X; 1→0: J = X, K = 1; 1→1: J = X, K = 0. For T: T = Q ⊕ Q⁺. For D: D = Q⁺.</p>
+<h3>Counters</h3>
+<ul>
+<li>A mod-N counter needs ⌈log₂ N⌉ flip-flops (mod-10 needs 4).</li>
+<li><b>Ripple (asynchronous)</b> counter: each flip-flop is clocked by the previous one's output. Simple, but delays add up: with n flip-flops of delay t, the maximum clock frequency is about 1/(n·t). <b>Synchronous</b> counters clock all flip-flops together, so the delay doesn't grow with n.</li>
+<li><b>Ring counter</b> with n flip-flops: n states (a single 1 circulates). <b>Johnson (twisted ring)</b> counter: 2n states (the inverted output is fed back).</li>
+<li><b>Typical GATE question</b>: given a circuit of flip-flops and gates, find the state sequence. Method: write each flip-flop's input equation in terms of the current state, build a next-state table row by row starting from the given initial state, and follow it until a state repeats.</li>
+</ul>
+<p><b>Moore vs Mealy machines</b>: Moore outputs depend only on the state; Mealy outputs depend on the state and the current input (usually fewer states, but the output can change mid-cycle).</p>
+
+<h2>Traps</h2>
+<ul>
+<li>2's complement range asymmetry (−128 to 127).</li>
+<li>Forgetting the hidden 1 or the bias in IEEE 754.</li>
+<li>K-map grouping in non-Gray order or missing wrap-around (the four corners are a group).</li>
+<li>Counting functions: 2<sup>2<sup>n</sup></sup>, not 2<sup>n</sup>.</li>
+<li>JK with J = K = 1 toggles (SR with S = R = 1 is invalid).</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>What decimal value does the 8-bit 2's complement pattern 1000 0001 represent?
+<details><summary>answer</summary>−128 + 1 = −127.</details></li>
+<li>How many 2:1 MUXes are needed to build an 8:1 MUX?
+<details><summary>answer</summary>4 + 2 + 1 = 7.</details></li>
+<li>Number of states in a Johnson counter with 4 flip-flops?
+<details><summary>answer</summary>8.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul><li><a href="../remember/06_digital_logic.html">Remember sheet</a> → <a href="../questions/06_digital_logic.html">important questions</a> → digital logic PYQs. Practise conversions and IEEE 754 with <code>python3 practice/drills.py</code>.</li></ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>11 · Compiler Design</title></head>
+<body>
+<p><a href="index.html">Readings</a> | <a href="../remember/11_compiler_design.html">Remember sheet</a> | <a href="../questions/11_compiler_design.html">Important questions</a> | prev: <a href="10_theory_of_computation.html">10</a> | next: <a href="12_operating_systems.html">12 OS</a></p>
+<hr>
+<h1>11 · Compiler Design</h1>
+<p><i>Weight: about 4–6 marks. Parsing (FIRST/FOLLOW, LL(1), LR) is the core; plus SDTs, intermediate code and liveness. Prerequisites: <a href="10_theory_of_computation.html">TOC</a> §5 (grammars).</i></p>
+
+<h2>Syllabus</h2>
+<p>Lexical analysis, parsing, syntax-directed translation. Runtime environments. Intermediate code generation. Local optimisation, data flow analyses: constant propagation, liveness analysis, common subexpression elimination.</p>
+
+<h2>1. Phases of a compiler</h2>
+<p>Source → <b>lexical analysis</b> (characters → tokens) → <b>syntax analysis</b> (tokens → parse tree) → <b>semantic analysis</b> (type checking, scopes) → <b>intermediate code</b> (three-address code) → <b>optimisation</b> → <b>code generation</b> (target code). The <b>symbol table</b> is shared by all phases; error handling happens at each.</p>
+<p>Front end (analysis: depends on the source language) vs back end (synthesis: depends on the target machine). A <b>cross-compiler</b> runs on one machine and produces code for another.</p>
+<p>Which phase catches which error? Unterminated string or illegal character: lexical. Missing semicolon or unbalanced parentheses: syntax. Type mismatch, undeclared variable, wrong number of arguments: semantic. Division by zero, array index out of range: runtime (in general).</p>
+
+<h2>2. Lexical analysis</h2>
+<p>The lexer groups characters into <b>tokens</b> (keywords, identifiers, constants, operators, punctuation, string literals) using regular expressions / finite automata, and discards whitespace and comments. It uses the <b>longest match</b> rule (">=" is one token) and gives keywords priority over identifiers.</p>
+<p><b>Counting tokens</b> (a frequent question): <code>printf("i = %d, &amp;i = %x", i, &amp;i);</code> has 10 tokens: printf, (, the whole string literal, comma, i, comma, &amp;, i, ), ;. A string literal is one token, however long.</p>
+
+<h2>3. Parsing</h2>
+<h3>FIRST and FOLLOW</h3>
+<ul>
+<li><b>FIRST(α)</b>: terminals that can begin a string derived from α (plus ε if α can vanish).</li>
+<li><b>FOLLOW(A)</b>: terminals that can appear immediately after A in some sentential form ($ for the start symbol). For A → αBβ: add FIRST(β) − {ε} to FOLLOW(B); if β can vanish, add FOLLOW(A) to FOLLOW(B). FOLLOW never contains ε.</li>
+</ul>
+<p><b>Standard example</b> (memorise): E → TE', E' → +TE' | ε, T → FT', T' → *FT' | ε, F → (E) | id.</p>
+<table border="1" cellpadding="4">
+<tr><th></th><th>FIRST</th><th>FOLLOW</th></tr>
+<tr><td>E, T, F</td><td>{ (, id }</td><td>E: { ), $ }; T: { +, ), $ }; F: { *, +, ), $ }</td></tr>
+<tr><td>E'</td><td>{ +, ε }</td><td>{ ), $ }</td></tr>
+<tr><td>T'</td><td>{ *, ε }</td><td>{ +, ), $ }</td></tr>
+</table>
+<h3>Top-down: LL(1)</h3>
+<p>Builds the parse tree from the root, choosing a production by looking at one token. Table entry M[A, a] gets A → α for each a in FIRST(α); if α can derive ε, also for each a in FOLLOW(A). The grammar is <b>LL(1)</b> iff no cell has two entries. Equivalently, for each pair A → α | β: FIRST(α) ∩ FIRST(β) = ∅, and if β ⇒* ε then FIRST(α) ∩ FOLLOW(A) = ∅.</p>
+<p>LL(1) grammars can't be <b>left-recursive</b> or ambiguous, and need left factoring. Remove left recursion: A → Aα | β becomes A → βA', A' → αA' | ε. Left factor: A → αβ₁ | αβ₂ becomes A → αA', A' → β₁ | β₂.</p>
+<p>Recursive descent: one function per nonterminal; predictive parsing uses the LL(1) table and a stack.</p>
+<h3>Bottom-up: shift-reduce and LR</h3>
+<p>Builds the tree from the leaves, finding <b>handles</b> to reduce; it produces a <b>rightmost derivation in reverse</b>. Conflicts: shift-reduce and reduce-reduce.</p>
+<ul>
+<li><b>LR(0) items</b>: productions with a dot (A → α·β) showing how much has been seen. The canonical collection is built with closure and goto. For S → AA, A → aA | b there are 7 item sets. For the expression grammar E → E + T | T, T → T * F | F, F → (E) | id, there are 12.</li>
+<li><b>LR(0)</b>: reduce whenever an item A → α· is complete. Conflict if a state has a complete item together with any other item that shifts or reduces.</li>
+<li><b>SLR(1)</b>: reduce A → α· only on tokens in FOLLOW(A). Same states as LR(0).</li>
+<li><b>CLR(1) / LR(1)</b>: items carry a lookahead; most powerful, most states.</li>
+<li><b>LALR(1)</b>: merge LR(1) states with identical cores. Same number of states as SLR/LR(0). Merging can create reduce-reduce conflicts (never new shift-reduce ones). YACC/Bison build LALR parsers.</li>
+</ul>
+<p>Power: LR(0) ⊂ SLR(1) ⊂ LALR(1) ⊂ CLR(1) (as grammar classes). LL(1) ⊂ LALR(1) isn't exact, but every LL(1) grammar is LR(1). No ambiguous grammar is LL(k) or LR(k). <b>Operator precedence</b> parsing works for operator grammars (no ε-rules, no two adjacent nonterminals).</p>
+
+<h2>4. Syntax-directed translation</h2>
+<p>Grammar rules with attached semantic rules computing <b>attributes</b>.</p>
+<ul>
+<li><b>Synthesized</b> attributes are computed from children (flow up). An <b>S-attributed</b> SDT uses only these, and can be evaluated during bottom-up parsing.</li>
+<li><b>Inherited</b> attributes come from the parent or left siblings (flow down/sideways). An <b>L-attributed</b> SDT allows inherited attributes from the parent and <i>left</i> siblings only; it can be evaluated in one left-to-right depth-first pass. Every S-attributed SDT is L-attributed.</li>
+</ul>
+<p>To evaluate an SDT question: draw the parse tree for the given input, then compute attributes bottom-up (or run actions in the order the parser would). Embedded print actions print in the order of a depth-first traversal, with each action executed where it sits in the production.</p>
+
+<h2>5. Intermediate code</h2>
+<ul>
+<li><b>Three-address code</b>: at most one operator on the right: t1 = b * c; t2 = a + t1. Represented as quadruples (op, arg1, arg2, result), triples (no result field: refer by position) or indirect triples.</li>
+<li><b>Static single assignment (SSA)</b>: each variable assigned once; φ functions at joins. Count the minimum variables/temporaries by giving each assignment a fresh name.</li>
+<li><b>DAG</b> for a basic block: shares common subexpressions. a = b + c; d = b + c → one node for b + c. Questions ask for the number of nodes and edges.</li>
+<li>Syntax tree vs DAG: a DAG merges identical subtrees.</li>
+</ul>
+
+<h2>6. Basic blocks, flow graphs and optimisation</h2>
+<p><b>Leaders</b>: the first statement, any target of a jump, and any statement right after a jump. A <b>basic block</b> runs from a leader up to (not including) the next leader. Blocks are the nodes of the control flow graph.</p>
+<ul>
+<li>Local optimisations (within a block): common subexpression elimination, constant folding (2 * 3 → 6), constant propagation, copy propagation, dead code elimination, strength reduction (x * 2 → x + x or x &lt;&lt; 1), algebraic simplification.</li>
+<li>Loop optimisations: code motion (move loop-invariant computations out), induction variable elimination, loop unrolling, loop jamming.</li>
+<li>Peephole optimisation: look at a small window of instructions (remove redundant loads/stores, unreachable code, jumps to jumps).</li>
+</ul>
+<h3>Data-flow analysis</h3>
+<table border="1" cellpadding="4">
+<tr><th>Analysis</th><th>Direction</th><th>Meet</th><th>Equation</th><th>Used for</th></tr>
+<tr><td>Liveness (is v used later before being redefined?)</td><td>backward</td><td>union</td><td>IN = USE ∪ (OUT − DEF); OUT = ∪ IN(successors)</td><td>register allocation, dead code</td></tr>
+<tr><td>Reaching definitions</td><td>forward</td><td>union</td><td>OUT = GEN ∪ (IN − KILL)</td><td>constant propagation</td></tr>
+<tr><td>Available expressions</td><td>forward</td><td>intersection</td><td>OUT = GEN ∪ (IN − KILL)</td><td>common subexpression elimination</td></tr>
+</table>
+<p>USE here means "used before any definition in the block". To find the <b>minimum number of registers</b> for straight-line code: compute live variables after each statement; the maximum number simultaneously live is the answer (if values can't be recomputed).</p>
+
+<h2>7. Runtime environments</h2>
+<ul>
+<li>Memory layout: code, static data, heap (dynamic allocation, grows up), stack (activation records, grows down).</li>
+<li><b>Activation record</b> (stack frame): parameters, return value, return address, control link (caller's frame), access link (for nested scopes), saved registers, locals, temporaries.</li>
+<li>Static allocation can't support recursion; stack allocation can; heap allocation is needed for data outliving the call.</li>
+<li>Parameter passing: call by value, reference, value-result (copy in, copy out), name (re-evaluate the argument expression on every use). Trace each carefully: GATE gives small programs and asks for the output under each.</li>
+<li>Static vs dynamic scoping (see <a href="08_programming_data_structures.html">C</a> §1).</li>
+</ul>
+
+<h2>Traps</h2>
+<ul>
+<li>FOLLOW never contains ε; FIRST can.</li>
+<li>LALR has as many states as SLR, not CLR.</li>
+<li>LALR merging adds only reduce-reduce conflicts.</li>
+<li>A string literal is one token; comments and whitespace aren't tokens.</li>
+<li>Bottom-up parsing traces a rightmost derivation in reverse.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>How many tokens are in <code>int x = a+++b;</code>?
+<details><summary>answer</summary>8: int, x, =, a, ++, +, b, ; (longest match makes "++" first).</details></li>
+<li>Is S → aSb | ab LL(1)?
+<details><summary>answer</summary>No: both productions start with a. After left factoring (S → aS', S' → Sb | b) it is.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul><li><a href="../remember/11_compiler_design.html">Remember sheet</a> → <a href="../questions/11_compiler_design.html">important questions</a> → Compiler PYQs (parsing questions first).</li></ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Remember: Theory of Computation</title></head>
+<body>
+<p><a href="index.html">Remember sheets</a> | <a href="../readings/10_theory_of_computation.html">Reading</a> | <a href="../questions/10_theory_of_computation.html">Questions</a> | <a href="../practice/flashcards.html">Flashcards</a></p>
+<hr>
+<h1>Remember: Theory of Computation</h1>
+<h2>Hierarchy and automata</h2>
+<dl>
+<dt>Chomsky hierarchy (smallest first)</dt><dd>Regular ⊂ DCFL ⊂ CFL ⊂ CSL ⊂ recursive ⊂ RE.</dd>
+<dt>Machine for regular / CFL / CSL / RE</dt><dd>Finite automaton / PDA / linear-bounded automaton / Turing machine.</dd>
+<dt>Max DFA states from an n-state NFA</dt><dd>2<sup>n</sup> (subset construction).</dd>
+<dt>Minimal DFA states: binary numbers divisible by k</dt><dd>k (for odd k; transition r → (2r + b) mod k).</dd>
+<dt>Minimal DFA states: n-th symbol from the end is 1</dt><dd>2<sup>n</sup> (an NFA needs n + 1).</dd>
+<dt>Minimal DFA: exactly k 1s</dt><dd>k + 2 (counts 0..k plus a dead state).</dd>
+<dt>Is the minimal DFA unique?</dt><dd>Yes, up to renaming states.</dd>
+<dt>Myhill-Nerode</dt><dd>Minimal DFA states = number of indistinguishable-prefix classes; infinitely many → not regular.</dd>
+<dt>Mealy vs Moore</dt><dd>Output on transitions vs on states; equal power.</dd>
+</dl>
+<h2>Regular expressions and pumping</h2>
+<dl>
+<dt>(a + b)* equals</dt><dd>(a*b*)* = (a* + b*)*.</dd>
+<dt>∅* and ε*</dt><dd>Both ε.</dd>
+<dt>(ab)*a equals</dt><dd>a(ba)*.</dd>
+<dt>Arden's theorem</dt><dd>R = Q + RP ⇒ R = QP* (if ε ∉ P).</dd>
+<dt>Pumping lemma conditions for regular languages</dt><dd>s = xyz, |xy| ≤ p, |y| ≥ 1, xy<sup>i</sup>z ∈ L for all i ≥ 0.</dd>
+<dt>Classic non-regular languages</dt><dd>a<sup>n</sup>b<sup>n</sup>, ww<sup>R</sup>, balanced parentheses, a<sup>n²</sup>, a<sup>prime</sup>, equal #a and #b.</dd>
+<dt>Are finite languages regular?</dt><dd>Always.</dd>
+<dt>Is every subset of a regular language regular?</dt><dd>No (a<sup>n</sup>b<sup>n</sup> ⊂ a*b*).</dd>
+</dl>
+<h2>CFGs and PDAs</h2>
+<dl>
+<dt>Derivation length in CNF for a string of length n</dt><dd>2n − 1 steps.</dd>
+<dt>CNF rule forms</dt><dd>A → BC or A → a.</dd>
+<dt>CYK time</dt><dd>O(n³).</dd>
+<dt>Is CFG ambiguity decidable?</dt><dd>No.</dd>
+<dt>ww<sup>R</sup> vs wcw<sup>R</sup></dt><dd>CFL but not DCFL vs DCFL.</dd>
+<dt>Classic non-CFLs</dt><dd>a<sup>n</sup>b<sup>n</sup>c<sup>n</sup>, ww, a<sup>n²</sup>, a<sup>prime</sup>.</dd>
+<dt>Is a<sup>i</sup>b<sup>j</sup>c<sup>k</sup> with i = j or j = k a CFL?</dt><dd>Yes (union), but not DCFL; inherently ambiguous.</dd>
+<dt>Does every DCFL have an unambiguous grammar?</dt><dd>Yes.</dd>
+</dl>
+<h2>Closure</h2>
+<dl>
+<dt>Regular languages closed under</dt><dd>Everything common: ∪, ∩, complement, concat, star, reversal, homomorphism, inverse hom.</dd>
+<dt>CFLs NOT closed under</dt><dd>Intersection, complement, difference.</dd>
+<dt>CFL ∩ regular is</dt><dd>A CFL.</dd>
+<dt>DCFLs closed under</dt><dd>Complement, ∩ with regular, inverse hom (not ∪, ∩, concat, star, reversal).</dd>
+<dt>Recursive languages NOT closed under</dt><dd>Homomorphism.</dd>
+<dt>RE languages NOT closed under</dt><dd>Complement.</dd>
+<dt>Proof that CFLs aren't closed under ∩</dt><dd>a<sup>n</sup>b<sup>n</sup>c<sup>m</sup> ∩ a<sup>m</sup>b<sup>n</sup>c<sup>n</sup> = a<sup>n</sup>b<sup>n</sup>c<sup>n</sup>.</dd>
+</dl>
+<h2>Decidability</h2>
+<dl>
+<dt>L recursive iff</dt><dd>L and its complement are both RE.</dd>
+<dt>Halting problem</dt><dd>RE, undecidable; its complement is not RE.</dd>
+<dt>Rice's theorem</dt><dd>Any non-trivial property of L(M) is undecidable (not properties of the machine's structure).</dd>
+<dt>Decidable for CFLs</dt><dd>Membership, emptiness, finiteness.</dd>
+<dt>Undecidable for CFLs</dt><dd>Universality, equivalence, containment, ambiguity, regularity, intersection emptiness.</dd>
+<dt>Decidable for regular languages</dt><dd>All standard questions.</dd>
+<dt>DCFL equivalence</dt><dd>Decidable.</dd>
+<dt>Membership for RE / recursive</dt><dd>Undecidable (semi-decidable) / decidable.</dd>
+<dt>Emptiness for recursive languages</dt><dd>Undecidable.</dd>
+<dt>Post correspondence problem</dt><dd>Undecidable.</dd>
+</dl>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

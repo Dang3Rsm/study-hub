@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Questions: Calculus</title></head>
+<body>
+<p><a href="index.html">Questions</a> | <a href="../readings/04_calculus.html">Reading</a> | <a href="../remember/04_calculus.html">Remember sheet</a></p>
+<hr>
+<h1>Important questions: Calculus</h1>
+
+<h3 id="q1" data-mark>Q1 · NAT · 1 mark · Standard limit</h3>
+<p>lim<sub>x→0</sub> sin(3x)/x = ?</p>
+<details><summary>Answer and solution</summary><p><b>3.</b> sin(3x)/(3x) → 1, times 3.</p></details>
+
+<h3 id="q2" data-mark>Q2 · NAT · 1 mark · L'Hôpital</h3>
+<p>lim<sub>x→0</sub> (e<sup>x</sup> − 1 − x)/x² = ? (1 decimal place)</p>
+<details><summary>Answer and solution</summary><p><b>0.5.</b> Taylor: e<sup>x</sup> − 1 − x = x²/2 + …</p></details>
+
+<h3 id="q3" data-mark>Q3 · NAT · 2 marks · 1<sup>∞</sup> form</h3>
+<p>lim<sub>x→∞</sub> (1 + 2/x)<sup>x</sup> = ? (2 decimal places)</p>
+<details><summary>Answer and solution</summary><p><b>7.39.</b> e² ≈ 7.389.</p></details>
+
+<h3 id="q4" data-mark>Q4 · NAT · 2 marks · Extrema on an interval</h3>
+<p>For f(x) = x³ − 3x² + 2 on [−1, 3], find (global maximum − global minimum).</p>
+<details><summary>Answer and solution</summary><p><b>4.</b> Critical points 0, 2. f(−1) = −2, f(0) = 2, f(2) = −2, f(3) = 2. 2 − (−2) = 4.</p></details>
+
+<h3 id="q5" data-mark>Q5 · NAT · 1 mark · Mean value theorem</h3>
+<p>The value of c guaranteed by the MVT for f(x) = x² on [1, 3] is:</p>
+<details><summary>Answer and solution</summary><p><b>2.</b> f'(c) = 2c = (9 − 1)/2 = 4.</p></details>
+
+<h3 id="q6" data-mark>Q6 · NAT · 2 marks · By parts</h3>
+<p>∫<sub>0</sub><sup>π</sup> x sin x dx = ? (2 decimal places)</p>
+<details><summary>Answer and solution</summary><p><b>3.14.</b> = [−x cos x]<sub>0</sub><sup>π</sup> + ∫<sub>0</sub><sup>π</sup> cos x dx = π + 0.</p></details>
+
+<h3 id="q7" data-mark>Q7 · NAT · 1 mark · Odd function</h3>
+<p>∫<sub>−1</sub><sup>1</sup> x³ cos x dx = ?</p>
+<details><summary>Answer and solution</summary><p><b>0.</b> x³ (odd) × cos x (even) is odd.</p></details>
+
+<h3 id="q8" data-mark>Q8 · NAT · 2 marks · King's rule</h3>
+<p>∫<sub>0</sub><sup>π/2</sup> sin x/(sin x + cos x) dx = ? (3 decimal places)</p>
+<details><summary>Answer and solution</summary><p><b>0.785.</b> 2I = ∫<sub>0</sub><sup>π/2</sup> 1 dx, so I = π/4.</p></details>
+
+<h3 id="q9" data-mark>Q9 · MCQ · 1 mark · Differentiability</h3>
+<p>f(x) = |x − 1| + |x − 2| is not differentiable at:</p>
+<ol type="A"><li>x = 1 only</li><li>x = 2 only</li><li>x = 1 and x = 2</li><li>nowhere</li></ol>
+<details><summary>Answer and solution</summary><p><b>C.</b> Each absolute value has a corner at its zero; the slopes jump from −2 to 0 at x = 1 and from 0 to 2 at x = 2.</p></details>
+
+<h3 id="q10" data-mark>Q10 · NAT · 2 marks · Maximum value</h3>
+<p>Maximum value of f(x) = x e<sup>−x</sup> for x ≥ 0? (3 decimal places)</p>
+<details><summary>Answer and solution</summary><p><b>0.368.</b> At x = 1: 1/e.</p></details>
+
+<h3 id="q11" data-mark>Q11 · MSQ · 2 marks · Continuity and differentiability</h3>
+<p>Let f(x) = x² for x ≤ 1 and f(x) = 2x − 1 for x &gt; 1. Which are true at x = 1?</p>
+<ol type="A"><li>f is continuous</li><li>f is differentiable</li><li>f'(1) = 2</li><li>f has a corner</li></ol>
+<details><summary>Answer and solution</summary><p><b>A, B, C.</b> Both pieces give 1 at x = 1. Left derivative 2x = 2; right derivative 2. They match, so it's smooth (no corner).</p></details>
+
+<h3 id="q12" data-mark>Q12 · NAT · 1 mark · Gamma integral</h3>
+<p>∫<sub>0</sub><sup>∞</sup> x³ e<sup>−x</sup> dx = ?</p>
+<details><summary>Answer and solution</summary><p><b>6.</b> 3! = 6.</p></details>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

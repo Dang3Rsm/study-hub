@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Questions: Algorithms</title></head>
+<body>
+<p><a href="index.html">Questions</a> | <a href="../readings/09_algorithms.html">Reading</a> | <a href="../remember/09_algorithms.html">Remember sheet</a></p>
+<hr>
+<h1>Important questions: Algorithms</h1>
+<p>Numerical answers were checked by running the algorithms in code.</p>
+
+<h3 id="q1" data-mark>Q1 · MCQ · 1 mark · Master theorem</h3>
+<p>T(n) = 8T(n/2) + n². Then T(n) is:</p>
+<ol type="A"><li>Θ(n²)</li><li>Θ(n² log n)</li><li>Θ(n³)</li><li>Θ(n³ log n)</li></ol>
+<details><summary>Answer and solution</summary><p><b>C.</b> n<sup>log₂8</sup> = n³ dominates n² (case 1).</p></details>
+
+<h3 id="q2" data-mark>Q2 · MCQ · 2 marks · Change of variable</h3>
+<p>T(n) = 2T(√n) + log n. Then T(n) is:</p>
+<ol type="A"><li>Θ(log n)</li><li>Θ(log n log log n)</li><li>Θ(log² n)</li><li>Θ(√n)</li></ol>
+<details><summary>Answer and solution</summary><p><b>B.</b> n = 2<sup>m</sup>: S(m) = 2S(m/2) + m = Θ(m log m), with m = log n.</p></details>
+
+<h3 id="q3" data-mark>Q3 · MSQ · 1 mark · Growth</h3>
+<p>Which are true?</p>
+<ol type="A"><li>n<sup>log n</sup> = O(2<sup>n</sup>)</li><li>log(n!) = Θ(n log n)</li><li>2<sup>n+1</sup> = O(2<sup>n</sup>)</li><li>2<sup>2n</sup> = O(2<sup>n</sup>)</li></ol>
+<details><summary>Answer and solution</summary><p><b>A, B, C.</b> A: logs are log² n vs n. C: 2<sup>n+1</sup> = 2·2<sup>n</sup>. D: 2<sup>2n</sup> = 4<sup>n</sup>, which grows faster than 2<sup>n</sup> by a factor 2<sup>n</sup>.</p></details>
+
+<h3 id="q4" data-mark>Q4 · MCQ · 1 mark · Sorting</h3>
+<p>Which sort takes the least time on an array that's already sorted?</p>
+<ol type="A"><li>Quicksort with the first element as pivot</li><li>Insertion sort</li><li>Selection sort</li><li>Heap sort</li></ol>
+<details><summary>Answer and solution</summary><p><b>B.</b> Θ(n): each element is compared once with its predecessor. Quicksort is Θ(n²) here; selection Θ(n²); heap Θ(n log n).</p></details>
+
+<h3 id="q5" data-mark>Q5 · MSQ · 1 mark · Stability</h3>
+<p>Which sorting algorithms are stable in their standard form?</p>
+<ol type="A"><li>Merge sort</li><li>Quick sort</li><li>Insertion sort</li><li>Heap sort</li></ol>
+<details><summary>Answer and solution</summary><p><b>A, C.</b></p></details>
+
+<h3 id="q6" data-mark>Q6 · NAT · 2 marks · Linear probing</h3>
+<p>Keys 12, 18, 13, 2, 3, 23, 5, 15 are inserted in that order into an empty table of size 10 with h(k) = k mod 10 and linear probing. In which slot does 15 end up?</p>
+<details><summary>Answer and solution</summary><p><b>9.</b> Final table: 2: 12, 3: 13, 4: 2, 5: 3, 6: 23, 7: 5, 8: 18, 9: 15. 15 hashes to 5 and probes 6, 7, 8 (all taken) before 9.</p></details>
+
+<h3 id="q7" data-mark>Q7 · NAT · 2 marks · Huffman</h3>
+<p>Symbols have frequencies 5, 9, 12, 13, 16, 45. Total bits in the Huffman encoding?</p>
+<details><summary>Answer and solution</summary><p><b>224.</b> Merges: 5+9 = 14; 12+13 = 25; 14+16 = 30; 25+30 = 55; 45+55 = 100. Sum: 14 + 25 + 30 + 55 + 100 = 224.</p></details>
+
+<h3 id="q8" data-mark>Q8 · NAT · 2 marks · MST</h3>
+<p>An undirected graph has edges A–B 4, A–C 2, B–C 1, B–D 5, C–D 8, C–E 10, D–E 2, D–F 6, E–F 3. Weight of the MST?</p>
+<details><summary>Answer and solution</summary><p><b>13.</b> Kruskal: B–C 1, A–C 2, D–E 2, E–F 3, (A–B 4 makes a cycle), B–D 5. Total 1 + 2 + 2 + 3 + 5 = 13.</p></details>
+
+<h3 id="q9" data-mark>Q9 · NAT · 2 marks · Dijkstra</h3>
+<p>In the graph of Q8, what is the shortest distance from A to F?</p>
+<details><summary>Answer and solution</summary><p><b>13.</b> A–C 2, C–B 1 (B = 3), B–D 5 (D = 8), D–E 2 (E = 10), E–F 3 (F = 13). Finalisation order: A, C, B, D, E, F.</p></details>
+
+<h3 id="q10" data-mark>Q10 · NAT · 2 marks · Activity selection</h3>
+<p>Activities (start, finish): (1,4), (3,5), (0,6), (5,7), (3,9), (5,9), (6,10), (8,11), (8,12), (2,14), (12,16). Maximum number of non-overlapping activities (an activity may start when the previous finishes)?</p>
+<details><summary>Answer and solution</summary><p><b>4.</b> Earliest finish: (1,4), (5,7), (8,11), (12,16).</p></details>
+
+<h3 id="q11" data-mark>Q11 · NAT · 2 marks · 0/1 knapsack</h3>
+<p>Capacity 50. Items (value, weight): (60, 10), (100, 20), (120, 30). Maximum value with 0/1 knapsack?</p>
+<details><summary>Answer and solution</summary><p><b>220.</b> Items 2 and 3 (weight 50). Greedy by ratio would take items 1 and 2 for 160 and then can't fit item 3, which is why 0/1 knapsack needs DP. (Fractional would give 240.)</p></details>
+
+<h3 id="q12" data-mark>Q12 · NAT · 2 marks · LCS</h3>
+<p>Length of the longest common subsequence of ABCBDAB and BDCABA?</p>
+<details><summary>Answer and solution</summary><p><b>4.</b></p></details>
+
+<h3 id="q13" data-mark>Q13 · NAT · 2 marks · Matrix chain</h3>
+<p>Matrices A (10×30), B (30×5), C (5×60). Minimum number of scalar multiplications to compute ABC?</p>
+<details><summary>Answer and solution</summary><p><b>4500.</b> (AB)C = 1500 + 3000.</p></details>
+
+<h3 id="q14" data-mark>Q14 · MCQ · 1 mark · Shortest paths</h3>
+<p>Which algorithm correctly finds single-source shortest paths when some edge weights are negative (but there's no negative cycle)?</p>
+<ol type="A"><li>Dijkstra</li><li>Prim</li><li>Bellman-Ford</li><li>BFS</li></ol>
+<details><summary>Answer and solution</summary><p><b>C.</b></p></details>
+
+<h3 id="q15" data-mark>Q15 · MSQ · 2 marks · DFS</h3>
+<p>Which statements are true?</p>
+<ol type="A"><li>A directed graph has a cycle iff DFS finds a back edge.</li><li>Undirected DFS can produce cross edges.</li><li>Topological sort exists only for DAGs.</li><li>BFS finds shortest paths in weighted graphs.</li></ol>
+<details><summary>Answer and solution</summary><p><b>A, C.</b> Undirected DFS has only tree and back edges; BFS is only for unweighted (or equal-weight) graphs.</p></details>
+
+<h3 id="q16" data-mark>Q16 · NAT · 1 mark · Comparisons</h3>
+<p>Minimum number of comparisons needed in the worst case to find both the minimum and the maximum of 100 numbers?</p>
+<details><summary>Answer and solution</summary><p><b>148.</b> 3n/2 − 2.</p></details>
+
+<h3 id="q17" data-mark>Q17 · NAT · 2 marks · Topological orders</h3>
+<p>A DAG has edges a→b, a→c, b→d, c→d. How many topological orderings does it have?</p>
+<details><summary>Answer and solution</summary><p><b>2.</b> a first, d last, and b, c in either order: a b c d, a c b d.</p></details>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

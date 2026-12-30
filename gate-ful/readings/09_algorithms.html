@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>09 · Algorithms</title></head>
+<body>
+<p><a href="index.html">Readings</a> | <a href="../remember/09_algorithms.html">Remember sheet</a> | <a href="../questions/09_algorithms.html">Important questions</a> | prev: <a href="08_programming_data_structures.html">08</a> | next: <a href="10_theory_of_computation.html">10 TOC</a></p>
+<hr>
+<h1>09 · Algorithms</h1>
+<p><i>Weight: about 7–10 marks. Asymptotics, recurrences, sorting facts, graph algorithms and DP appear every year. Prerequisites: <a href="08_programming_data_structures.html">data structures</a>, recurrences from <a href="02_discrete_mathematics.html">discrete maths</a>.</i></p>
+
+<h2>Syllabus</h2>
+<p>Searching, sorting, hashing. Asymptotic worst-case time and space complexity. Algorithm design techniques: greedy, dynamic programming and divide-and-conquer. Graph traversals, minimum spanning trees, shortest paths.</p>
+
+<h2>1. Asymptotic notation: comparing growth</h2>
+<p>We care how running time grows as n grows, ignoring constants and small terms, because for large n the fastest-growing term dominates everything else.</p>
+<ul>
+<li><b>O(g)</b>: grows at most like g (upper bound). f = O(g) if f(n) ≤ c·g(n) for all large n.</li>
+<li><b>Ω(g)</b>: at least like g (lower bound). <b>Θ(g)</b>: exactly like g (both).</li>
+<li><b>o(g)</b> and <b>ω(g)</b>: strictly smaller / strictly larger growth (f/g → 0 or → ∞).</li>
+</ul>
+<p><b>Growth order to memorise</b>: 1 &lt; log log n &lt; log n &lt; (log n)<sup>k</sup> &lt; n<sup>ε</sup> &lt; n &lt; n log n &lt; n² &lt; n³ &lt; 2<sup>n</sup> &lt; 3<sup>n</sup> &lt; n! &lt; n<sup>n</sup>. Any power of log is smaller than any positive power of n; any polynomial is smaller than any exponential.</p>
+<p><b>Comparing tricky functions</b>: take logs of both. n<sup>log n</sup> vs 2<sup>n</sup>: logs are (log n)² vs n, so 2<sup>n</sup> grows faster. log(n!) = Θ(n log n) (Stirling). Σ 1/i = Θ(log n) (harmonic). Σ i<sup>k</sup> = Θ(n<sup>k+1</sup>).</p>
+
+<h2>2. Recurrences</h2>
+<h3>Master theorem: T(n) = a·T(n/b) + f(n)</h3>
+<p>Compare f(n) with n<sup>log<sub>b</sub> a</sup> (the total work at the leaves of the recursion tree):</p>
+<ol>
+<li>f smaller (polynomially): T = Θ(n<sup>log<sub>b</sub> a</sup>). Leaves dominate. T(n) = 8T(n/2) + n² → Θ(n³).</li>
+<li>Equal: f = Θ(n<sup>log<sub>b</sub> a</sup> log<sup>k</sup> n) → T = Θ(n<sup>log<sub>b</sub> a</sup> log<sup>k+1</sup> n). Every level does equal work. Merge sort: 2T(n/2) + n → Θ(n log n). Binary search: T(n/2) + 1 → Θ(log n).</li>
+<li>f larger (and regular): T = Θ(f). The root dominates. T(n) = 2T(n/2) + n² → Θ(n²).</li>
+</ol>
+<p>Intuition: draw the recursion tree. Level i has a<sup>i</sup> subproblems of size n/b<sup>i</sup>. If work shrinks going down, the root wins; if it grows, the leaves win; if equal, multiply by the number of levels (log n).</p>
+<h3>Other forms</h3>
+<ul>
+<li>T(n) = T(n − 1) + n → Θ(n²) (sum 1 + 2 + … + n). T(n) = T(n − 1) + 1 → Θ(n).</li>
+<li>T(n) = 2T(n − 1) + 1 → Θ(2<sup>n</sup>) (Towers of Hanoi: 2<sup>n</sup> − 1 moves).</li>
+<li>T(n) = T(n/3) + T(2n/3) + n → Θ(n log n) (each level ≤ n, depth log<sub>3/2</sub> n).</li>
+<li><b>Change of variable</b>: T(n) = 2T(√n) + log n. Put n = 2<sup>m</sup>, S(m) = T(2<sup>m</sup>): S(m) = 2S(m/2) + m → Θ(m log m) → T = Θ(log n · log log n).</li>
+<li>T(n) = T(√n) + 1 → Θ(log log n).</li>
+</ul>
+
+<h2>3. Searching</h2>
+<ul>
+<li>Linear search: O(n). Binary search on a sorted array: O(log n); at most ⌊log₂ n⌋ + 1 comparisons.</li>
+<li>Finding both min and max: about 3n/2 − 2 comparisons (compare elements in pairs). Second largest: n + ⌈log₂ n⌉ − 2 (tournament).</li>
+</ul>
+
+<h2>4. Sorting</h2>
+<table border="1" cellpadding="4">
+<tr><th>Algorithm</th><th>Best</th><th>Average</th><th>Worst</th><th>Extra space</th><th>Stable?</th><th>Note</th></tr>
+<tr><td>Bubble</td><td>n (with early exit)</td><td>n²</td><td>n²</td><td>1</td><td>yes</td><td></td></tr>
+<tr><td>Selection</td><td>n²</td><td>n²</td><td>n²</td><td>1</td><td>no</td><td>only n − 1 swaps: least writes</td></tr>
+<tr><td>Insertion</td><td>n</td><td>n²</td><td>n²</td><td>1</td><td>yes</td><td>fast on nearly sorted data; time ≈ n + inversions</td></tr>
+<tr><td>Merge</td><td>n log n</td><td>n log n</td><td>n log n</td><td>n</td><td>yes</td><td>divide and conquer</td></tr>
+<tr><td>Quick</td><td>n log n</td><td>n log n</td><td>n²</td><td>log n (stack)</td><td>no</td><td>worst case on sorted input with first/last pivot</td></tr>
+<tr><td>Heap</td><td>n log n</td><td>n log n</td><td>n log n</td><td>1</td><td>no</td><td></td></tr>
+<tr><td>Counting / radix</td><td colspan="3">n + k / d(n + k)</td><td>n + k</td><td>yes</td><td>not comparison-based</td></tr>
+</table>
+<ul>
+<li><b>Lower bound</b>: any comparison sort needs Ω(n log n) comparisons in the worst case (a decision tree with n! leaves has height ≥ log₂ n!).</li>
+<li><b>Quicksort's partition</b> places the pivot in its final position. With a balanced split (even 1:9) it's still Θ(n log n); only consistently extreme splits give n².</li>
+<li>An <b>inversion</b> is a pair i &lt; j with a[i] &gt; a[j]. Insertion sort makes exactly one swap per inversion. Max inversions: n(n − 1)/2 (reverse sorted).</li>
+<li>Merging two sorted lists of sizes m and n takes at most m + n − 1 comparisons.</li>
+</ul>
+
+<h2>5. Hashing</h2>
+<p>A hash function maps keys to table slots so lookup takes O(1) on average. Collisions are handled by:</p>
+<ul>
+<li><b>Chaining</b>: each slot holds a list. With load factor α = n/m, expected search time is Θ(1 + α).</li>
+<li><b>Open addressing</b>: probe other slots. Linear probing h(k) + i (suffers <b>primary clustering</b>), quadratic h(k) + i² (secondary clustering), double hashing h₁(k) + i·h₂(k) (best spread). Expected probes for an unsuccessful search ≈ 1/(1 − α).</li>
+</ul>
+<p><b>Example</b>: insert 12, 18, 13, 2, 3, 23, 5, 15 into a table of size 10 with h(k) = k mod 10 and linear probing. Result: slot 2: 12, 3: 13, 4: 2, 5: 3, 6: 23, 7: 5, 8: 18, 9: 15 (slots 0 and 1 empty). Trace each insertion: 2 hashes to slot 2 (taken), so it probes 3 (taken), then 4.</p>
+
+<h2>6. Divide and conquer</h2>
+<p>Split into subproblems, solve recursively, combine. Merge sort, quicksort, binary search, Karatsuba multiplication (3 half-size multiplications: Θ(n<sup>log₂3</sup>) ≈ n<sup>1.585</sup>), Strassen matrix multiplication (7 half-size multiplications: Θ(n<sup>log₂7</sup>) ≈ n<sup>2.81</sup>), closest pair of points (n log n), and fast exponentiation (x<sup>n</sup> in O(log n) multiplications).</p>
+
+<h2>7. Greedy algorithms</h2>
+<p>Make the locally best choice at each step and never undo it. It works only when the problem has the <b>greedy-choice property</b> (some optimal solution starts with the greedy choice) and optimal substructure. Classic correct greedies:</p>
+<ul>
+<li><b>Activity selection</b>: repeatedly pick the activity that <b>finishes earliest</b> among those compatible.</li>
+<li><b>Fractional knapsack</b>: take items in decreasing value/weight ratio (the 0/1 version needs DP).</li>
+<li><b>Huffman coding</b>: repeatedly merge the two least frequent symbols. Total encoded bits = Σ freq × depth = sum of all merged weights. Frequencies 5, 9, 12, 13, 16, 45: merges 14, 25, 30, 55, 100 → 224 bits.</li>
+<li><b>Job sequencing with deadlines</b>: by profit, schedule each job in the latest free slot before its deadline.</li>
+<li><b>MST</b> (Kruskal, Prim) and <b>Dijkstra</b>, below.</li>
+</ul>
+
+<h2>8. Graph algorithms</h2>
+<h3>Traversals: BFS and DFS, O(V + E) with adjacency lists</h3>
+<ul>
+<li><b>BFS</b> uses a queue and visits by distance; it finds shortest paths in <b>unweighted</b> graphs. The BFS tree's levels are distances from the source.</li>
+<li><b>DFS</b> uses a stack/recursion. With discovery/finish times it classifies edges: tree, back (to an ancestor; a back edge means a <b>cycle</b>), forward, cross. Undirected DFS has only tree and back edges.</li>
+<li>Uses of DFS: cycle detection, <b>topological sort</b> (order by decreasing finish time; exists only for DAGs), connected components, strongly connected components (Kosaraju: DFS, reverse the graph, DFS in decreasing finish order), articulation points and bridges.</li>
+<li>Topological sort via Kahn's algorithm: repeatedly remove a vertex with in-degree 0. Counting topological orders is a common question: list them systematically.</li>
+</ul>
+<h3>Minimum spanning tree</h3>
+<p>A spanning tree connects all V vertices with V − 1 edges; the MST has the least total weight. Both algorithms rely on the <b>cut property</b>: the lightest edge crossing any cut belongs to some MST.</p>
+<ul>
+<li><b>Kruskal</b>: sort edges, add each one unless it makes a cycle (union-find). O(E log E).</li>
+<li><b>Prim</b>: grow one tree, always adding the lightest edge leaving it. O(E log V) with a binary heap, O(V²) with a matrix.</li>
+<li>If all edge weights are distinct, the MST is unique. The heaviest edge of any cycle is in no MST (if it's uniquely heaviest).</li>
+</ul>
+<h3>Shortest paths</h3>
+<table border="1" cellpadding="4">
+<tr><th>Algorithm</th><th>Problem</th><th>Time</th><th>Negative edges?</th></tr>
+<tr><td>BFS</td><td>single source, unweighted</td><td>O(V + E)</td><td>n/a</td></tr>
+<tr><td>Dijkstra</td><td>single source</td><td>O((V + E) log V) with a heap</td><td>no (can give wrong answers)</td></tr>
+<tr><td>Bellman-Ford</td><td>single source</td><td>O(VE)</td><td>yes; detects negative cycles (a V-th round still improves something)</td></tr>
+<tr><td>DAG shortest path</td><td>single source on a DAG</td><td>O(V + E) (relax in topological order)</td><td>yes</td></tr>
+<tr><td>Floyd-Warshall</td><td>all pairs</td><td>O(V³)</td><td>yes (no negative cycles)</td></tr>
+</table>
+<p><b>Dijkstra's idea</b>: repeatedly finalise the unvisited vertex with the smallest tentative distance, then <b>relax</b> its edges: if d[u] + w(u, v) &lt; d[v], update d[v]. A finalised vertex's distance never changes because all edges are non-negative. Questions often ask for the order in which vertices are finalised; keep a table of tentative distances after each step.</p>
+
+<h2>9. Dynamic programming</h2>
+<p>Use DP when a problem has <b>optimal substructure</b> and <b>overlapping subproblems</b> (the same subproblems recur, as in naive Fibonacci). Store each subproblem's answer once. Recipe: define the state, write the recurrence, fix base cases and the order of filling the table; time = number of states × work per state.</p>
+<table border="1" cellpadding="4">
+<tr><th>Problem</th><th>Recurrence</th><th>Time</th></tr>
+<tr><td>Longest common subsequence</td><td>L[i][j] = L[i−1][j−1] + 1 if x<sub>i</sub> = y<sub>j</sub>, else max(L[i−1][j], L[i][j−1])</td><td>O(mn)</td></tr>
+<tr><td>0/1 knapsack</td><td>K[i][w] = max(K[i−1][w], v<sub>i</sub> + K[i−1][w − w<sub>i</sub>])</td><td>O(nW) (pseudo-polynomial)</td></tr>
+<tr><td>Matrix-chain multiplication</td><td>M[i][j] = min over k of M[i][k] + M[k+1][j] + p<sub>i−1</sub>p<sub>k</sub>p<sub>j</sub></td><td>O(n³)</td></tr>
+<tr><td>Edit distance</td><td>min of insert, delete, replace (+0 if the characters match)</td><td>O(mn)</td></tr>
+<tr><td>Coin change (number of ways)</td><td>W[a] += W[a − c] for each coin c, outer loop over coins</td><td>O(n · amount)</td></tr>
+<tr><td>Longest increasing subsequence</td><td>L[i] = 1 + max L[j] over j &lt; i with a[j] &lt; a[i]</td><td>O(n²), or O(n log n)</td></tr>
+<tr><td>Floyd-Warshall, Bellman-Ford</td><td>graph DPs</td><td>as above</td></tr>
+</table>
+<p><b>Matrix-chain example</b>: A (10×30), B (30×5), C (5×60). (AB)C costs 10·30·5 + 10·5·60 = 1500 + 3000 = 4500; A(BC) costs 30·5·60 + 10·30·60 = 9000 + 18000 = 27000. The best is 4500. The number of ways to parenthesise n matrices is the Catalan number C<sub>n−1</sub>.</p>
+<p><b>LCS example</b>: "ABCBDAB" and "BDCABA" have LCS length 4 (for example BCBA).</p>
+
+<h2>Traps</h2>
+<ul>
+<li>Dijkstra with negative edges.</li>
+<li>Quicksort's worst case on already sorted input (with first or last element as pivot).</li>
+<li>0/1 knapsack is not greedy; fractional knapsack is.</li>
+<li>Master theorem doesn't apply to forms like T(n − 1) or when f isn't polynomially comparable (2T(n/2) + n/log n): use a recursion tree.</li>
+<li>BFS on an adjacency matrix is O(V²), not O(V + E).</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>T(n) = 4T(n/2) + n² log n?
+<details><summary>answer</summary>Θ(n² log² n): case 2 with k = 1.</details></li>
+<li>Minimum comparisons to find both the max and the min of 100 numbers?
+<details><summary>answer</summary>3·100/2 − 2 = 148.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul><li><a href="../remember/09_algorithms.html">Remember sheet</a> → <a href="../questions/09_algorithms.html">important questions</a> → Algorithms PYQs (do recurrence and graph PYQs first).</li></ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

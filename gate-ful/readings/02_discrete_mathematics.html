@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>02 · Discrete Mathematics</title></head>
+<body>
+<p><a href="index.html">Readings</a> | <a href="../remember/02_discrete_mathematics.html">Remember sheet</a> | <a href="../questions/02_discrete_mathematics.html">Important questions</a> | prev: <a href="01_general_aptitude.html">01</a> | next: <a href="03_linear_algebra.html">03 Linear Algebra</a></p>
+<hr>
+<h1>02 · Discrete Mathematics</h1>
+<p><i>Weight: about 6–10 marks. Prerequisites: none. This is the language of the rest of the syllabus: logic is used in digital circuits, relations in databases, graphs in algorithms and networks, counting everywhere.</i></p>
+
+<h2>Syllabus</h2>
+<p>Propositional and first-order logic. Sets, relations, functions, partial orders and lattices. Monoids, groups. Graphs: connectivity, matching, colouring. Combinatorics: counting, recurrence relations, generating functions.</p>
+
+<h2>1. Propositional logic</h2>
+<p>A <b>proposition</b> is a statement that is either true or false ("it is raining"). We combine them with connectives:</p>
+<table border="1" cellpadding="4">
+<tr><th>p</th><th>q</th><th>¬p</th><th>p ∧ q</th><th>p ∨ q</th><th>p → q</th><th>p ↔ q</th><th>p ⊕ q</th></tr>
+<tr><td>T</td><td>T</td><td>F</td><td>T</td><td>T</td><td>T</td><td>T</td><td>F</td></tr>
+<tr><td>T</td><td>F</td><td>F</td><td>F</td><td>T</td><td><b>F</b></td><td>F</td><td>T</td></tr>
+<tr><td>F</td><td>T</td><td>T</td><td>F</td><td>T</td><td>T</td><td>F</td><td>T</td></tr>
+<tr><td>F</td><td>F</td><td>T</td><td>F</td><td>F</td><td>T</td><td>T</td><td>F</td></tr>
+</table>
+<h3>Implication: think of a promise</h3>
+<p>"If you score 90 (p), I'll give you a phone (q)." When have I broken the promise? <b>Only</b> if you scored 90 and I didn't give the phone (T → F). If you didn't score 90, I kept my promise whatever I do. That's why <b>p → q is false only when p is true and q is false</b>, and why p → q ≡ ¬p ∨ q.</p>
+<ul>
+<li><b>Contrapositive</b> ¬q → ¬p is <b>equivalent</b> to p → q ("no phone, so you didn't score 90").</li>
+<li><b>Converse</b> q → p and <b>inverse</b> ¬p → ¬q are <b>not</b> equivalent to it (but are equivalent to each other).</li>
+<li>"p only if q" means p → q. "p if q" means q → p. "p is necessary for q" means q → p. "p is sufficient for q" means p → q.</li>
+</ul>
+<h3>Key laws</h3>
+<ul>
+<li>De Morgan: ¬(p ∧ q) ≡ ¬p ∨ ¬q; ¬(p ∨ q) ≡ ¬p ∧ ¬q.</li>
+<li>Distributive: p ∧ (q ∨ r) ≡ (p ∧ q) ∨ (p ∧ r), and p ∨ (q ∧ r) ≡ (p ∨ q) ∧ (p ∨ r).</li>
+<li>Absorption: p ∨ (p ∧ q) ≡ p; p ∧ (p ∨ q) ≡ p.</li>
+<li>p → (q → r) ≡ (p ∧ q) → r. But (p → q) → r is different.</li>
+</ul>
+<p>A formula is a <b>tautology</b> if true in every row, a <b>contradiction</b> if false in every row, <b>satisfiable</b> if true in at least one row, and <b>contingent</b> if sometimes true and sometimes false.
+A formula F is valid iff ¬F is unsatisfiable. That flip is used in many proofs.</p>
+<h3>Valid arguments</h3>
+<p>An argument "premises ⊢ conclusion" is valid if the conclusion is true in every row where all premises are true. Equivalently (premises) → conclusion is a tautology.</p>
+<ul>
+<li>Valid: modus ponens (p, p → q ⊢ q), modus tollens (¬q, p → q ⊢ ¬p), disjunctive syllogism (p ∨ q, ¬p ⊢ q), hypothetical syllogism (p → q, q → r ⊢ p → r), resolution (p ∨ q, ¬p ∨ r ⊢ q ∨ r).</li>
+<li><b>Invalid</b> (classic traps): affirming the consequent (p → q, q ⊢ p) and denying the antecedent (p → q, ¬p ⊢ ¬q).</li>
+</ul>
+<p><b>Fast checking trick</b>: to test whether something is a tautology, try to make it false. For an implication, set the left side true and the right side false, and see whether this forces a contradiction. If it does, it's a tautology.</p>
+
+<h2>2. First-order (predicate) logic</h2>
+<p>Propositional logic can't say "every student passed". Predicate logic adds <b>predicates</b> (S(x): "x is a student") and <b>quantifiers</b>: ∀x ("for all x") and ∃x ("there exists x").</p>
+<h3>The two translation patterns (most common GATE trap)</h3>
+<ul>
+<li>"Every student passed": <b>∀x (S(x) → P(x))</b>. Not ∀x (S(x) ∧ P(x)), which says everything in the universe is a student and passed.</li>
+<li>"Some student passed": <b>∃x (S(x) ∧ P(x))</b>. Not ∃x (S(x) → P(x)), which is true as soon as any non-student exists (the implication is then vacuously true).</li>
+</ul>
+<p>Memory hook: <b>∀ goes with →, ∃ goes with ∧</b>.</p>
+<h3>Negation flips quantifiers</h3>
+<p>¬∀x P(x) ≡ ∃x ¬P(x) ("not everyone passed" = "someone failed"), and ¬∃x P(x) ≡ ∀x ¬P(x). For nested ones, push the ¬ inward one step at a time:
+¬∀x ∃y L(x, y) ≡ ∃x ∀y ¬L(x, y).</p>
+<h3>Order of quantifiers matters</h3>
+<p>Let L(x, y) mean "x loves y". ∀x ∃y L(x, y): everyone loves somebody (possibly different people). ∃y ∀x L(x, y): there's one person loved by everyone. The second implies the first, never the other way round.
+Same-type quantifiers can be swapped: ∀x ∀y ≡ ∀y ∀x.</p>
+<h3>Distribution rules (frequently asked)</h3>
+<ul>
+<li>∀x (P ∧ Q) ≡ ∀x P ∧ ∀x Q, and ∃x (P ∨ Q) ≡ ∃x P ∨ ∃x Q.</li>
+<li>∀x P ∨ ∀x Q → ∀x (P ∨ Q) is valid, but <b>not</b> the converse (every number is even or odd, but it's not true that all are even or all are odd).</li>
+<li>∃x (P ∧ Q) → ∃x P ∧ ∃x Q is valid, but <b>not</b> the converse.</li>
+</ul>
+
+<h2>3. Sets</h2>
+<p>A set is an unordered collection of distinct elements. Operations: union, intersection, difference A − B, complement, symmetric difference A ⊕ B = (A − B) ∪ (B − A), Cartesian product A × B (ordered pairs, |A × B| = |A||B|).
+The <b>power set</b> P(A) is the set of all subsets: |P(A)| = 2<sup>|A|</sup>, because each element is either in or out of a subset.</p>
+<p><b>Inclusion–exclusion</b> (counting a union without double counting):
+|A ∪ B| = |A| + |B| − |A ∩ B|, and |A ∪ B ∪ C| = |A| + |B| + |C| − |A∩B| − |A∩C| − |B∩C| + |A∩B∩C|.
+Example: numbers 1–100 divisible by 2 or 3: 50 + 33 − 16 = 67.</p>
+
+<h2>4. Relations</h2>
+<p>A (binary) relation R on a set A is any subset of A × A: a set of ordered pairs. Picture a grid of n × n cells; a relation picks which cells are "on". That's why there are 2<sup>n²</sup> relations on an n-element set.</p>
+<h3>Properties, and how to count relations with them</h3>
+<table border="1" cellpadding="4">
+<tr><th>Property</th><th>Meaning</th><th>In the grid</th><th>Number on an n-set</th></tr>
+<tr><td>Reflexive</td><td>(a, a) ∈ R for every a</td><td>whole diagonal on</td><td>2<sup>n² − n</sup></td></tr>
+<tr><td>Irreflexive</td><td>no (a, a)</td><td>diagonal off</td><td>2<sup>n² − n</sup></td></tr>
+<tr><td>Symmetric</td><td>(a, b) ∈ R ⇒ (b, a) ∈ R</td><td>mirror image across the diagonal</td><td>2<sup>n(n+1)/2</sup></td></tr>
+<tr><td>Antisymmetric</td><td>(a, b) and (b, a) both in R ⇒ a = b</td><td>each off-diagonal pair {(a,b),(b,a)}: neither, one or the other (3 choices); diagonal free</td><td>2<sup>n</sup> · 3<sup>n(n−1)/2</sup></td></tr>
+<tr><td>Asymmetric</td><td>(a, b) ∈ R ⇒ (b, a) ∉ R</td><td>antisymmetric + irreflexive</td><td>3<sup>n(n−1)/2</sup></td></tr>
+<tr><td>Reflexive and symmetric</td><td></td><td>diagonal fixed on, mirror pairs free</td><td>2<sup>n(n−1)/2</sup></td></tr>
+<tr><td>Transitive</td><td>(a, b), (b, c) ∈ R ⇒ (a, c) ∈ R</td><td>no simple formula</td><td>—</td></tr>
+</table>
+<p><b>Derive, don't memorise</b>: every count above comes from "how many cells are free, and how many choices does each have?" For symmetric: the diagonal has n free cells and the n(n−1)/2 mirror pairs are each one choice, totalling n(n+1)/2 binary choices.</p>
+<p><b>Trap</b>: symmetric and antisymmetric aren't opposites. The empty relation and the "equality only" relation are both symmetric and antisymmetric.</p>
+<h3>Equivalence relations = partitions</h3>
+<p>A relation that is reflexive, symmetric and transitive is an <b>equivalence relation</b> ("has the same remainder mod 3"). It splits the set into disjoint <b>equivalence classes</b> (a partition), and every partition gives an equivalence relation. So the number of equivalence relations on an n-set equals the number of partitions: the <b>Bell number</b> B(n): 1, 1, 2, 5, 15, 52, 203 for n = 0…6.</p>
+<h3>Closures</h3>
+<p>The reflexive (symmetric, transitive) closure is the smallest relation containing R with that property. Transitive closure = "can reach a from b in one or more steps": exactly graph reachability (computed by Warshall's algorithm, O(n³)).</p>
+
+<h2>5. Functions</h2>
+<p>A function f: A → B assigns <b>every</b> element of A exactly one element of B. With |A| = m and |B| = n:</p>
+<ul>
+<li>All functions: n<sup>m</sup> (each of the m inputs picks one of n outputs).</li>
+<li><b>One-to-one</b> (injective, no two inputs share an output): n(n−1)…(n−m+1) = n!/(n−m)!, possible only if m ≤ n.</li>
+<li><b>Onto</b> (surjective, every output is hit), by inclusion–exclusion: Σ<sub>k=0..n</sub> (−1)<sup>k</sup> C(n, k)(n − k)<sup>m</sup>. For m = 4, n = 3: 81 − 3·16 + 3·1 = 36.</li>
+<li><b>Bijective</b> (both): n! if m = n, else 0. Only bijections have inverses.</li>
+</ul>
+<p><b>Pigeonhole principle</b>: putting m items into n boxes, some box gets at least ⌈m/n⌉. "How many people guarantee 3 share a birth month?" 2 × 12 + 1 = 25.</p>
+<p>Composition: if g ∘ f is one-to-one, then f is one-to-one; if g ∘ f is onto, then g is onto.</p>
+
+<h2>6. Partial orders and lattices</h2>
+<p>A <b>partial order</b> (≤) is reflexive, antisymmetric and transitive, like "divides" on numbers or ⊆ on sets. "Partial" because some pairs are incomparable (2 and 3 under "divides": neither divides the other). A set with a partial order is a <b>poset</b>.</p>
+<p><b>Hasse diagram</b>: draw a ≤ b with b above a, omitting self-loops and edges implied by transitivity. Divisors of 12 under "divides": 1 at the bottom; 2 and 3 above it; 4 and 6 above 2 (6 also above 3); 12 at the top.</p>
+<ul>
+<li><b>Maximal</b>: nothing above it. <b>Greatest</b>: above everything (at most one). A poset can have several maximal elements and no greatest.</li>
+<li><b>Upper bound</b> of {a, b}: anything ≥ both. <b>Least upper bound</b> (lub, join a ∨ b): the smallest of those. Greatest lower bound: glb, meet a ∧ b. For divisibility: lub = lcm, glb = gcd.</li>
+<li><b>Lattice</b>: a poset where <b>every pair</b> has both a lub and a glb.</li>
+<li><b>Bounded</b> lattice: has a top (1) and bottom (0). Every finite lattice is bounded.</li>
+<li><b>Complement</b> of a: an element b with a ∨ b = 1 and a ∧ b = 0. A <b>complemented</b> lattice: every element has at least one complement.</li>
+<li><b>Distributive</b> lattice: meet distributes over join. Test: a lattice is distributive iff it contains no sublattice shaped like the "diamond" M3 (top, bottom, three incomparable middles) or the "pentagon" N5. In a distributive lattice, complements are unique when they exist.</li>
+<li><b>Boolean algebra</b> = complemented distributive lattice. The divisors of n under divisibility form a Boolean algebra exactly when n is <b>square-free</b> (no prime repeated): D30 is, D12 isn't (2 has no complement in D12: you'd need gcd 1 and lcm 12).</li>
+</ul>
+<p>A <b>total order</b> (chain) has every pair comparable. A <b>topological sort</b> of a poset is a total order compatible with it.</p>
+
+<h2>7. Algebraic structures: semigroups, monoids, groups</h2>
+<p>Take a set with one operation *. Add properties one by one:</p>
+<table border="1" cellpadding="4">
+<tr><th>Structure</th><th>Needs</th><th>Example</th></tr>
+<tr><td>Groupoid (magma)</td><td>closure: a * b stays in the set</td><td>(ℤ, −)</td></tr>
+<tr><td>Semigroup</td><td>+ associativity</td><td>(positive integers, +)</td></tr>
+<tr><td>Monoid</td><td>+ identity element e (a * e = e * a = a)</td><td>(ℕ with 0, +); strings under concatenation with ε</td></tr>
+<tr><td>Group</td><td>+ every element has an inverse</td><td>(ℤ, +); ({1, −1}, ×)</td></tr>
+<tr><td>Abelian group</td><td>+ commutativity</td><td>(ℤ<sub>n</sub>, + mod n)</td></tr>
+</table>
+<p>(ℤ, ×) is a monoid but not a group: 2 has no integer inverse. (ℤ − {0}, −) isn't even closed (1 − 1 = 0).</p>
+<ul>
+<li>Identity and inverses are <b>unique</b>. (ab)<sup>−1</sup> = b<sup>−1</sup>a<sup>−1</sup> (like taking off socks and shoes in reverse order).</li>
+<li><b>Order of an element</b> a: the smallest k with a<sup>k</sup> = e. In (ℤ<sub>n</sub>, +), the order of a is n / gcd(a, n).</li>
+<li><b>Lagrange's theorem</b>: in a finite group, the order of every subgroup (and every element) divides the order of the group. So a group of prime order p has only trivial subgroups and is cyclic.</li>
+<li><b>Cyclic group</b>: generated by one element. ℤ<sub>n</sub> is cyclic; it has φ(n) generators (the a with gcd(a, n) = 1), and exactly one subgroup for each divisor of n. Every cyclic group is abelian.</li>
+<li>Every group of order ≤ 5 is abelian. (The smallest non-abelian group has order 6.)</li>
+<li>If every element satisfies a² = e, the group is abelian.</li>
+<li>ℤ<sub>n</sub>* = {a : gcd(a, n) = 1} under multiplication mod n is a group with φ(n) elements.</li>
+</ul>
+
+<h2>8. Combinatorics</h2>
+<h3>The core counting rules</h3>
+<table border="1" cellpadding="4">
+<tr><th>Situation</th><th>Count</th></tr>
+<tr><td>Arrange n distinct items</td><td>n!</td></tr>
+<tr><td>Arrange r of n distinct (order matters, no repetition)</td><td>n!/(n − r)!</td></tr>
+<tr><td>Choose r of n (order doesn't matter)</td><td>C(n, r)</td></tr>
+<tr><td>Sequences of length r from n symbols, repetition allowed</td><td>n<sup>r</sup></td></tr>
+<tr><td>Arrange n items where some repeat (n₁ of type 1, …)</td><td>n!/(n₁! n₂! …) ("MISSISSIPPI" = 11!/(1!4!4!2!))</td></tr>
+<tr><td>Choose r from n types with repetition = non-negative integer solutions of x₁ + … + x<sub>n</sub> = r</td><td>C(r + n − 1, n − 1) (stars and bars)</td></tr>
+<tr><td>Circular arrangements of n distinct</td><td>(n − 1)!</td></tr>
+</table>
+<p><b>Stars and bars, intuitively</b>: distributing 10 identical sweets to 3 children = arranging 10 stars and 2 bars in a row (the bars split the stars into 3 groups): C(12, 2) = 66. With "each child at least 2", first hand out 2 each, then distribute the remaining 4 freely: C(6, 2) = 15.</p>
+<h3>Derangements</h3>
+<p>Permutations where no item stays in its original place (letters into wrong envelopes). D(n) = n! Σ (−1)<sup>k</sup>/k!, about n!/e. Values: D(1) = 0, D(2) = 1, D(3) = 2, D(4) = 9, D(5) = 44, D(6) = 265. Recurrence D(n) = (n − 1)(D(n − 1) + D(n − 2)).</p>
+<h3>Catalan numbers</h3>
+<p>C<sub>n</sub> = C(2n, n)/(n + 1): 1, 1, 2, 5, 14, 42, 132. They count: binary search trees with n distinct keys (structures), balanced parenthesis strings with n pairs, binary trees with n nodes, triangulations of an (n+2)-gon, and monotonic lattice paths that don't cross the diagonal. When you see any of these, think Catalan.</p>
+<h3>Recurrence relations</h3>
+<p>For a linear homogeneous recurrence a<sub>n</sub> = c₁a<sub>n−1</sub> + c₂a<sub>n−2</sub>: guess a<sub>n</sub> = r<sup>n</sup>, which gives the characteristic equation r² = c₁r + c₂.</p>
+<ul>
+<li>Distinct roots r₁, r₂: a<sub>n</sub> = A r₁<sup>n</sup> + B r₂<sup>n</sup>.</li>
+<li>Repeated root r: a<sub>n</sub> = (A + Bn) r<sup>n</sup>.</li>
+<li>Find A and B from the initial values.</li>
+</ul>
+<p>Example: a<sub>n</sub> = 5a<sub>n−1</sub> − 6a<sub>n−2</sub>, a₀ = 1, a₁ = 4. r² − 5r + 6 = 0 gives roots 2 and 3. A + B = 1, 2A + 3B = 4, so B = 2, A = −1: a<sub>n</sub> = 2·3<sup>n</sup> − 2<sup>n</sup>. Check: a₂ = 18 − 4 = 14 = 5·4 − 6·1. ✓</p>
+<p>Fibonacci-type counting: the number of binary strings of length n with no two consecutive 1s satisfies a<sub>n</sub> = a<sub>n−1</sub> + a<sub>n−2</sub> (a string ends in 0 after any valid string, or in "01" after any valid string of length n − 2), with a₁ = 2, a₂ = 3.</p>
+<h3>Generating functions</h3>
+<p>Encode a sequence a₀, a₁, a₂, … as the power series G(x) = Σ a<sub>n</sub>x<sup>n</sup>. Useful facts: 1/(1 − x) = 1 + x + x² + …; 1/(1 − ax) has coefficients a<sup>n</sup>; 1/(1 − x)<sup>k</sup> has coefficients C(n + k − 1, k − 1) (stars and bars again). A typical question: "find the coefficient of x<sup>n</sup>" or "which sequence does this function generate?"</p>
+
+<h2>9. Graph theory</h2>
+<h3>Basics</h3>
+<ul>
+<li><b>Handshake lemma</b>: Σ degrees = 2 × edges (each edge has two ends). Consequence: the number of odd-degree vertices is even.</li>
+<li>K<sub>n</sub> (complete graph) has n(n−1)/2 edges; K<sub>m,n</sub> (complete bipartite) has mn. There are 2<sup>n(n−1)/2</sup> simple labeled graphs on n vertices.</li>
+<li>Complement Ḡ: e(G) + e(Ḡ) = n(n−1)/2.</li>
+<li>A <b>tree</b> is connected with no cycles. Equivalent: connected with n − 1 edges; or exactly one path between every pair. A forest with k components has n − k edges. Number of labeled trees on n vertices: n<sup>n−2</sup> (Cayley), which is also the number of spanning trees of K<sub>n</sub>.</li>
+</ul>
+<h3>Connectivity</h3>
+<ul>
+<li>The maximum number of edges in a <b>disconnected</b> simple graph with n vertices is (n−1)(n−2)/2 (K<sub>n−1</sub> plus an isolated vertex). So any simple graph with more edges is connected.</li>
+<li>A <b>cut vertex</b> (articulation point) or <b>bridge</b> disconnects the graph when removed. Vertex connectivity κ ≤ edge connectivity λ ≤ minimum degree δ (Whitney).</li>
+</ul>
+<h3>Euler and Hamilton</h3>
+<ul>
+<li><b>Euler circuit</b> (uses every edge exactly once, returns to start): connected (ignoring isolated vertices) and every degree even. <b>Euler path</b>: exactly 0 or 2 odd-degree vertices. Intuition: each time you pass through a vertex you use 2 of its edges.</li>
+<li><b>Hamiltonian cycle</b> (visits every vertex once): no simple test (deciding it is NP-complete). Sufficient (not necessary): Dirac, every degree ≥ n/2.</li>
+</ul>
+<h3>Planarity</h3>
+<ul>
+<li>Euler's formula for a connected planar graph: <b>v − e + f = 2</b> (f includes the outer face). With k components: v − e + f = k + 1.</li>
+<li>Simple planar graph with v ≥ 3: e ≤ 3v − 6. If it has no triangles: e ≤ 2v − 4. These show K₅ (10 &gt; 9) and K<sub>3,3</sub> (9 &gt; 8) are non-planar.</li>
+<li>Kuratowski: a graph is planar iff it contains no subdivision of K₅ or K<sub>3,3</sub>.</li>
+<li>Every simple planar graph has a vertex of degree ≤ 5.</li>
+</ul>
+<h3>Colouring</h3>
+<p>The <b>chromatic number</b> χ(G) is the fewest colours so that adjacent vertices differ.</p>
+<ul>
+<li>χ(K<sub>n</sub>) = n. Bipartite (with at least one edge): 2. A graph is bipartite iff it has no odd cycle.</li>
+<li>Cycle C<sub>n</sub>: 2 if n is even, 3 if odd. Tree with ≥ 2 vertices: 2.</li>
+<li>Wheel W<sub>n</sub> (a cycle of n plus a hub joined to all): 3 if n is even, 4 if n is odd (the hub needs its own colour).</li>
+<li>Planar graphs: ≤ 4 (four colour theorem). Generally χ ≤ Δ + 1 (max degree + 1), and χ ≥ clique size.</li>
+<li>Edge colouring of bipartite graphs needs exactly Δ colours.</li>
+</ul>
+<h3>Matching, covers, independent sets</h3>
+<ul>
+<li>A <b>matching</b> is a set of edges with no shared vertex. A <b>perfect matching</b> covers every vertex (needs n even). K<sub>2n</sub> has (2n)!/(2<sup>n</sup> n!) perfect matchings; K<sub>n,n</sub> has n!.</li>
+<li><b>Hall's theorem</b> (bipartite X–Y): a matching covering all of X exists iff every subset S of X has at least |S| neighbours.</li>
+<li><b>Independent set</b>: no two adjacent; <b>vertex cover</b>: touches every edge. The complement of an independent set is a vertex cover, so <b>α(G) + β(G) = n</b> (max independent set + min vertex cover).</li>
+<li><b>König</b>: in a bipartite graph, max matching = min vertex cover.</li>
+<li><b>Gallai</b> (no isolated vertices): max matching + min edge cover = n.</li>
+</ul>
+
+<h2>Traps</h2>
+<ul>
+<li>∀ with ∧ or ∃ with → in translations.</li>
+<li>Assuming the converse of an implication is equivalent.</li>
+<li>Symmetric vs antisymmetric (not opposites).</li>
+<li>Maximal vs greatest element.</li>
+<li>Counting with order when order doesn't matter (or vice versa); forgetting to divide by repeats.</li>
+<li>Euler's formula needs a connected graph (else k + 1).</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>Is (p → q) → (q → p) a tautology?
+<details><summary>answer</summary>No. p = F, q = T makes p → q true and q → p false, so the whole is false.</details></li>
+<li>How many antisymmetric relations are there on a 2-element set?
+<details><summary>answer</summary>2² · 3¹ = 12.</details></li>
+<li>A connected planar graph has 8 vertices and 12 edges. How many faces?
+<details><summary>answer</summary>f = 2 − v + e = 2 − 8 + 12 = 6.</details></li>
+<li>Order of 8 in (ℤ<sub>12</sub>, +)?
+<details><summary>answer</summary>12 / gcd(8, 12) = 12/4 = 3 (8, 16 ≡ 4, 24 ≡ 0).</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li><a href="../remember/02_discrete_mathematics.html">Remember sheet</a> → <a href="../questions/02_discrete_mathematics.html">important questions</a> → discrete maths PYQs in your booklet (logic, then counting, then graphs, then groups/lattices).</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

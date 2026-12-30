@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>04 · Calculus</title></head>
+<body>
+<p><a href="index.html">Readings</a> | <a href="../remember/04_calculus.html">Remember sheet</a> | <a href="../questions/04_calculus.html">Important questions</a> | prev: <a href="03_linear_algebra.html">03</a> | next: <a href="05_probability_statistics.html">05 Probability</a></p>
+<hr>
+<h1>04 · Calculus</h1>
+<p><i>Weight: about 1–3 marks. Prerequisites: class 12 calculus. Focus on standard limits, maxima/minima on intervals and definite-integral tricks.</i></p>
+
+<h2>Syllabus</h2>
+<p>Limits, continuity and differentiability, maxima and minima, mean value theorem, integration.</p>
+
+<h2>1. Limits: where a function is heading</h2>
+<p>lim<sub>x→a</sub> f(x) = L means f(x) gets as close as we like to L as x approaches a, <b>whatever f does exactly at a</b>. The limit exists only if the left-hand limit equals the right-hand limit.</p>
+<h3>Standard limits (memorise)</h3>
+<ul>
+<li>lim<sub>x→0</sub> sin x / x = 1, tan x / x = 1, (1 − cos x)/x² = 1/2.</li>
+<li>lim<sub>x→0</sub> (e<sup>x</sup> − 1)/x = 1, (a<sup>x</sup> − 1)/x = ln a, ln(1 + x)/x = 1.</li>
+<li>lim<sub>x→0</sub> (1 + x)<sup>1/x</sup> = e; lim<sub>x→∞</sub> (1 + a/x)<sup>x</sup> = e<sup>a</sup>.</li>
+<li>For a 1<sup>∞</sup> form: lim f<sup>g</sup> = e<sup>lim g(f − 1)</sup>.</li>
+<li>Growth order as x → ∞: ln x ≪ x<sup>k</sup> ≪ a<sup>x</sup> ≪ x! ≪ x<sup>x</sup>. (The same order as in algorithm analysis.)</li>
+</ul>
+<h3>L'Hôpital's rule</h3>
+<p>For 0/0 or ∞/∞ forms: lim f/g = lim f'/g'. Repeat if still indeterminate. Convert other forms first: 0·∞ to a fraction, ∞ − ∞ to a single fraction, 1<sup>∞</sup>/0<sup>0</sup>/∞<sup>0</sup> by taking logs.
+Example: lim<sub>x→0</sub> (e<sup>x</sup> − 1 − x)/x² is 0/0; differentiate: (e<sup>x</sup> − 1)/(2x), still 0/0; again: e<sup>x</sup>/2 → 1/2.</p>
+<p><b>Taylor series</b> often beats L'Hôpital: e<sup>x</sup> = 1 + x + x²/2 + …, sin x = x − x³/6 + …, cos x = 1 − x²/2 + x⁴/24 − …, ln(1+x) = x − x²/2 + …. Substitute and keep the lowest-order terms.</p>
+
+<h2>2. Continuity and differentiability</h2>
+<ul>
+<li><b>Continuous at a</b>: lim<sub>x→a</sub> f(x) exists and equals f(a). You can draw the graph through a without lifting the pen.</li>
+<li><b>Differentiable at a</b>: the left and right derivatives exist and are equal: the graph has a single, non-vertical tangent (no corner).</li>
+<li><b>Differentiable ⇒ continuous, but not conversely.</b> |x| is continuous at 0 but has a corner (slopes −1 and +1), so it's not differentiable there.</li>
+<li>|x − a| fails to be differentiable exactly at x = a; a sum of such terms fails at each such point (unless corners cancel).</li>
+<li>Piecewise functions: check the value and both one-sided limits (continuity), then both one-sided derivatives (differentiability) at the join.</li>
+<li>x·sin(1/x) (with f(0) = 0) is continuous but not differentiable at 0; x²·sin(1/x) is differentiable at 0.</li>
+</ul>
+
+<h2>3. Maxima and minima</h2>
+<p>At a smooth peak or valley the tangent is flat, so look for <b>critical points</b> where f'(x) = 0 (or f' doesn't exist).</p>
+<ul>
+<li><b>Second-derivative test</b>: f'' &gt; 0 means local minimum (curving up, like a cup); f'' &lt; 0 means local maximum. f'' = 0 is inconclusive: use the sign change of f'.</li>
+<li><b>On a closed interval [a, b]</b>, the global max/min is the largest/smallest of: f at critical points inside, and f(a), f(b). <b>Forgetting the endpoints is the classic mistake.</b></li>
+</ul>
+<p><b>Worked example</b>: f(x) = x³ − 3x² + 2 on [−1, 3]. f'(x) = 3x² − 6x = 0 at x = 0, 2. Values: f(−1) = −2, f(0) = 2, f(2) = −2, f(3) = 2. Max 2 (at 0 and 3), min −2 (at −1 and 2).</p>
+<p>Two variables: f<sub>x</sub> = f<sub>y</sub> = 0; with r = f<sub>xx</sub>, s = f<sub>xy</sub>, t = f<sub>yy</sub>: rt − s² &gt; 0 and r &gt; 0 means min; rt − s² &gt; 0 and r &lt; 0 means max; rt − s² &lt; 0 means a saddle point.</p>
+
+<h2>4. Mean value theorems</h2>
+<ul>
+<li><b>Rolle</b>: f continuous on [a, b], differentiable on (a, b), and f(a) = f(b) ⇒ some c in (a, b) has f'(c) = 0. (If you leave from and return to the same height, at some moment you were moving horizontally.)</li>
+<li><b>Lagrange (MVT)</b>: under the same conditions minus f(a) = f(b): some c has f'(c) = (f(b) − f(a))/(b − a). (If you averaged 60 km/h on a trip, at some instant your speedometer read exactly 60.)</li>
+<li>For f(x) = x² on [1, 3]: average slope (9 − 1)/2 = 4 = 2c, so c = 2. For quadratics, c is always the midpoint.</li>
+<li>Check the conditions in questions: |x| on [−1, 1] satisfies f(−1) = f(1), but Rolle doesn't apply (not differentiable at 0).</li>
+</ul>
+
+<h2>5. Integration</h2>
+<p>Integration is the reverse of differentiation (antiderivative), and a definite integral is the signed area under a curve.</p>
+<ul>
+<li>Standard: ∫x<sup>n</sup> dx = x<sup>n+1</sup>/(n+1) (n ≠ −1); ∫1/x dx = ln|x|; ∫e<sup>ax</sup> dx = e<sup>ax</sup>/a; ∫sin x = −cos x; ∫cos x = sin x; ∫1/(1 + x²) dx = tan<sup>−1</sup> x.</li>
+<li><b>By parts</b>: ∫u dv = uv − ∫v du. Choose u in the order <b>ILATE</b> (inverse trig, log, algebraic, trig, exponential). ∫<sub>0</sub><sup>π</sup> x sin x dx = [−x cos x]<sub>0</sub><sup>π</sup> + ∫cos x dx = π + 0 = π.</li>
+<li><b>Substitution</b>: ∫2x e<sup>x²</sup> dx: put t = x², giving ∫e<sup>t</sup> dt = e<sup>x²</sup>.</li>
+</ul>
+<h3>Definite-integral properties (save huge time)</h3>
+<ul>
+<li>∫<sub>−a</sub><sup>a</sup> f = 0 if f is <b>odd</b> (f(−x) = −f(x)); = 2∫<sub>0</sub><sup>a</sup> f if f is <b>even</b>. Products: odd × even = odd, odd × odd = even. x³cos x is odd, so its integral over [−1, 1] is 0.</li>
+<li><b>King's rule</b>: ∫<sub>0</sub><sup>a</sup> f(x) dx = ∫<sub>0</sub><sup>a</sup> f(a − x) dx. Classic: I = ∫<sub>0</sub><sup>π/2</sup> sin x/(sin x + cos x) dx. Replace x by π/2 − x to get the same integral with cos on top; adding both gives 2I = ∫1 dx = π/2, so I = π/4.</li>
+<li>∫<sub>0</sub><sup>∞</sup> e<sup>−ax</sup> dx = 1/a; ∫<sub>0</sub><sup>∞</sup> x<sup>n</sup>e<sup>−x</sup> dx = n! (gamma function).</li>
+<li>Wallis-type: ∫<sub>0</sub><sup>π/2</sup> sin²x dx = ∫cos²x dx = π/4.</li>
+<li>Improper integrals: ∫<sub>1</sub><sup>∞</sup> 1/x<sup>p</sup> dx converges iff p &gt; 1; ∫<sub>0</sub><sup>1</sup> 1/x<sup>p</sup> dx converges iff p &lt; 1.</li>
+</ul>
+
+<h2>Traps</h2>
+<ul>
+<li>Forgetting endpoints when finding a maximum on a closed interval.</li>
+<li>Applying L'Hôpital when the form isn't 0/0 or ∞/∞.</li>
+<li>Assuming continuity implies differentiability.</li>
+<li>Applying Rolle/MVT without checking differentiability.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>lim<sub>x→0</sub> (1 − cos 2x)/x²?
+<details><summary>answer</summary>2. Using (1 − cos u)/u² → 1/2 with u = 2x: (1/2)·4 = 2.</details></li>
+<li>Maximum of x e<sup>−x</sup> for x ≥ 0?
+<details><summary>answer</summary>f' = e<sup>−x</sup>(1 − x) = 0 at x = 1; f(1) = 1/e ≈ 0.368 (f(0) = 0 and f → 0 as x → ∞).</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul><li><a href="../remember/04_calculus.html">Remember sheet</a> → <a href="../questions/04_calculus.html">important questions</a> → calculus PYQs in your booklet.</li></ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

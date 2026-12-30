@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Questions: Digital Logic</title></head>
+<body>
+<p><a href="index.html">Questions</a> | <a href="../readings/06_digital_logic.html">Reading</a> | <a href="../remember/06_digital_logic.html">Remember sheet</a></p>
+<hr>
+<h1>Important questions: Digital Logic</h1>
+
+<h3 id="q1" data-mark>Q1 · MCQ · 1 mark · 2's complement</h3>
+<p>The 8-bit 2's complement representation of −25 is:</p>
+<ol type="A"><li>1001 1001</li><li>1110 0110</li><li>1110 0111</li><li>0001 1001</li></ol>
+<details><summary>Answer and solution</summary><p><b>C.</b> 25 = 0001 1001; flip: 1110 0110; add 1: 1110 0111. (A is sign-magnitude, B is 1's complement.)</p></details>
+
+<h3 id="q2" data-mark>Q2 · NAT · 2 marks · IEEE 754</h3>
+<p>The IEEE 754 single-precision pattern C1480000 (hex) represents which decimal number?</p>
+<details><summary>Answer and solution</summary><p><b>−12.5.</b> 1100 0001 0100 1000 …: sign 1; exponent 1000 0010 = 130, so 2³; fraction .1001 gives 1.1001 = 1.5625. −1.5625 × 8 = −12.5.</p></details>
+
+<h3 id="q3" data-mark>Q3 · MCQ · 2 marks · K-map</h3>
+<p>The minimal sum of products of f(A,B,C,D) = Σm(0, 2, 5, 7, 8, 10, 13, 15) is:</p>
+<ol type="A"><li>B'D' + BD</li><li>A'B' + BD</li><li>BD + A'D'</li><li>B ⊕ D</li></ol>
+<details><summary>Answer and solution</summary><p><b>A.</b> Corners (0, 2, 8, 10) = B'D'; centre (5, 7, 13, 15) = BD. That's XNOR of B and D, not XOR, so D is wrong.</p></details>
+
+<h3 id="q4" data-mark>Q4 · NAT · 1 mark · Counting functions</h3>
+<p>How many distinct Boolean functions of 3 variables exist?</p>
+<details><summary>Answer and solution</summary><p><b>256.</b> 2<sup>2³</sup> = 2⁸.</p></details>
+
+<h3 id="q5" data-mark>Q5 · MSQ · 2 marks · Functional completeness</h3>
+<p>Which sets of operations are functionally complete?</p>
+<ol type="A"><li>{NOR}</li><li>{AND, OR}</li><li>{XOR, AND, constant 1}</li><li>{→ (implication), constant 0}</li></ol>
+<details><summary>Answer and solution</summary><p><b>A, C, D.</b> {AND, OR} can't produce NOT (monotone functions only). x ⊕ 1 = x' with AND gives completeness; x → 0 = x', and x' → y = x + y gives OR.</p></details>
+
+<h3 id="q6" data-mark>Q6 · NAT · 1 mark · MUX tree</h3>
+<p>Minimum number of 4:1 multiplexers needed to build a 64:1 multiplexer?</p>
+<details><summary>Answer and solution</summary><p><b>21.</b> 16 + 4 + 1.</p></details>
+
+<h3 id="q7" data-mark>Q7 · NAT · 1 mark · Counter</h3>
+<p>Minimum number of flip-flops for a counter that counts 0 to 9 (mod-10)?</p>
+<details><summary>Answer and solution</summary><p><b>4.</b> ⌈log₂ 10⌉.</p></details>
+
+<h3 id="q8" data-mark>Q8 · NAT · 2 marks · State sequence</h3>
+<p>Two D flip-flops with outputs Q₁Q₀ (Q₁ is the MSB) have inputs D₁ = Q₀ and D₀ = Q₁'. Starting from 00, after how many clock pulses does the state first return to 00?</p>
+<details><summary>Answer and solution</summary><p><b>4.</b> Next state (Q₁, Q₀) = (Q₀, Q₁'): 00 → 01 → 11 → 10 → 00. A 2-bit Johnson counter (2n = 4 states).</p></details>
+
+<h3 id="q9" data-mark>Q9 · MCQ · 1 mark · Overflow</h3>
+<p>In 4-bit 2's complement, computing 0110 + 0101 gives:</p>
+<ol type="A"><li>1011, no overflow</li><li>1011, overflow</li><li>0011, overflow</li><li>1011 = −5, correct</li></ol>
+<details><summary>Answer and solution</summary><p><b>B.</b> 6 + 5 = 11 is beyond +7. Two positives give a "negative" pattern 1011, which is signed overflow.</p></details>
+
+<h3 id="q10" data-mark>Q10 · NAT · 1 mark · Base conversion</h3>
+<p>If (121)<sub>b</sub> = (49)<sub>10</sub>, what is b?</p>
+<details><summary>Answer and solution</summary><p><b>6.</b> b² + 2b + 1 = (b + 1)² = 49, so b = 6.</p></details>
+
+<h3 id="q11" data-mark>Q11 · MCQ · 2 marks · JK flip-flop</h3>
+<p>A JK flip-flop has J = Q' and K = 1 (fed back from its own output). Starting from Q = 0, the output sequence over successive clocks is:</p>
+<ol type="A"><li>0, 0, 0, …</li><li>0, 1, 0, 1, …</li><li>0, 1, 1, 1, …</li><li>1, 1, 1, …</li></ol>
+<details><summary>Answer and solution</summary><p><b>B.</b> Q⁺ = JQ' + K'Q = Q'·Q' + 0 = Q'. It toggles.</p></details>
+
+<h3 id="q12" data-mark>Q12 · NAT · 2 marks · Ripple counter speed</h3>
+<p>A 4-bit ripple counter uses flip-flops with 25 ns propagation delay each. What is the maximum clock frequency in MHz (ignoring other delays)?</p>
+<details><summary>Answer and solution</summary><p><b>10.</b> Worst-case settle = 4 × 25 = 100 ns, so 1/100 ns = 10 MHz.</p></details>
+
+<h3 id="q13" data-mark>Q13 · MCQ · 1 mark · Consensus</h3>
+<p>AB + A'C + BC simplifies to:</p>
+<ol type="A"><li>AB + A'C</li><li>AB + C</li><li>A + C</li><li>BC + A'C</li></ol>
+<details><summary>Answer and solution</summary><p><b>A.</b> Consensus theorem: BC is redundant.</p></details>
+
+<h3 id="q14" data-mark>Q14 · NAT · 2 marks · Floating point range</h3>
+<p>In IEEE 754 single precision, the exponent field of the number 1.0 is (in decimal):</p>
+<details><summary>Answer and solution</summary><p><b>127.</b> 1.0 = 1.0 × 2⁰, and 0 + 127 = 127.</p></details>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

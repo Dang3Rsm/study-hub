@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Remember: Databases</title></head>
+<body>
+<p><a href="index.html">Remember sheets</a> | <a href="../readings/13_databases.html">Reading</a> | <a href="../questions/13_databases.html">Questions</a> | <a href="../practice/flashcards.html">Flashcards</a></p>
+<hr>
+<h1>Remember: Databases</h1>
+<h2>ER and relational model</h2>
+<dl>
+<dt>Tables needed for an M:N relationship between two entities</dt><dd>3 (two entities + the relationship).</dd>
+<dt>Tables for a 1:N relationship between two entities</dt><dd>2 (merge the relationship into the N side).</dd>
+<dt>Weak entity is identified by</dt><dd>Owner's key + partial key (discriminator); total participation.</dd>
+<dt>Candidate key</dt><dd>A minimal superkey.</dd>
+<dt>Superkeys with a single candidate key A, n attributes</dt><dd>2<sup>n−1</sup>.</dd>
+<dt>Division R ÷ S finds</dt><dd>Values paired with every tuple of S ("for all" queries).</dd>
+<dt>Natural join size if the join attribute is a key of S and a non-null FK in R</dt><dd>Exactly |R|.</dd>
+<dt>Does π remove duplicates? Does SQL SELECT?</dt><dd>Yes; no (use DISTINCT).</dd>
+</dl>
+<h2>SQL</h2>
+<dl>
+<dt>SQL logical evaluation order</dt><dd>FROM → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY.</dd>
+<dt>Aggregates that ignore NULLs</dt><dd>All except COUNT(*).</dd>
+<dt>Result of comparing with NULL</dt><dd>Unknown (row filtered out by WHERE).</dd>
+<dt>x NOT IN (list containing NULL)</dt><dd>Never true: returns no rows.</dd>
+<dt>&gt; ALL (S) and &gt; ANY (S)</dt><dd>Greater than max(S); greater than min(S).</dd>
+<dt>UNION vs UNION ALL</dt><dd>Removes duplicates vs keeps them.</dd>
+<dt>Rows in a self equi-join on dept</dt><dd>Σ (count per dept)².</dd>
+</dl>
+<h2>Normalisation</h2>
+<dl>
+<dt>Armstrong's axioms</dt><dd>Reflexivity, augmentation, transitivity.</dd>
+<dt>X is a superkey iff</dt><dd>X⁺ contains all attributes.</dd>
+<dt>Attributes that must be in every candidate key</dt><dd>Those not on the right side of any FD.</dd>
+<dt>2NF forbids</dt><dd>Partial dependency of a non-prime attribute on part of a key.</dd>
+<dt>3NF condition for X → A</dt><dd>X is a superkey or A is prime.</dd>
+<dt>BCNF condition for X → A</dt><dd>X is a superkey.</dd>
+<dt>Is a 2-attribute relation always in BCNF?</dt><dd>Yes.</dd>
+<dt>Lossless decomposition test</dt><dd>R1 ∩ R2 → R1 or R1 ∩ R2 → R2.</dd>
+<dt>Which can always be lossless and dependency preserving?</dt><dd>3NF (BCNF only lossless).</dd>
+</dl>
+<h2>Indexing</h2>
+<dl>
+<dt>Blocking factor</dt><dd>⌊block size / record size⌋.</dd>
+<dt>Primary vs secondary index density</dt><dd>Sparse (one per block) vs dense (one per record).</dd>
+<dt>Block accesses with a single-level primary index</dt><dd>⌈log₂(index blocks)⌉ + 1.</dd>
+<dt>B+ tree internal node order p from block size B</dt><dd>p·(pointer) + (p − 1)·(key) ≤ B.</dd>
+<dt>Minimum children of a non-root B/B+ tree node of order p</dt><dd>⌈p/2⌉.</dd>
+<dt>Why B+ trees over B-trees</dt><dd>Data only at linked leaves: higher fan-out, fast range queries.</dd>
+</dl>
+<h2>Transactions</h2>
+<dl>
+<dt>ACID</dt><dd>Atomicity, consistency, isolation, durability.</dd>
+<dt>Conflicting operations</dt><dd>Different transactions, same item, at least one write.</dd>
+<dt>Conflict serializability test</dt><dd>Precedence graph has no cycle.</dd>
+<dt>View serializable but not conflict serializable needs</dt><dd>A blind write.</dd>
+<dt>Recoverability hierarchy</dt><dd>Strict ⊂ cascadeless ⊂ recoverable.</dd>
+<dt>Recoverable schedule rule</dt><dd>If Tj reads from Ti, Ti commits before Tj.</dd>
+<dt>2PL guarantees / doesn't guarantee</dt><dd>Conflict serializability / freedom from deadlock and cascading aborts.</dd>
+<dt>Strict 2PL</dt><dd>Hold exclusive locks until commit.</dd>
+<dt>Wait-die vs wound-wait</dt><dd>Older waits, younger dies vs older wounds younger, younger waits.</dd>
+<dt>Thomas write rule</dt><dd>Ignore obsolete writes in timestamp ordering.</dd>
+</dl>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

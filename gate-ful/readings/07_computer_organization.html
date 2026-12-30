@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>07 · Computer Organization and Architecture</title></head>
+<body>
+<p><a href="index.html">Readings</a> | <a href="../remember/07_computer_organization.html">Remember sheet</a> | <a href="../questions/07_computer_organization.html">Important questions</a> | prev: <a href="06_digital_logic.html">06</a> | next: <a href="08_programming_data_structures.html">08 C and DS</a></p>
+<hr>
+<h1>07 · Computer Organization and Architecture (COA)</h1>
+<p><i>Weight: about 7–11 marks, mostly numerical (pipelines and caches every year). Prerequisites: <a href="06_digital_logic.html">digital logic</a>. Use <code>python3 practice/drills.py</code> for cache and pipeline drills.</i></p>
+
+<h2>Syllabus</h2>
+<p>Machine instructions and addressing modes. ALU, data path and control unit. Instruction pipelining and pipeline hazards. Memory hierarchy: cache, main memory and secondary storage. I/O interface (interrupt and DMA mode).</p>
+
+<h2>1. How a CPU runs a program</h2>
+<p>A program is a list of machine instructions in memory. The CPU repeats the <b>instruction cycle</b>: <b>fetch</b> the instruction at the address in the program counter (PC), <b>decode</b> it, fetch operands, <b>execute</b> it in the ALU, <b>write back</b> the result, and update the PC.</p>
+<p>Key registers: PC (address of the next instruction), IR (current instruction), MAR (address being sent to memory), MDR/MBR (data to/from memory), general-purpose registers, and flags (zero, carry, sign, overflow).</p>
+<p><b>Performance equation</b>: CPU time = instruction count × CPI (average cycles per instruction) × clock period. With an instruction mix, CPI = Σ (fraction × CPI of that class). Example: 50% ALU (1 cycle), 20% loads (5), 10% stores (4), 20% branches (3): CPI = 0.5 + 1.0 + 0.4 + 0.6 = 2.5.
+MIPS = clock rate / (CPI × 10⁶).</p>
+
+<h2>2. Instructions and addressing modes</h2>
+<p>An instruction = opcode + operand fields. Formats by number of addresses: 3-address (ADD R1, R2, R3), 2-address (ADD R1, R2: R1 ← R1 + R2), 1-address (accumulator machines), 0-address (stack machines: ADD pops two and pushes the sum).</p>
+<h3>Expanding opcodes (a frequent numerical)</h3>
+<p>With a fixed instruction length, unused opcode patterns of a longer format can be "expanded" into opcodes for shorter formats. Example: 16-bit instructions, 6-bit address fields. Two-address instructions use 4 bits of opcode (16 − 12), allowing 16 patterns. If 14 are used, the 2 leftover patterns each combine with one 6-bit field's worth of extra opcode bits: <b>2 × 2⁶ = 128</b> one-address instructions possible. The general rule: <b>leftover patterns × 2<sup>(bits freed)</sup></b>.</p>
+<h3>Addressing modes: where is the operand?</h3>
+<table border="1" cellpadding="4">
+<tr><th>Mode</th><th>Operand is…</th><th>Memory accesses for the operand</th><th>Used for</th></tr>
+<tr><td>Immediate</td><td>in the instruction itself</td><td>0</td><td>constants</td></tr>
+<tr><td>Register</td><td>in a register</td><td>0</td><td>fast temporaries</td></tr>
+<tr><td>Direct (absolute)</td><td>at memory address A</td><td>1</td><td>global variables</td></tr>
+<tr><td>Indirect</td><td>at the address stored at A</td><td>2</td><td>pointers</td></tr>
+<tr><td>Register indirect</td><td>at the address in a register</td><td>1</td><td>pointers, dereferencing</td></tr>
+<tr><td>Indexed / base + offset</td><td>at A + (index register)</td><td>1</td><td>arrays (A = base, register = index), struct fields, stack frames</td></tr>
+<tr><td>PC-relative</td><td>at PC + offset</td><td>1</td><td>branches; <b>position-independent code</b> (relocatable)</td></tr>
+<tr><td>Auto-increment / decrement</td><td>register indirect, then the register is bumped</td><td>1</td><td>walking arrays, stacks</td></tr>
+</table>
+<p>RISC vs CISC: RISC has fixed-length simple instructions, load/store architecture (only loads and stores touch memory), many registers, and pipelines easily. CISC has variable-length complex instructions and many addressing modes.</p>
+
+<h2>3. Data path and control unit</h2>
+<p>The <b>data path</b> is the hardware that moves and processes data (registers, ALU, buses). The <b>control unit</b> generates the control signals that tell it what to do each cycle.</p>
+<ul>
+<li><b>Hardwired</b> control: signals from fixed logic circuits. Fast, but hard to change. Typical of RISC.</li>
+<li><b>Microprogrammed</b> control: signals stored as <b>microinstructions</b> in a control memory, a tiny program per machine instruction. Flexible, slower. Typical of CISC.</li>
+<li><b>Horizontal</b> microinstructions have one bit per control signal: wide, fast, high parallelism. <b>Vertical</b> ones encode signals in fields that are decoded (k bits for 2<sup>k</sup> − 1 mutually exclusive signals plus "none"): narrow, but slower (needs decoders).</li>
+<li>Control memory size = number of microinstructions × microinstruction width.</li>
+<li>Bus organisation: with one internal bus, an operation like R1 ← R2 + R3 needs several cycles (one transfer per bus per cycle). More buses means fewer cycles.</li>
+</ul>
+
+<h2>4. Pipelining</h2>
+<h3>The idea: an assembly line</h3>
+<p>Doing laundry: wash (30 min), dry (30), fold (30). One load takes 90 minutes. Four loads one after another take 6 hours. But while load 1 dries, load 2 can wash. Pipelined, 4 loads finish in 30 × (3 + 4 − 1) = 180 minutes. Each load still takes 90 minutes (latency); <b>throughput</b> improves.</p>
+<p>For a k-stage pipeline with cycle time τ and n instructions:</p>
+<ul>
+<li>Pipelined time = <b>(k + n − 1) × τ</b> (k cycles to fill, then one instruction completes per cycle).</li>
+<li>Non-pipelined time = n × (sum of stage delays).</li>
+<li>Ideal speedup with equal stages = nk/(k + n − 1), approaching <b>k</b> for large n.</li>
+<li><b>Unequal stages</b>: the cycle time is set by the slowest stage plus the pipeline register (latch) delay: τ = max(stage) + latch.</li>
+</ul>
+<p><b>Worked example</b>: stages 150, 120, 160, 140, 130 ps; latch 10 ps; 1000 instructions. τ = 160 + 10 = 170 ps. Pipelined: (5 + 999) × 170 = 170,680 ps. Non-pipelined: 1000 × 700 = 700,000 ps. Speedup ≈ 4.10.</p>
+<h3>Hazards: why the ideal speedup isn't reached</h3>
+<ul>
+<li><b>Structural</b>: two instructions need the same hardware in the same cycle (one memory port for both instruction fetch and data). Fix: duplicate resources (separate instruction and data caches).</li>
+<li><b>Data</b>: an instruction needs a result not yet produced.
+ <ul>
+ <li><b>RAW</b> (read after write, a true dependence): I1: R1 ← …; I2: … ← R1. The only kind that occurs in a simple in-order pipeline.</li>
+ <li><b>WAR</b> (anti-dependence) and <b>WAW</b> (output dependence): name conflicts that matter in out-of-order execution; removed by register renaming.</li>
+ </ul>
+ Fixes: <b>forwarding</b> (bypassing: pass the ALU result directly to the next instruction's ALU input) and stalls (bubbles). In the classic 5-stage pipeline (IF, ID, EX, MEM, WB), a <b>load followed immediately by a use</b> still needs 1 stall even with forwarding, because the loaded value only exists after MEM.</li>
+<li><b>Control</b>: after a branch, which instruction to fetch isn't known yet. Fixes: stall (branch penalty), branch prediction, delayed branch (fill the slot with a useful instruction), resolving branches earlier.</li>
+</ul>
+<p><b>Effective CPI with stalls</b> = 1 + (average stall cycles per instruction). Example: 20% branches with a 3-cycle penalty: CPI = 1 + 0.2 × 3 = 1.6. Speedup over an unpipelined 5-stage machine (CPI 5 at the same cycle) = 5/1.6 = 3.125. General: speedup = pipeline depth / (1 + stalls per instruction), for balanced stages.</p>
+<p>Without forwarding, in a 5-stage pipeline where registers are written in the first half of WB and read in the second half of ID, a dependent instruction right after its producer needs 2 stalls. Draw the pipeline diagram (instructions as rows, cycles as columns): it's the safest way to count stalls in any variant GATE describes.</p>
+
+<h2>5. Memory hierarchy and caches</h2>
+<h3>Why caches work</h3>
+<p>Fast memory is expensive and small; big memory is slow. Programs show <b>locality</b>: <b>temporal</b> (recently used data is likely reused soon, like loop variables) and <b>spatial</b> (nearby addresses are likely used soon, like array elements). So keep recently used <b>blocks</b> (lines) of memory in a small fast cache.</p>
+<h3>Splitting an address: tag | index | offset</h3>
+<p>Every memory address is split into fields that tell the cache where to look:</p>
+<ul>
+<li><b>Offset</b> = log₂(block size) bits: which byte within the block.</li>
+<li><b>Index</b> = which cache line (direct-mapped) or which set (set-associative): log₂(number of lines) or log₂(number of sets) bits. Fully associative caches have no index.</li>
+<li><b>Tag</b> = all remaining bits: identifies which memory block is in the line.</li>
+</ul>
+<p><b>Worked example</b>: 32-bit addresses, 64 KB cache, 64 B blocks. Lines = 64 KB / 64 B = 1024.</p>
+<table border="1" cellpadding="4">
+<tr><th>Organisation</th><th>Offset</th><th>Index</th><th>Tag</th></tr>
+<tr><td>Direct-mapped (each block has exactly one possible line)</td><td>6</td><td>10 (1024 lines)</td><td>16</td></tr>
+<tr><td>4-way set-associative (256 sets of 4 lines)</td><td>6</td><td>8</td><td>18</td></tr>
+<tr><td>Fully associative (any line)</td><td>6</td><td>0</td><td>26</td></tr>
+</table>
+<p><b>Tag directory size</b> = number of lines × (tag bits + valid bit + dirty bit if write-back + replacement bits if any). Direct-mapped above with valid and dirty bits: 1024 × 18 = 18,432 bits.</p>
+<p>Direct-mapped: block number mod (number of lines) gives the line. Set-associative: block number mod (number of sets) gives the set. More associativity means fewer conflict misses but slower, costlier lookup (more comparators: one per way).</p>
+<h3>Misses: the three Cs</h3>
+<ul>
+<li><b>Compulsory</b> (cold): first access to a block.</li>
+<li><b>Capacity</b>: the working set is larger than the cache.</li>
+<li><b>Conflict</b>: blocks map to the same line/set and evict each other while space exists elsewhere (absent in fully associative caches).</li>
+</ul>
+<p>To count hits and misses for an address sequence: convert each address to a block number, then to a line/set, and simulate with the replacement policy (LRU usually), writing down the cache contents after each access.</p>
+<h3>Average memory access time</h3>
+<ul>
+<li><b>AMAT = hit time + miss rate × miss penalty</b>. Hit 1 ns, miss rate 5%, penalty 100 ns: 1 + 5 = 6 ns.</li>
+<li>Two levels, <b>hierarchical access</b> (go to L2/memory only after missing in L1): T = t₁ + (1 − h₁)t₂ (+ (1 − h₁)(1 − h₂)t₃ for a third level). L1 2 ns with hit rate 0.9, memory 100 ns: 2 + 0.1 × 100 = 12 ns.</li>
+<li><b>Simultaneous access</b> (both levels searched at once): T = h₁t₁ + (1 − h₁)t₂ = 1.8 + 10 = 11.8 ns. <b>Read the question to see which model it uses.</b></li>
+<li>If a miss needs a whole block transferred, the miss penalty includes that transfer (e.g. a block of 8 words over a 1-word bus at 10 ns per word adds 80 ns).</li>
+</ul>
+<h3>Writes</h3>
+<ul>
+<li><b>Write-through</b>: update cache and memory on every write (simple, memory always current, more traffic; usually with no-write-allocate).</li>
+<li><b>Write-back</b>: update only the cache; write the block to memory when it's evicted, if its <b>dirty bit</b> is set (less traffic; usually with write-allocate).</li>
+</ul>
+<h3>Main memory</h3>
+<ul>
+<li>n address bits address 2<sup>n</sup> units. Byte-addressable 4 GB needs 32 bits; word-addressable with 4-byte words needs 30.</li>
+<li>Building memory from chips: number of chips = (total capacity) / (chip capacity); use a decoder on the high address bits to select rows of chips.</li>
+<li><b>Interleaving</b>: consecutive words in different banks, so sequential accesses overlap.</li>
+<li>SRAM (cache, fast, 6 transistors per bit) vs DRAM (main memory, dense, needs refresh).</li>
+</ul>
+
+<h2>6. Secondary storage (disks)</h2>
+<ul>
+<li>Capacity = surfaces × tracks per surface × sectors per track × bytes per sector. 16 × 1024 × 64 × 512 B = 2²⁹ B = 512 MB.</li>
+<li>Access time = seek time + rotational latency + transfer time. <b>Average rotational latency = half a rotation</b>: at 7200 rpm, one rotation is 60/7200 s = 8.33 ms, so the average latency is 4.17 ms.</li>
+<li>Transfer rate = bytes per track × rotations per second.</li>
+</ul>
+
+<h2>7. I/O: polling, interrupts, DMA</h2>
+<ul>
+<li><b>Programmed I/O (polling)</b>: the CPU keeps checking the device status. Wastes CPU time.</li>
+<li><b>Interrupt-driven I/O</b>: the device signals the CPU when ready; the CPU saves its state, runs the interrupt service routine, and resumes. Good for slow devices with small data. Vectored interrupts give the ISR address directly; daisy chaining resolves priority.</li>
+<li><b>DMA (direct memory access)</b>: a DMA controller moves whole blocks between device and memory; the CPU is interrupted only once at the end. In <b>burst mode</b> the DMA holds the bus for the whole block (CPU blocked meanwhile); in <b>cycle-stealing mode</b> it takes one bus cycle at a time.
+Typical numerical: the fraction of time the CPU is blocked = (time the DMA uses the bus per unit of data) / (time between units of data from the device).</li>
+</ul>
+
+<h2>Traps</h2>
+<ul>
+<li>Pipeline cycle time must include the latch delay, and uses the slowest stage.</li>
+<li>Hierarchical vs simultaneous cache access formulas.</li>
+<li>Byte- vs word-addressable memory when computing address bits.</li>
+<li>KB = 2¹⁰ bytes in memory questions; but data rates (Kbps, MBps) in I/O and networks are often decimal. Read carefully.</li>
+<li>Number of sets (not lines) determines index bits in set-associative caches.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>A 2-way set-associative cache has 128 lines of 32 B, and addresses are 24 bits. Tag bits?
+<details><summary>answer</summary>Offset 5, sets 64 so index 6, tag = 24 − 11 = 13.</details></li>
+<li>A 4-stage pipeline with τ = 10 ns runs 100 instructions with no stalls. Total time?
+<details><summary>answer</summary>(4 + 99) × 10 = 1030 ns.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul><li><a href="../remember/07_computer_organization.html">Remember sheet</a> → <a href="../questions/07_computer_organization.html">important questions</a> → COA PYQs (pipelining and cache PYQs first; they're the most repeated).</li></ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

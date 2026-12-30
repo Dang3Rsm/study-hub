@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Remember: Operating Systems</title></head>
+<body>
+<p><a href="index.html">Remember sheets</a> | <a href="../readings/12_operating_systems.html">Reading</a> | <a href="../questions/12_operating_systems.html">Questions</a> | <a href="../practice/flashcards.html">Flashcards</a></p>
+<hr>
+<h1>Remember: Operating Systems</h1>
+<h2>Processes and scheduling</h2>
+<dl>
+<dt>fork() return values</dt><dd>0 in the child, the child's PID in the parent, −1 on failure.</dd>
+<dt>Processes after n sequential fork() calls</dt><dd>2<sup>n</sup> total (2<sup>n</sup> − 1 children).</dd>
+<dt>What threads of a process share / don't share</dt><dd>Share code, data, heap, files; each has its own stack, registers, PC.</dd>
+<dt>Turnaround, waiting, response time</dt><dd>Completion − arrival; turnaround − burst; first run − arrival.</dd>
+<dt>Optimal average waiting time (non-preemptive / preemptive)</dt><dd>SJF / SRTF.</dd>
+<dt>FCFS problem</dt><dd>Convoy effect.</dd>
+<dt>Fix for priority starvation</dt><dd>Aging.</dd>
+<dt>Round robin with a very large quantum becomes</dt><dd>FCFS.</dd>
+</dl>
+<h2>Synchronisation and deadlock</h2>
+<dl>
+<dt>Three requirements of a critical-section solution</dt><dd>Mutual exclusion, progress, bounded waiting.</dd>
+<dt>Strict alternation (single turn variable) violates</dt><dd>Progress.</dd>
+<dt>Peterson's solution</dt><dd>Two processes; flag[] + turn; satisfies all three.</dd>
+<dt>Test-and-set spinlock lacks</dt><dd>Bounded waiting.</dd>
+<dt>Semaphore P and V</dt><dd>P: decrement, block if negative; V: increment, wake one.</dd>
+<dt>Negative semaphore value −k means</dt><dd>k processes are waiting.</dd>
+<dt>Producer-consumer semaphores</dt><dd>empty = n, full = 0, mutex = 1; wait on empty/full before mutex.</dd>
+<dt>Coffman conditions</dt><dd>Mutual exclusion, hold and wait, no preemption, circular wait.</dd>
+<dt>Banker's: Need</dt><dd>Max − Allocation.</dd>
+<dt>Unsafe state means</dt><dd>Deadlock possible, not certain.</dd>
+<dt>Cycle in a resource graph: single vs multiple instances</dt><dd>Deadlock vs only necessary, not sufficient.</dd>
+<dt>Min resources so n processes needing k each can't deadlock</dt><dd>n(k − 1) + 1.</dd>
+<dt>Preventing circular wait</dt><dd>Request resources in a fixed global order.</dd>
+</dl>
+<h2>Memory</h2>
+<dl>
+<dt>Page table size</dt><dd>Number of pages × PTE size (32-bit, 4 KB pages, 4 B PTE → 4 MB).</dd>
+<dt>Entries per page-table page</dt><dd>Page size / PTE size.</dd>
+<dt>EAT with TLB (single-level)</dt><dd>h(t + m) + (1 − h)(t + 2m).</dd>
+<dt>Memory accesses on a TLB miss with k-level paging</dt><dd>k + 1.</dd>
+<dt>EAT with page faults</dt><dd>(1 − p)·m + p·(fault service time).</dd>
+<dt>Paging removes which fragmentation?</dt><dd>External (internal remains in the last page).</dd>
+<dt>Segmentation suffers from</dt><dd>External fragmentation.</dd>
+<dt>Inverted page table size depends on</dt><dd>Number of physical frames.</dd>
+<dt>Thrashing</dt><dd>More time paging than executing; fix with working sets or fewer processes.</dd>
+</dl>
+<h2>Page replacement and disks</h2>
+<dl>
+<dt>Algorithm with Belady's anomaly</dt><dd>FIFO.</dd>
+<dt>Belady's string and faults (3 vs 4 frames)</dt><dd>1 2 3 4 1 2 5 1 2 3 4 5: 9 vs 10.</dd>
+<dt>Stack algorithms (no Belady's anomaly)</dt><dd>LRU, optimal.</dd>
+<dt>Optimal replacement evicts</dt><dd>The page used farthest in the future.</dd>
+<dt>Inode max file size</dt><dd>(direct + k + k² + k³) × block size, with k = block size / pointer size.</dd>
+<dt>SCAN vs LOOK</dt><dd>SCAN goes to the disk end; LOOK reverses at the last request.</dd>
+<dt>SSTF problem</dt><dd>Starvation of far requests.</dd>
+<dt>Hard link vs symbolic link</dt><dd>Shares the inode vs stores a path.</dd>
+</dl>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

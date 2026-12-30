@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Remember: Linear Algebra</title></head>
+<body>
+<p><a href="index.html">Remember sheets</a> | <a href="../readings/03_linear_algebra.html">Reading</a> | <a href="../questions/03_linear_algebra.html">Questions</a> | <a href="../practice/flashcards.html">Flashcards</a></p>
+<hr>
+<h1>Remember: Linear Algebra</h1>
+<h2>Determinants and inverses</h2>
+<dl>
+<dt>Inverse of [[a, b], [c, d]]</dt><dd>(1/(ad − bc)) [[d, −b], [−c, a]].</dd>
+<dt>det(kA) for n×n A</dt><dd>k<sup>n</sup> det(A).</dd>
+<dt>det(AB), det(A<sup>T</sup>), det(A<sup>−1</sup>)</dt><dd>det A · det B; det A; 1/det A.</dd>
+<dt>Effect of row operations on det</dt><dd>Swap: sign flips. Add a multiple of a row: unchanged. Scale a row by k: multiplied by k.</dd>
+<dt>det of a triangular matrix</dt><dd>Product of the diagonal.</dd>
+<dt>det of an odd-order skew-symmetric matrix</dt><dd>0.</dd>
+<dt>(AB)<sup>T</sup> and (AB)<sup>−1</sup></dt><dd>B<sup>T</sup>A<sup>T</sup> and B<sup>−1</sup>A<sup>−1</sup>.</dd>
+<dt>Orthogonal matrix</dt><dd>A<sup>T</sup>A = I, A<sup>−1</sup> = A<sup>T</sup>, det = ±1, |λ| = 1.</dd>
+</dl>
+<h2>Rank and systems</h2>
+<dl>
+<dt>Rank–nullity theorem</dt><dd>rank + nullity = number of columns.</dd>
+<dt>Ax = b has no solution when…</dt><dd>rank(A) ≠ rank([A|b]).</dd>
+<dt>Ax = b has a unique solution when…</dt><dd>rank(A) = rank([A|b]) = number of unknowns.</dd>
+<dt>Ax = b has infinitely many solutions when…</dt><dd>rank(A) = rank([A|b]) &lt; number of unknowns (free parameters = n − rank).</dd>
+<dt>Square homogeneous Ax = 0 has a non-trivial solution iff…</dt><dd>det(A) = 0.</dd>
+<dt>Rank of uv<sup>T</sup> (non-zero u, v)</dt><dd>1.</dd>
+<dt>rank(AB) is at most…</dt><dd>min(rank A, rank B).</dd>
+</dl>
+<h2>Eigenvalues</h2>
+<dl>
+<dt>Sum and product of eigenvalues</dt><dd>Sum = trace; product = determinant.</dd>
+<dt>Eigenvalues of a triangular matrix</dt><dd>Its diagonal entries.</dd>
+<dt>If A has eigenvalue λ: A<sup>k</sup>, A<sup>−1</sup>, A + cI, cA, p(A)</dt><dd>λ<sup>k</sup>, 1/λ, λ + c, cλ, p(λ) (same eigenvectors).</dd>
+<dt>Eigenvalues of A vs A<sup>T</sup></dt><dd>Same.</dd>
+<dt>Real symmetric matrix eigenvalues/eigenvectors</dt><dd>Real; eigenvectors of distinct eigenvalues orthogonal; always diagonalisable.</dd>
+<dt>Eigenvalues of idempotent / nilpotent / skew-symmetric (real)</dt><dd>0 or 1 / all 0 / 0 or purely imaginary.</dd>
+<dt>Eigenvalues of uv<sup>T</sup></dt><dd>v<sup>T</sup>u once, and 0 with multiplicity n − 1.</dd>
+<dt>Diagonalisable iff…</dt><dd>for every eigenvalue, geometric multiplicity = algebraic multiplicity (n distinct eigenvalues is sufficient).</dd>
+<dt>Cayley–Hamilton</dt><dd>A satisfies its characteristic equation; use it to get A<sup>−1</sup> or A<sup>k</sup>.</dd>
+<dt>Eigenvalues of [[a, b], [b, a]]</dt><dd>a + b and a − b (eigenvectors (1,1) and (1,−1)).</dd>
+</dl>
+<h2>LU</h2>
+<dl>
+<dt>Doolittle LU: what are L and U?</dt><dd>U = Gaussian elimination result; L = unit lower-triangular holding the multipliers.</dd>
+<dt>Why LU?</dt><dd>Solve Ax = b as Ly = b then Ux = y; reuse for many b.</dd>
+</dl>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

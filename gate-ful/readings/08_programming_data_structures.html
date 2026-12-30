@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>08 · Programming in C and Data Structures</title></head>
+<body>
+<p><a href="index.html">Readings</a> | <a href="../remember/08_programming_data_structures.html">Remember sheet</a> | <a href="../questions/08_programming_data_structures.html">Important questions</a> | prev: <a href="07_computer_organization.html">07</a> | next: <a href="09_algorithms.html">09 Algorithms</a></p>
+<hr>
+<h1>08 · Programming in C and Data Structures</h1>
+<p><i>Weight: about 8–12 marks. GATE loves "what does this C code print?" questions. The only reliable method is to <b>trace by hand with a table of variables</b>, slowly. Prerequisites: basic programming. Compile and run small programs yourself to check your tracing (gcc on Linux/WSL).</i></p>
+
+<h2>Syllabus</h2>
+<p>Programming in C. Recursion. Arrays, stacks, queues, linked lists, trees, binary search trees, binary heaps, graphs.</p>
+
+<h2>1. C essentials that GATE tests</h2>
+<h3>Types and arithmetic</h3>
+<ul>
+<li>Integer division truncates toward zero: 7/2 = 3, −7/2 = −3. % takes the sign of the dividend: −7 % 3 = −1.</li>
+<li>Mixed types are promoted: int + double → double. Assigning a double to an int truncates.</li>
+<li>Unsigned arithmetic wraps around: an unsigned char 255 + 1 = 0. Comparing signed with unsigned converts the signed value to unsigned (−1 &gt; 1u is <b>true</b>), a classic trap.</li>
+<li>Typical sizes in GATE questions (they'll say if different): char 1, short 2, int 4, long 8 (64-bit), float 4, double 8, pointer 4 or 8.</li>
+</ul>
+<h3>Operators: precedence and evaluation</h3>
+<ul>
+<li>Order (high to low, simplified): postfix (), [], ++ → unary (++x, !, ~, *, &amp;, sizeof, casts) → * / % → + − → shifts → relational → == != → &amp; → ^ → | → &amp;&amp; → || → ?: → assignment → comma. * / % share a level and associate left to right: 5 + 3*2%4 = 5 + (6%4) = 7.</li>
+<li><b>Short-circuit</b>: in a &amp;&amp; b, b is not evaluated if a is false; in a || b, not if a is true. Side effects in b (like b++) then don't happen.</li>
+<li><b>x++</b> uses the old value, then increments; <b>++x</b> increments first. <code>while (i++ &lt; 3) printf("%d", i);</code> starting from i = 0 prints 123 and leaves i = 4 (the failing test still increments).</li>
+<li>Modifying a variable twice without a sequence point (i = i++ + ++i) is <b>undefined behaviour</b>. Likewise, the order in which function arguments or operands of + are evaluated is unspecified. GATE questions avoid depending on it, or the intended answer is "undefined".</li>
+<li>Assignment returns a value: <code>if (x = 0)</code> assigns 0 and is false; a common bug.</li>
+<li>Bitwise: x &amp; (x − 1) clears the lowest set bit (count bits with it, or test power of two); x &lt;&lt; k = x·2<sup>k</sup>.</li>
+</ul>
+<h3>Control flow</h3>
+<ul>
+<li><b>switch fall-through</b>: without break, execution continues into the next cases.</li>
+<li>A for loop <code>for (k = 1; k &lt;= 10; k *= 2)</code> runs for k = 1, 2, 4, 8 (4 times) and exits with k = 16.</li>
+<li>Counting how many times a nested loop body runs is a classic question: write the inner loop's count as a function of the outer variable and sum it.</li>
+</ul>
+<h3>Functions, scope and storage</h3>
+<ul>
+<li>C passes arguments <b>by value</b>: the function gets copies. swap(int a, int b) can't swap the caller's variables; you must pass pointers: swap(int *a, int *b).</li>
+<li><b>static</b> local variables keep their value between calls and are initialised once. <code>int f(){ static int x = 0; x += 2; return x; }</code> returns 2, 4, 6, …</li>
+<li>Storage classes: auto (default local, on the stack, garbage if uninitialised), static (lifetime of program, default 0), extern (declared elsewhere), register (hint).</li>
+<li>Globals and statics are initialised to 0 by default; locals aren't initialised.</li>
+<li>Static (lexical) scoping: a function sees variables from where it's <b>written</b>, not from where it's called. C is statically scoped. GATE sometimes asks what a program prints under <b>dynamic scoping</b> (a function sees the most recent active binding in the call chain); trace the call stack for that.</li>
+</ul>
+<h3>Pointers and arrays</h3>
+<p>A pointer holds an address. <code>*p</code> follows it; <code>&amp;x</code> gives x's address. Pointer arithmetic is in units of the pointed-to type: if p is an int*, p + 1 is 4 bytes ahead.</p>
+<ul>
+<li>An array name decays to a pointer to its first element: a[i] ≡ *(a + i) ≡ *(i + a) ≡ i[a]. Negative indices on a pointer into the middle are fine: with p = a + 1, p[−1] is a[0].</li>
+<li>sizeof(array) gives the whole array's bytes, but inside a function that received the array as a parameter, it's just a pointer.</li>
+<li>2D arrays are stored <b>row-major</b> in C. For T A[R][C] (0-indexed): address of A[i][j] = base + (i·C + j)·sizeof(T). With lower bounds lr and lc: base + ((i − lr)·C + (j − lc))·size. Column-major: base + (j·R + i)·size.</li>
+<li>For int a[3][4], a + 1 skips a whole row (16 bytes), *(a + 1) + 2 points to a[1][2].</li>
+<li>Strings are char arrays ending in '\0'. For char s[] = "GATE": sizeof(s) = 5 (includes '\0'), strlen(s) = 4. For char *q = "GATE2027", printf("%s", q + 4) prints 2027. String literals are read-only (modifying them is undefined).</li>
+<li>Pointer to pointer: with pp = &amp;v and ppp = &amp;pp, **ppp is v itself.</li>
+<li>Dangling pointer: pointing to freed memory or to a local of a function that has returned. Memory leak: allocated memory no longer reachable.</li>
+</ul>
+<h3>Structures and unions</h3>
+<p>Structure members are laid out in order, with <b>padding</b> so each member sits at a multiple of its alignment, and the total size is a multiple of the largest alignment. struct {char c; int i; char d;} is 1 + 3 (pad) + 4 + 1 + 3 (pad) = 12 bytes; reordering to {int i; char c; char d;} gives 8. A <b>union</b>'s size is that of its largest member (all members share the same memory).</p>
+
+<h2>2. Recursion</h2>
+<p>Read <a href="../../microsoft-ful/wiki/explained/02_recursion_and_trees.html">microsoft-ful's recursion guide</a> for the full intuition if you have it. For GATE, the skills are:</p>
+<ul>
+<li><b>Tracing</b>: draw the recursion tree, each call a node, and compute values bottom-up. Mark whether printing happens before the recursive calls (preorder-like) or after (postorder-like); the output order depends on that.</li>
+<li><b>Counting calls</b>: calls(n) = 1 + calls of the children. For fib with base n ≤ 1: calls(5) = 15.</li>
+<li>Sum of digits: g(n) = n % 10 + g(n / 10): g(4096) = 6 + 9 + 0 + 4 = 19.</li>
+<li>Tail recursion (the recursive call is the last action) can be turned into a loop.</li>
+</ul>
+
+<h2>3. Stacks</h2>
+<p>LIFO: push and pop at the top, both O(1). Used for function calls, undo, bracket matching, expression evaluation and DFS.</p>
+<h3>Infix to postfix (shunting-yard)</h3>
+<p>Scan left to right. Operands go straight to output. For an operator, pop to output every operator on the stack with higher precedence (or equal precedence and left-associative), then push it. '(' is pushed; ')' pops until '('. At the end, pop everything.
+a + b * c − d / e → a b c * + d e / −. Note that exponentiation (^) is right-associative: a ^ b ^ c = a ^ (b ^ c) → a b c ^ ^.</p>
+<h3>Evaluating postfix</h3>
+<p>Push operands; on an operator, pop two (the first popped is the <b>right</b> operand), apply, push the result. 6 2 3 + − 3 8 2 / + * : 2 + 3 = 5; 6 − 5 = 1; 8/2 = 4; 3 + 4 = 7; 1 × 7 = <b>7</b>.</p>
+<h3>Stack permutations</h3>
+<p>Pushing 1, 2, …, n in order and popping at any time can produce C<sub>n</sub> (Catalan) different output orders. With 1, 2, 3, the order 3, 1, 2 is impossible: to output 3 first, 1 and 2 are on the stack with 2 on top, so 2 must come before 1.</p>
+<p>Prefix (Polish) notation: operator first. Evaluate prefix by scanning right to left with a stack.</p>
+
+<h2>4. Queues</h2>
+<p>FIFO: enqueue at rear, dequeue at front. In a circular array of size n with front and rear indices, the common convention keeps one slot empty: empty when front == rear, full when (rear + 1) % n == front, so it holds at most n − 1 items. Count = (rear − front + n) % n.
+A queue can be built from two stacks (amortised O(1) per operation). A <b>deque</b> allows both ends; a <b>priority queue</b> serves the highest priority first (heap).</p>
+
+<h2>5. Linked lists</h2>
+<ul>
+<li>Insert or delete at a known position: O(1) pointer changes; finding the position: O(n). No random access.</li>
+<li>Deleting a node needs its <i>predecessor</i> in a singly linked list (or copy the next node's data into it, if it isn't the last node).</li>
+<li>Reversal (iterative): keep prev, cur, next; repeatedly set cur→next = prev and advance. Trace 3-node examples on paper.</li>
+<li>Middle element: slow and fast pointers. Cycle detection: Floyd's (fast moves 2, slow 1; they meet iff there's a cycle).</li>
+<li>Doubly linked lists allow O(1) deletion given the node; circular lists link the last node to the first.</li>
+</ul>
+
+<h2>6. Trees</h2>
+<h3>Binary tree facts (height of a single node = 0 here; check each question's convention)</h3>
+<ul>
+<li>Max nodes at level i: 2<sup>i</sup>. Max nodes in a tree of height h: 2<sup>h+1</sup> − 1. Min height with n nodes: ⌈log₂(n + 1)⌉ − 1.</li>
+<li>In any binary tree, leaves = (nodes with 2 children) + 1. So a full binary tree (every node has 0 or 2 children) with i internal nodes has i + 1 leaves and 2i + 1 nodes.</li>
+<li>Number of structurally different binary trees with n nodes: Catalan C<sub>n</sub> (n = 3: 5). With n labeled nodes: n!·C<sub>n</sub>.</li>
+<li>A tree is uniquely determined by <b>inorder + preorder</b> or <b>inorder + postorder</b>, but not by preorder + postorder (unless the tree is full).</li>
+</ul>
+<h3>Reconstructing a tree</h3>
+<p>Preorder A B D E C F, inorder D B E A F C. The first of preorder (A) is the root; in inorder, D B E is the left subtree and F C the right. Recurse: left subtree root B (next in preorder) with children D, E; right subtree root C with left child F. Postorder: <b>D E B F C A</b>.</p>
+<h3>Binary search trees</h3>
+<ul>
+<li>Left subtree &lt; node &lt; right subtree; <b>inorder traversal gives sorted order</b> (so the inorder of any BST is known from its keys alone).</li>
+<li>Search/insert/delete: O(h), which is O(log n) if balanced and O(n) if skewed (inserting sorted keys).</li>
+<li>Delete a node with two children: replace it with its inorder successor (smallest in the right subtree) or predecessor.</li>
+<li>Given a preorder of a BST you can rebuild it (sort for the inorder, or insert in order).</li>
+</ul>
+<h3>AVL trees</h3>
+<p>A BST where every node's balance factor (height(left) − height(right)) is −1, 0 or +1, kept by rotations after insert/delete (LL, RR single rotations; LR, RL double). Height is O(log n).
+Minimum nodes in an AVL tree of height h: N(h) = N(h−1) + N(h−2) + 1 with N(0) = 1, N(1) = 2: 1, 2, 4, 7, 12, 20, 33.</p>
+
+<h2>7. Binary heaps</h2>
+<ul>
+<li>A <b>complete</b> binary tree (all levels full except the last, filled left to right) with the heap property: in a max-heap every parent ≥ its children.</li>
+<li>Stored in an array: with 0-based indexing, children of i are 2i + 1 and 2i + 2, parent is ⌊(i − 1)/2⌋. With 1-based: children 2i and 2i + 1, parent ⌊i/2⌋.</li>
+<li><b>Insert</b>: append at the end and "bubble up" (swap with the parent while larger): O(log n). <b>Delete max</b>: move the last element to the root and "sift down" (swap with the larger child): O(log n).</li>
+<li><b>Build-heap</b> from an unsorted array by sifting down from the last internal node to the root: <b>O(n)</b>, not O(n log n) (most nodes are near the bottom and move little).</li>
+<li>Find max: O(1). Find min in a max-heap: O(n) (it's among the leaves, about n/2 of them). The k-th largest needs O(k log n) with deletions.</li>
+<li>In a max-heap, the smallest element is always at a leaf; the second largest is a child of the root.</li>
+</ul>
+<p><b>Example</b>: insert 45 into the max-heap [50, 30, 40, 10, 20, 35]. Place at index 6; its parent (index 2) is 40 &lt; 45, so swap: [50, 30, 45, 10, 20, 35, 40]. The parent of index 2 is 50 &gt; 45, so stop.</p>
+
+<h2>8. Graph representations</h2>
+<ul>
+<li><b>Adjacency matrix</b>: V × V; O(1) edge lookup; O(V²) space; good for dense graphs.</li>
+<li><b>Adjacency list</b>: O(V + E) space; iterating neighbours is fast; good for sparse graphs. Traversals (BFS/DFS) cost O(V + E) with lists and O(V²) with a matrix.</li>
+</ul>
+<p>Traversals and graph algorithms are in <a href="09_algorithms.html">Algorithms</a>.</p>
+
+<h2>Traps</h2>
+<ul>
+<li>Post-increment in loop conditions; the final value after the loop.</li>
+<li>Call by value: a function can't change the caller's variable without a pointer.</li>
+<li>sizeof vs strlen; sizeof of an array parameter.</li>
+<li>Signed/unsigned comparison.</li>
+<li>Height convention (root at height 0 or 1): always check.</li>
+<li>Build-heap is O(n).</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>int A[10][20] at base address 1000, 4-byte ints, row-major. Address of A[5][7]?
+<details><summary>answer</summary>1000 + (5·20 + 7)·4 = 1428.</details></li>
+<li>Minimum nodes in an AVL tree of height 4?
+<details><summary>answer</summary>12.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul><li><a href="../remember/08_programming_data_structures.html">Remember sheet</a> → <a href="../questions/08_programming_data_structures.html">important questions</a> → C and DS PYQs. For every C PYQ, trace with a variable table, then confirm by compiling.</li></ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Questions: Operating Systems</title></head>
+<body>
+<p><a href="index.html">Questions</a> | <a href="../readings/12_operating_systems.html">Reading</a> | <a href="../remember/12_operating_systems.html">Remember sheet</a></p>
+<hr>
+<h1>Important questions: Operating Systems</h1>
+<p>Schedules, page faults, disk movements and the Banker's state were simulated in code.</p>
+<p>Q1–Q3 use these processes: P1 (arrival 0, burst 8), P2 (1, 4), P3 (2, 9), P4 (3, 5).</p>
+
+<h3 id="q1" data-mark>Q1 · NAT · 1 mark · FCFS</h3>
+<p>Average waiting time under FCFS? (2 decimal places)</p>
+<details><summary>Answer and solution</summary><p><b>8.75.</b> Waits 0, 7, 10, 18.</p></details>
+
+<h3 id="q2" data-mark>Q2 · NAT · 2 marks · SRTF</h3>
+<p>Average waiting time under SRTF (preemptive SJF)? (1 decimal place)</p>
+<details><summary>Answer and solution</summary><p><b>6.5.</b> Gantt: P1 0–1, P2 1–5, P4 5–10, P1 10–17, P3 17–26. Waits: P1 17 − 0 − 8 = 9, P2 0, P3 26 − 2 − 9 = 15, P4 10 − 3 − 5 = 2.</p></details>
+
+<h3 id="q3" data-mark>Q3 · NAT · 2 marks · SJF</h3>
+<p>Average waiting time under non-preemptive SJF? (2 decimal places)</p>
+<details><summary>Answer and solution</summary><p><b>7.75.</b> P1 0–8, P2 8–12, P4 12–17, P3 17–26. Waits 0, 7, 15, 9.</p></details>
+
+<h3 id="q4" data-mark>Q4 · NAT · 1 mark · fork</h3>
+<p>How many times is "x" printed?</p>
+<pre>int main(void) { fork(); fork(); fork(); printf("x"); }</pre>
+<details><summary>Answer and solution</summary><p><b>8.</b> 2³ processes each print once.</p></details>
+
+<h3 id="q5" data-mark>Q5 · NAT · 1 mark · Semaphore</h3>
+<p>A counting semaphore starts at 10. Then 6 P operations and 4 V operations are performed. Final value?</p>
+<details><summary>Answer and solution</summary><p><b>8.</b></p></details>
+
+<h3 id="q6" data-mark>Q6 · NAT · 2 marks · Deadlock-free resources</h3>
+<p>3 processes each need at most 4 units of a resource. Minimum number of units so that deadlock can never occur?</p>
+<details><summary>Answer and solution</summary><p><b>10.</b> 3 × (4 − 1) + 1.</p></details>
+
+<h3 id="q7" data-mark>Q7 · MSQ · 2 marks · Banker's algorithm</h3>
+<p>Resources A, B, C. Available = (3, 3, 2). Allocation / Max: P0 (0,1,0)/(7,5,3), P1 (2,0,0)/(3,2,2), P2 (3,0,2)/(9,0,2), P3 (2,1,1)/(2,2,2), P4 (0,0,2)/(4,3,3). Which are true?</p>
+<ol type="A"><li>The state is safe.</li><li>P1 can be the first process in a safe sequence.</li><li>P0's remaining need is (7, 4, 3).</li><li>P2 can run first.</li></ol>
+<details><summary>Answer and solution</summary><p><b>A, B, C.</b> Need: P0 (7,4,3), P1 (1,2,2), P2 (6,0,0), P3 (0,1,1), P4 (4,3,1). P1 fits (1,2,2) ≤ (3,3,2) → available becomes (5,3,2); then P3 → (7,4,3); then P0, P2, P4 (or P4 before P0). P2 needs 6 A's, more than 3.</p></details>
+
+<h3 id="q8" data-mark>Q8 · NAT · 1 mark · Page table size</h3>
+<p>32-bit logical addresses, 4 KB pages, 4-byte page table entries. Size of a single-level page table in MB?</p>
+<details><summary>Answer and solution</summary><p><b>4.</b> 2²⁰ entries × 4 B.</p></details>
+
+<h3 id="q9" data-mark>Q9 · NAT · 2 marks · TLB</h3>
+<p>TLB lookup 20 ns, memory access 100 ns, TLB hit ratio 80%, single-level page table. Effective memory access time (ns)?</p>
+<details><summary>Answer and solution</summary><p><b>140.</b> 0.8 × 120 + 0.2 × 220.</p></details>
+
+<h3 id="q10" data-mark>Q10 · NAT · 2 marks · Page replacement</h3>
+<p>Reference string 7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1, 3 frames initially empty. Number of page faults with LRU?</p>
+<details><summary>Answer and solution</summary><p><b>12.</b> (FIFO gives 15 and optimal gives 9.)</p></details>
+
+<h3 id="q11" data-mark>Q11 · MSQ · 1 mark · Belady</h3>
+<p>Which page replacement algorithms can suffer from Belady's anomaly?</p>
+<ol type="A"><li>FIFO</li><li>LRU</li><li>Optimal</li><li>Random (in general)</li></ol>
+<details><summary>Answer and solution</summary><p><b>A, D.</b> LRU and optimal are stack algorithms. Random replacement isn't a stack algorithm, so it can show the anomaly too.</p></details>
+
+<h3 id="q12" data-mark>Q12 · NAT · 2 marks · Disk scheduling</h3>
+<p>Requests: 98, 183, 37, 122, 14, 124, 65, 67; head at 53. Total head movement with SSTF?</p>
+<details><summary>Answer and solution</summary><p><b>236.</b> 53 → 65 → 67 → 37 → 14 → 98 → 122 → 124 → 183: 12 + 2 + 30 + 23 + 84 + 24 + 2 + 59.</p></details>
+
+<h3 id="q13" data-mark>Q13 · NAT · 2 marks · LOOK</h3>
+<p>Same requests and head as Q12, head moving toward 0 first. Total movement with LOOK?</p>
+<details><summary>Answer and solution</summary><p><b>208.</b> Down to 14 (39), then up to 183 (169).</p></details>
+
+<h3 id="q14" data-mark>Q14 · MCQ · 1 mark · Critical section</h3>
+<p>Two processes alternate using one shared variable turn: P0 waits while turn ≠ 0 and sets turn = 1 on exit; P1 does the opposite. This solution:</p>
+<ol type="A"><li>satisfies mutual exclusion and progress</li><li>satisfies mutual exclusion but not progress</li><li>satisfies progress but not mutual exclusion</li><li>satisfies neither</li></ol>
+<details><summary>Answer and solution</summary><p><b>B.</b> If P1 never wants to enter again, P0 can't enter twice in a row.</p></details>
+
+<h3 id="q15" data-mark>Q15 · NAT · 2 marks · Inode</h3>
+<p>An inode has 10 direct pointers and one single, one double and one triple indirect pointer. Blocks are 1 KB and pointers 4 bytes. How many data blocks can the largest file have?</p>
+<details><summary>Answer and solution</summary><p><b>16843018.</b> k = 256: 10 + 256 + 256² + 256³.</p></details>
+
+<h3 id="q16" data-mark>Q16 · NAT · 2 marks · Multi-level paging</h3>
+<p>A 32-bit system has 4 KB pages and 4-byte PTEs. Each level of the page table must fit in one page. How many levels are needed?</p>
+<details><summary>Answer and solution</summary><p><b>2.</b> 20 page-number bits; one page holds 1024 = 2¹⁰ entries, so 10 bits per level.</p></details>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

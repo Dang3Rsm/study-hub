@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Remember: Computer Networks</title></head>
+<body>
+<p><a href="index.html">Remember sheets</a> | <a href="../readings/14_computer_networks.html">Reading</a> | <a href="../questions/14_computer_networks.html">Questions</a> | <a href="../practice/flashcards.html">Flashcards</a></p>
+<hr>
+<h1>Remember: Computer Networks</h1>
+<h2>Layers and delays</h2>
+<dl>
+<dt>OSI layers (bottom up)</dt><dd>Physical, data link, network, transport, session, presentation, application.</dd>
+<dt>Units: transport / network / data link</dt><dd>Segment / packet (datagram) / frame.</dd>
+<dt>Device per layer: hub, switch, router</dt><dd>Physical, data link, network.</dd>
+<dt>Transmission vs propagation time</dt><dd>L/B vs d/v.</dd>
+<dt>n packets over k store-and-forward links</dt><dd>(k + n − 1)·T<sub>t</sub> + k·T<sub>p</sub>.</dd>
+<dt>Bandwidth-delay product</dt><dd>B × T<sub>p</sub> (bits in flight).</dd>
+</dl>
+<h2>Data link</h2>
+<dl>
+<dt>Stop-and-wait efficiency</dt><dd>1/(1 + 2a), a = T<sub>p</sub>/T<sub>t</sub>.</dd>
+<dt>Sliding window efficiency</dt><dd>min(1, N/(1 + 2a)).</dd>
+<dt>Window for 100% utilisation</dt><dd>1 + 2a frames.</dd>
+<dt>Max window, k-bit sequence numbers: GBN / SR</dt><dd>2<sup>k</sup> − 1 / 2<sup>k−1</sup>.</dd>
+<dt>CRC: zeros to append</dt><dd>Generator length − 1 (its degree).</dd>
+<dt>CRC detects all bursts of length</dt><dd>≤ degree of the generator.</dd>
+<dt>Hamming distance to detect d / correct t errors</dt><dd>d + 1 / 2t + 1.</dd>
+<dt>Hamming code parity bits for m data bits</dt><dd>Smallest r with 2<sup>r</sup> ≥ m + r + 1.</dd>
+<dt>Bit stuffing rule (flag 01111110)</dt><dd>Insert 0 after five consecutive 1s.</dd>
+<dt>Pure vs slotted ALOHA max throughput</dt><dd>18.4% (1/2e) vs 36.8% (1/e).</dd>
+<dt>CSMA/CD minimum frame size</dt><dd>2 × T<sub>p</sub> × bandwidth.</dd>
+<dt>Ethernet minimum frame; MAC address size</dt><dd>64 bytes; 48 bits.</dd>
+<dt>Backoff after n-th collision</dt><dd>Random 0 … 2<sup>n</sup> − 1 slots.</dd>
+</dl>
+<h2>IP</h2>
+<dl>
+<dt>Usable hosts in /n</dt><dd>2<sup>32−n</sup> − 2.</dd>
+<dt>Network / broadcast address</dt><dd>Host bits all 0 / all 1.</dd>
+<dt>Private IPv4 ranges</dt><dd>10/8, 172.16/12, 192.168/16.</dd>
+<dt>Router forwarding rule</dt><dd>Longest prefix match.</dd>
+<dt>IPv4 header size</dt><dd>20–60 bytes.</dd>
+<dt>Fragment offset unit</dt><dd>8 bytes.</dd>
+<dt>Where are IP fragments reassembled?</dt><dd>Only at the destination.</dd>
+<dt>Why the IPv4 checksum changes at each hop</dt><dd>TTL decrements.</dd>
+<dt>IPv6 address and header size</dt><dd>128 bits; 40 bytes fixed.</dd>
+<dt>ARP / DHCP / ICMP</dt><dd>IP → MAC / assigns addresses / errors and ping.</dd>
+<dt>Distance vector vs link state</dt><dd>Bellman-Ford with neighbours, count-to-infinity (RIP) vs flood links + Dijkstra (OSPF).</dd>
+</dl>
+<h2>Transport and application</h2>
+<dl>
+<dt>UDP vs TCP header size</dt><dd>8 vs 20 bytes (minimum).</dd>
+<dt>TCP sequence numbers count</dt><dd>Bytes (SYN and FIN consume one each).</dd>
+<dt>TCP connection setup / teardown</dt><dd>3-way handshake / 4 segments.</dd>
+<dt>Slow start growth</dt><dd>Doubles each RTT up to ssthresh.</dd>
+<dt>Congestion avoidance growth</dt><dd>+1 MSS per RTT.</dd>
+<dt>TCP on timeout</dt><dd>ssthresh = cwnd/2, cwnd = 1.</dd>
+<dt>TCP Reno on 3 duplicate ACKs</dt><dd>ssthresh = cwnd/2, cwnd = ssthresh (fast recovery).</dd>
+<dt>Sender window</dt><dd>min(cwnd, rwnd).</dd>
+<dt>Ports: HTTP, HTTPS, DNS, SMTP, FTP, SSH</dt><dd>80, 443, 53, 25, 20/21, 22.</dd>
+<dt>DNS transport</dt><dd>UDP (TCP for large responses/zone transfer).</dd>
+<dt>Push vs pull email protocols</dt><dd>SMTP vs POP3/IMAP.</dd>
+<dt>FTP control vs data connection</dt><dd>Port 21 persistent vs port 20 per transfer (out-of-band control).</dd>
+<dt>Non-persistent HTTP cost per object</dt><dd>2 RTTs (connection + request).</dd>
+</dl>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

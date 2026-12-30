@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>14 · Computer Networks</title></head>
+<body>
+<p><a href="index.html">Readings</a> | <a href="../remember/14_computer_networks.html">Remember sheet</a> | <a href="../questions/14_computer_networks.html">Important questions</a> | prev: <a href="13_databases.html">13</a> | back to <a href="index.html">all readings</a></p>
+<hr>
+<h1>14 · Computer Networks (CN)</h1>
+<p><i>Weight: about 7–10 marks, heavily numerical: subnetting, sliding windows, CRC, TCP congestion control and fragmentation. Drill subnetting and CRC with <code>python3 practice/drills.py</code> until they're automatic.</i></p>
+
+<h2>Syllabus</h2>
+<p>Concept of layering: OSI and TCP/IP protocol stacks. Basics of packet, circuit and virtual circuit switching. Data link layer: framing, error detection, medium access control, Ethernet bridging. Routing protocols: shortest path, flooding, distance vector and link state routing. Fragmentation and IP addressing, IPv4, CIDR notation, basics of IP support protocols (ARP, DHCP, ICMP), network address translation (NAT). Transport layer: flow control and congestion control, UDP, TCP, sockets. Application layer protocols: DNS, SMTP, HTTP, FTP, email.</p>
+
+<h2>1. Layering</h2>
+<p>Each layer solves one problem and uses the layer below, like the postal system: you write a letter (application), put it in an envelope with an address (network), the post office routes it hop by hop (links), and nobody needs to understand everyone else's job.</p>
+<table border="1" cellpadding="4">
+<tr><th>OSI layer</th><th>TCP/IP</th><th>Unit</th><th>Job</th><th>Examples / devices</th></tr>
+<tr><td>7 Application, 6 Presentation, 5 Session</td><td>Application</td><td>message</td><td>services for programs</td><td>HTTP, DNS, SMTP, FTP</td></tr>
+<tr><td>4 Transport</td><td>Transport</td><td>segment</td><td>process-to-process delivery, reliability, flow and congestion control</td><td>TCP, UDP (ports)</td></tr>
+<tr><td>3 Network</td><td>Internet</td><td>packet / datagram</td><td>host-to-host delivery across networks, routing</td><td>IP, ICMP; routers</td></tr>
+<tr><td>2 Data link</td><td>Link</td><td>frame</td><td>delivery on one link, framing, error detection, MAC</td><td>Ethernet, Wi-Fi; switches, bridges</td></tr>
+<tr><td>1 Physical</td><td>Link</td><td>bit</td><td>signals on the medium</td><td>hubs, repeaters</td></tr>
+</table>
+<p>Switching: <b>circuit switching</b> reserves a path for the whole call (telephone); <b>packet switching</b> sends independent packets (datagrams, the Internet); <b>virtual circuits</b> set up a path first, then packets follow it with a circuit ID.</p>
+
+<h2>2. Delays: the numbers behind every question</h2>
+<ul>
+<li><b>Transmission time</b> T<sub>t</sub> = L / B: time to push L bits onto a link of bandwidth B.</li>
+<li><b>Propagation time</b> T<sub>p</sub> = d / v: time for a bit to travel distance d at signal speed v (about 2 × 10⁸ m/s in cable).</li>
+<li>Total for one packet over one link: T<sub>t</sub> + T<sub>p</sub> (+ queueing and processing). Store-and-forward over k links: each router receives the whole packet before sending, so k·T<sub>t</sub> + k·T<sub>p</sub> for one packet; for n packets pipelined: (k + n − 1)·T<sub>t</sub> + k·T<sub>p</sub>.</li>
+<li><b>Bandwidth-delay product</b> B × T<sub>p</sub>: bits "in the pipe". 1 Gbps × 10 ms = 10⁷ bits.</li>
+<li>Units: data rates are decimal (1 Mbps = 10⁶ bits/s); file and frame sizes in KB may be 2¹⁰ bytes. Read the question; GATE usually says.</li>
+</ul>
+
+<h2>3. Data link layer</h2>
+<h3>Framing</h3>
+<p>Mark where frames start and end: byte stuffing (escape a flag byte inside data), or <b>bit stuffing</b> (HDLC flag 01111110: after five consecutive 1s in the data, insert a 0).</p>
+<h3>Error detection and correction</h3>
+<ul>
+<li><b>Parity</b>: detects any odd number of bit errors.</li>
+<li><b>Checksum</b> (Internet): one's complement sum of 16-bit words, then complement.</li>
+<li><b>CRC</b>: append r zeros (r = degree of the generator = generator length − 1), divide by the generator with XOR (mod-2) division, and the remainder is the CRC. The receiver divides the whole frame; a non-zero remainder means an error. Message 1101011011 with generator 10011: CRC = <b>1110</b>, transmitted 11010110111110. A CRC of degree r detects all burst errors of length ≤ r, and all odd-numbered errors if the generator has (x + 1) as a factor.</li>
+<li><b>Hamming distance</b>: to detect d errors you need minimum distance d + 1; to correct t errors, 2t + 1. Hamming code: r parity bits for m data bits need 2<sup>r</sup> ≥ m + r + 1 (7 data bits need 4 parity bits).</li>
+</ul>
+<h3>Flow control: sliding windows</h3>
+<p>Let a = T<sub>p</sub>/T<sub>t</sub>. One frame takes T<sub>t</sub> to send, then the sender waits 2T<sub>p</sub> for the ACK.</p>
+<ul>
+<li><b>Stop-and-wait</b>: efficiency = 1/(1 + 2a). Example: 1000-byte frames on 1 Mbps with 20 ms one-way propagation: T<sub>t</sub> = 8 ms, a = 2.5, efficiency = 1/6 ≈ 16.7%.</li>
+<li><b>Sliding window</b> of N frames: efficiency = min(1, N/(1 + 2a)). To keep the link fully busy, N ≥ 1 + 2a (6 frames above). Sequence number bits needed: ⌈log₂(window)⌉ for that window (but see below for the protocol limits).</li>
+<li><b>Go-Back-N</b>: receiver window 1; on a loss, resend from the lost frame onward. With k-bit sequence numbers, sender window ≤ 2<sup>k</sup> − 1.</li>
+<li><b>Selective Repeat</b>: receiver buffers out-of-order frames; resend only the lost ones. Window ≤ 2<sup>k−1</sup> (sender and receiver windows equal).</li>
+<li>Throughput = efficiency × bandwidth.</li>
+</ul>
+<h3>Medium access control</h3>
+<ul>
+<li><b>ALOHA</b>: pure ALOHA max throughput 1/(2e) ≈ 18.4% (at G = 0.5); slotted ALOHA 1/e ≈ 36.8% (at G = 1).</li>
+<li><b>CSMA/CD</b> (classic Ethernet): listen before sending; detect collisions while sending. To detect a collision before finishing, T<sub>t</sub> ≥ 2T<sub>p</sub>, so the <b>minimum frame size</b> = 2 × T<sub>p</sub> × B. For a 2 km cable at 2 × 10⁸ m/s and 10 Mbps: 2 × 10 µs × 10⁷ = 200 bits. Ethernet's minimum frame is 64 bytes; the backoff after the n-th collision is a random wait of 0 to 2<sup>n</sup> − 1 slots (binary exponential backoff).</li>
+<li><b>CSMA/CA</b> (Wi-Fi): avoid collisions with random backoff and RTS/CTS, since a wireless sender can't hear collisions.</li>
+<li>Token passing: a token circulates and only its holder may send.</li>
+</ul>
+<h3>Ethernet and switching</h3>
+<p>MAC addresses are 48 bits. <b>Switches/bridges</b> learn which port each source MAC is on and forward frames only there (flooding unknown destinations); the <b>spanning tree protocol</b> removes loops between bridges. Hubs repeat to every port (one collision domain); each switch port is its own collision domain; routers separate broadcast domains.</p>
+
+<h2>4. Network layer: IP addressing</h2>
+<h3>IPv4 addresses and subnetting</h3>
+<p>An IPv4 address is 32 bits, written as 4 decimal bytes. <b>CIDR</b> notation a.b.c.d/n means the first n bits are the network prefix and the remaining 32 − n bits identify the host.</p>
+<ul>
+<li>Usable hosts in a /n network: 2<sup>32−n</sup> − 2 (the all-zeros host part is the network address, all-ones is the broadcast address).</li>
+<li><b>Network address</b>: AND the address with the mask. 172.16.45.200/20: the mask is 255.255.240.0; 45 = 0010 1101, and keeping the top 4 bits gives 0010 0000 = 32, so the network is <b>172.16.32.0/20</b>. Hosts: 2¹² − 2 = 4094.</li>
+<li><b>Broadcast address</b>: set all host bits to 1. 192.168.10.77/26: blocks of 64 in the last byte (0, 64, 128, 192); 77 is in the 64 block, so the broadcast is 192.168.10.127.</li>
+<li><b>Subnetting</b>: borrow s host bits to make 2<sup>s</sup> subnets. A /24 split into /26s gives 4 subnets of 62 hosts each.</li>
+<li><b>Longest prefix match</b>: a router forwards to the matching routing table entry with the longest prefix.</li>
+<li>Classful addressing (legacy): class A 0…, /8 (1–126); B 10…, /16 (128–191); C 110…, /24 (192–223); D 1110 multicast; E reserved. Private ranges: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16. 127.0.0.0/8 is loopback.</li>
+<li><b>Supernetting / route aggregation</b>: combine contiguous blocks into one shorter prefix.</li>
+</ul>
+<h3>IPv4 header and fragmentation</h3>
+<ul>
+<li>Header: 20 bytes minimum (up to 60). Fields to know: version, header length (in 4-byte words), total length, identification, flags (DF, MF), <b>fragment offset (in units of 8 bytes)</b>, TTL (decremented at each router; the packet is dropped at 0), protocol, header checksum (recomputed at each hop because TTL changes), source and destination addresses.</li>
+<li><b>Fragmentation</b>: if a datagram exceeds a link's MTU, split its data into pieces that are multiples of 8 bytes (except the last), each with its own IP header. A 4000-byte datagram (3980 bytes of data) over an MTU of 1500: each fragment carries at most 1480 data bytes. Fragments: 1500 bytes (offset 0, MF = 1), 1500 bytes (offset 185, MF = 1), 1040 bytes (offset 370, MF = 0). Reassembly happens only at the destination.</li>
+<li>IPv6: 128-bit addresses, fixed 40-byte header, no fragmentation by routers, no header checksum.</li>
+</ul>
+<h3>Support protocols</h3>
+<ul>
+<li><b>ARP</b>: finds the MAC address for an IP address on the local network (broadcast request, unicast reply).</li>
+<li><b>DHCP</b>: gives a host an IP address, mask, gateway and DNS server (Discover, Offer, Request, Acknowledge; over UDP).</li>
+<li><b>ICMP</b>: error and diagnostic messages (destination unreachable, time exceeded, echo for ping; traceroute uses TTL expiry).</li>
+<li><b>NAT</b>: many private addresses share one public address; the router rewrites addresses and ports and keeps a translation table.</li>
+</ul>
+
+<h2>5. Routing</h2>
+<ul>
+<li><b>Distance vector</b> (RIP): each router keeps distances to all destinations and periodically sends its vector to neighbours; update with Bellman-Ford: D<sub>x</sub>(y) = min over neighbours v of c(x, v) + D<sub>v</sub>(y). Problem: <b>count-to-infinity</b> after a link failure (mitigated by split horizon and poison reverse).</li>
+<li><b>Link state</b> (OSPF): each router floods its links' state to all routers; everyone builds the full map and runs Dijkstra. Faster convergence, more messages and memory.</li>
+<li><b>Flooding</b>: send on every link except the one it came from; reliable but wasteful (use hop counts or sequence numbers).</li>
+<li>BGP routes between autonomous systems (path vector).</li>
+</ul>
+
+<h2>6. Transport layer</h2>
+<h3>UDP vs TCP</h3>
+<table border="1" cellpadding="4">
+<tr><th></th><th>UDP</th><th>TCP</th></tr>
+<tr><td>Connection</td><td>none</td><td>3-way handshake (SYN, SYN-ACK, ACK); 4-way close (FIN, ACK each way)</td></tr>
+<tr><td>Reliability, order</td><td>no</td><td>yes (sequence numbers, ACKs, retransmission)</td></tr>
+<tr><td>Flow / congestion control</td><td>no</td><td>yes</td></tr>
+<tr><td>Header</td><td>8 bytes</td><td>20 bytes minimum</td></tr>
+<tr><td>Used by</td><td>DNS, DHCP, streaming, VoIP</td><td>HTTP, SMTP, FTP, SSH</td></tr>
+</table>
+<ul>
+<li>TCP sequence numbers count <b>bytes</b>, not segments. SYN and FIN each consume one sequence number. The ACK number is the next byte expected.</li>
+<li><b>Flow control</b>: the receiver advertises a window (rwnd) so the sender doesn't overflow its buffer.</li>
+<li>Sequence number wraparound: time to wrap 2³² bytes = 2³² / (bytes per second). At 1 Gbps (1.25 × 10⁸ B/s), about 34 s.</li>
+<li>A socket is identified by (IP, port); a TCP connection by the 4-tuple (source IP, source port, destination IP, destination port). Well-known ports: HTTP 80, HTTPS 443, DNS 53, SMTP 25, FTP 20/21, SSH 22, Telnet 23, POP3 110, IMAP 143.</li>
+</ul>
+<h3>TCP congestion control</h3>
+<p>The sender's window is min(cwnd, rwnd). cwnd changes each round-trip:</p>
+<ul>
+<li><b>Slow start</b>: start at 1 MSS and <b>double</b> cwnd every RTT until it reaches the threshold (ssthresh).</li>
+<li><b>Congestion avoidance</b>: then grow by 1 MSS per RTT (additive increase).</li>
+<li>On a <b>timeout</b>: ssthresh = cwnd/2, cwnd = 1, restart slow start.</li>
+<li>On <b>3 duplicate ACKs</b> (TCP Reno, fast retransmit and fast recovery): ssthresh = cwnd/2, cwnd = ssthresh (halve, skip slow start). TCP Tahoe treats it like a timeout.</li>
+</ul>
+<p>Example with ssthresh = 16: cwnd per RTT is 1, 2, 4, 8, 16, 17, 18, 19, … Make a table of RTT vs cwnd for every congestion question; watch whether the doubling crosses ssthresh (cap at ssthresh).</p>
+
+<h2>7. Application layer</h2>
+<ul>
+<li><b>DNS</b>: names to IP addresses. Hierarchy: root, top-level domain, authoritative servers. Recursive vs iterative queries; caching. Uses UDP port 53 (TCP for large responses and zone transfers).</li>
+<li><b>HTTP</b>: request-response, stateless (cookies add state). Non-persistent (one object per TCP connection: 2 RTTs per object) vs persistent connections (reuse). Fetching a page with n objects non-persistently takes about 2(n + 1) RTTs plus transmission.</li>
+<li><b>Email</b>: <b>SMTP</b> pushes mail (sender to server, server to server; port 25); <b>POP3</b> or <b>IMAP</b> pull mail to the reader. MIME adds non-text content.</li>
+<li><b>FTP</b>: separate control (port 21, persistent) and data (port 20, per transfer) connections; "out-of-band" control.</li>
+</ul>
+
+<h2>Traps</h2>
+<ul>
+<li>Fragment offset is in 8-byte units; the header isn't counted in the offset.</li>
+<li>Usable hosts exclude network and broadcast addresses (except /31 and /32 special cases).</li>
+<li>Selective Repeat window is 2<sup>k−1</sup>, Go-Back-N is 2<sup>k</sup> − 1.</li>
+<li>TCP sequence numbers count bytes, and SYN/FIN consume one.</li>
+<li>Round-trip time is 2T<sub>p</sub> (plus transmission times) in efficiency formulas.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>An organisation gets 200.10.0.0/22. How many /26 subnets can it make?
+<details><summary>answer</summary>2⁴ = 16.</details></li>
+<li>With 4-bit sequence numbers, what's the maximum sender window in Go-Back-N and in Selective Repeat?
+<details><summary>answer</summary>15 and 8.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul><li><a href="../remember/14_computer_networks.html">Remember sheet</a> → <a href="../questions/14_computer_networks.html">important questions</a> → CN PYQs. Then take a full mock (see <a href="../start/exam_and_strategy.html">exam strategy</a>).</li></ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

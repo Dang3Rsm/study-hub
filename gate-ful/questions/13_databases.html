@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Questions: Databases</title></head>
+<body>
+<p><a href="index.html">Questions</a> | <a href="../readings/13_databases.html">Reading</a> | <a href="../remember/13_databases.html">Remember sheet</a></p>
+<hr>
+<h1>Important questions: Databases</h1>
+<p>Keys were found by computing attribute closures in code; SQL answers were checked by running the queries in SQLite.</p>
+
+<h3 id="q1" data-mark>Q1 · NAT · 2 marks · Candidate keys</h3>
+<p>R(A, B, C, D, E) with FDs A → B, BC → E, ED → A. How many candidate keys does R have?</p>
+<details><summary>Answer and solution</summary><p><b>3.</b> ACD, BCD, CDE. C and D never appear on a right side, so every key contains CD.</p></details>
+
+<h3 id="q2" data-mark>Q2 · MCQ · 2 marks · Normal form</h3>
+<p>For R in Q1, the highest normal form is:</p>
+<ol type="A"><li>1NF</li><li>2NF</li><li>3NF</li><li>BCNF</li></ol>
+<details><summary>Answer and solution</summary><p><b>C.</b> Every attribute is prime, so 3NF holds; A → B violates BCNF (A isn't a superkey).</p></details>
+
+<h3 id="q3" data-mark>Q3 · NAT · 1 mark · Superkeys</h3>
+<p>R(A, B, C, D) has exactly two candidate keys, A and B. How many superkeys does R have?</p>
+<details><summary>Answer and solution</summary><p><b>12.</b> Sets containing A: 8; containing B: 8; both: 4. 8 + 8 − 4.</p></details>
+
+<h3 id="q4" data-mark>Q4 · NAT · 2 marks · Candidate keys</h3>
+<p>R(A, B, C, D) with AB → C, C → D, D → A. Number of candidate keys?</p>
+<details><summary>Answer and solution</summary><p><b>3.</b> AB, BC, BD. B never appears on a right side; B alone gives B; adding A, C or D each gives everything.</p></details>
+
+<h3 id="q5" data-mark>Q5 · MCQ · 1 mark · Lossless join</h3>
+<p>R(A, B, C) with A → B is decomposed into R1(A, B) and R2(A, C). The decomposition is:</p>
+<ol type="A"><li>lossless and dependency preserving</li><li>lossless, not dependency preserving</li><li>lossy, dependency preserving</li><li>lossy and not dependency preserving</li></ol>
+<details><summary>Answer and solution</summary><p><b>A.</b> R1 ∩ R2 = A, and A → AB = R1, so lossless. A → B lives in R1.</p></details>
+
+<h3 id="q6" data-mark>Q6 · MSQ · 2 marks · Serializability</h3>
+<p>Schedule S: r1(A), w2(A), r2(B), w1(B), commit both. Which are true?</p>
+<ol type="A"><li>S is conflict serializable.</li><li>The precedence graph has a cycle.</li><li>S is equivalent to the serial schedule T1, T2.</li><li>S is not view serializable.</li></ol>
+<details><summary>Answer and solution</summary><p><b>B, D.</b> T1 → T2 (r1(A) before w2(A)) and T2 → T1 (r2(B) before w1(B)). With no blind writes, not conflict serializable means not view serializable either.</p></details>
+
+<h3 id="q7" data-mark>Q7 · MCQ · 1 mark · Locking</h3>
+<p>Basic two-phase locking guarantees:</p>
+<ol type="A"><li>freedom from deadlock</li><li>conflict serializability</li><li>no cascading rollbacks</li><li>all of these</li></ol>
+<details><summary>Answer and solution</summary><p><b>B.</b></p></details>
+
+<h3 id="q8" data-mark>Q8 · NAT · 2 marks · B+ tree order</h3>
+<p>A B+ tree internal node must fit in a 1024-byte block. Keys are 9 bytes and child pointers 6 bytes. Maximum order (number of child pointers) of an internal node?</p>
+<details><summary>Answer and solution</summary><p><b>68.</b> 6p + 9(p − 1) ≤ 1024 → p ≤ 68.87.</p></details>
+
+<h3 id="q9" data-mark>Q9 · NAT · 2 marks · Index accesses</h3>
+<p>A sorted file has 30,000 records of 100 bytes in 1024-byte blocks (unspanned). A primary index has 15-byte entries, one per data block. How many block accesses does a search using binary search on the index need (including the data block)?</p>
+<details><summary>Answer and solution</summary><p><b>7.</b> 3000 data blocks; 68 index entries per block; 45 index blocks; ⌈log₂ 45⌉ = 6, plus 1.</p></details>
+
+<p>Q10–Q13 use the table emp(id, name, dept, salary): (1, A, CS, 50), (2, B, CS, 70), (3, C, EE, 60), (4, D, EE, 40), (5, E, ME, 80), (6, F, CS, NULL).</p>
+
+<h3 id="q10" data-mark>Q10 · NAT · 1 mark · NULL comparison</h3>
+<p>SELECT COUNT(*) FROM emp WHERE salary &lt;&gt; 50;</p>
+<details><summary>Answer and solution</summary><p><b>4.</b> The NULL row's comparison is unknown, so it's excluded.</p></details>
+
+<h3 id="q11" data-mark>Q11 · NAT · 1 mark · Aggregates</h3>
+<p>SELECT AVG(salary) FROM emp;</p>
+<details><summary>Answer and solution</summary><p><b>60.</b> 300/5: AVG ignores the NULL (not 300/6 = 50).</p></details>
+
+<h3 id="q12" data-mark>Q12 · NAT · 2 marks · ALL</h3>
+<p>SELECT COUNT(*) FROM emp WHERE salary &gt; ALL (SELECT salary FROM emp WHERE dept = 'EE');</p>
+<details><summary>Answer and solution</summary><p><b>2.</b> Greater than 60: B (70) and E (80).</p></details>
+
+<h3 id="q13" data-mark>Q13 · NAT · 2 marks · Self-join</h3>
+<p>SELECT COUNT(*) FROM emp a, emp b WHERE a.dept = b.dept;</p>
+<details><summary>Answer and solution</summary><p><b>14.</b> CS 3² + EE 2² + ME 1² = 9 + 4 + 1.</p></details>
+
+<h3 id="q14" data-mark>Q14 · MSQ · 2 marks · Recoverability</h3>
+<p>T2 reads a value written by T1, and T2 commits before T1 commits. The schedule is:</p>
+<ol type="A"><li>not recoverable</li><li>cascadeless</li><li>strict</li><li>possibly conflict serializable</li></ol>
+<details><summary>Answer and solution</summary><p><b>A, D.</b> Recoverability and serializability are independent; reading uncommitted data rules out cascadeless and strict.</p></details>
+
+<h3 id="q15" data-mark>Q15 · NAT · 1 mark · ER to tables</h3>
+<p>Entities E1 and E2 (each with simple attributes) are linked by an M:N relationship R. E1 also has one multivalued attribute. Minimum number of tables?</p>
+<details><summary>Answer and solution</summary><p><b>4.</b> E1, E2, R, and one for the multivalued attribute.</p></details>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

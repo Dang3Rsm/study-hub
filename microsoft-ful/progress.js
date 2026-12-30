@@ -26,7 +26,7 @@
 
   function norm(s) {
     if (!s || typeof s !== "object") s = {};
-    ["pages", "sections", "gone"].forEach(function (f) { if (!s[f] || typeof s[f] !== "object") s[f] = {}; });
+    ["pages", "sections", "gone", "cards", "pyq"].forEach(function (f) { if (!s[f] || typeof s[f] !== "object") s[f] = {}; });
     return s;
   }
   function load() {
@@ -48,7 +48,7 @@
   function save(s) {
     s = norm(s);
     var old = load(), now = Date.now();
-    [["pages", "p:"], ["sections", "s:"]].forEach(function (kp) {
+    KINDS.forEach(function (kp) {
       var f = kp[0], pre = kp[1];
       Object.keys(s[f]).forEach(function (k) {
         var a = s[f][k], b = old[f][k];
@@ -60,6 +60,8 @@
     rawSave(s);
     Sync.changed();
   }
+  /* record kinds that are merged between devices: page marks, section marks, and (gate-ful) flashcards and PYQ log */
+  var KINDS = [["pages", "p:"], ["sections", "s:"], ["cards", "c:"], ["pyq", "q:"]];
   function ver(r) { return (r && (r.u || r.at || r.read || r.review || r.seen)) || 0; }
   function merge(a, b) {
     a = norm(a); b = norm(b);
@@ -67,7 +69,7 @@
     [a, b].forEach(function (x) {
       Object.keys(x.gone).forEach(function (k) { if (!(out.gone[k] >= x.gone[k]) && x.gone[k] > yearAgo) out.gone[k] = x.gone[k]; });
     });
-    [["pages", "p:"], ["sections", "s:"]].forEach(function (kp) {
+    KINDS.forEach(function (kp) {
       var f = kp[0], pre = kp[1], keys = {};
       Object.keys(a[f]).concat(Object.keys(b[f])).forEach(function (k) { keys[k] = 1; });
       Object.keys(keys).forEach(function (k) {
@@ -245,6 +247,16 @@
     return null;
   }
 
+  /* small API for other tools on the page (flashcards, PYQ tracker): their records are stored
+     in the same state, so they get the same backup and device sync */
+  window.PT = {
+    site: D.site,
+    load: load,
+    update: function (fn) { update(fn); },
+    onChange: function (f) { refreshers.push(f); },
+    sync: Sync
+  };
+
   /* ---------- tiny DOM helper ---------- */
   function el(tag, attrs, kids) {
     var e = document.createElement(tag);
@@ -301,7 +313,7 @@
   var sections = [];
   if (item) {
     var used = {};
-    Array.prototype.forEach.call(document.querySelectorAll("h2"), function (h) {
+    Array.prototype.forEach.call(document.querySelectorAll("h2, [data-mark]"), function (h) {
       var title = h.textContent.replace(/\s+/g, " ").trim();
       var id = h.id;
       if (!id) {
@@ -320,11 +332,11 @@
       } } });
       h.appendChild(document.createTextNode(" "));
       h.appendChild(b);
-      sections.push({ k: sk, b: b });
+      sections.push({ k: sk, b: b, what: h.hasAttribute("data-mark") ? "question" : "section" });
     });
     refreshers.push(function (s) {
       sections.forEach(function (x) {
-        x.b.textContent = s.sections[x.k] ? "\u2605 in review queue (remove)" : "\u2606 review this section";
+        x.b.textContent = s.sections[x.k] ? "\u2605 in review queue (remove)" : "\u2606 review this " + x.what;
       });
     });
     if (location.hash) {

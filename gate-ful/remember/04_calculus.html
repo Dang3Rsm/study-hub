@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Remember: Calculus</title></head>
+<body>
+<p><a href="index.html">Remember sheets</a> | <a href="../readings/04_calculus.html">Reading</a> | <a href="../questions/04_calculus.html">Questions</a> | <a href="../practice/flashcards.html">Flashcards</a></p>
+<hr>
+<h1>Remember: Calculus</h1>
+<h2>Limits</h2>
+<dl>
+<dt>lim<sub>x→0</sub> sin x/x, tan x/x, (1 − cos x)/x²</dt><dd>1, 1, 1/2.</dd>
+<dt>lim<sub>x→0</sub> (e<sup>x</sup> − 1)/x, (a<sup>x</sup> − 1)/x, ln(1+x)/x</dt><dd>1, ln a, 1.</dd>
+<dt>lim<sub>x→∞</sub> (1 + a/x)<sup>x</sup></dt><dd>e<sup>a</sup>.</dd>
+<dt>1<sup>∞</sup> form shortcut</dt><dd>lim f<sup>g</sup> = e<sup>lim g·(f − 1)</sup>.</dd>
+<dt>When can you use L'Hôpital?</dt><dd>Only for 0/0 or ∞/∞ (convert other forms first).</dd>
+<dt>Taylor: e<sup>x</sup>, sin x, cos x, ln(1+x)</dt><dd>1 + x + x²/2!…; x − x³/3!…; 1 − x²/2! + x⁴/4!…; x − x²/2 + x³/3…</dd>
+<dt>Growth order as x → ∞</dt><dd>ln x ≪ x<sup>k</sup> ≪ a<sup>x</sup> ≪ x! ≪ x<sup>x</sup>.</dd>
+</dl>
+<h2>Continuity, differentiability, extrema</h2>
+<dl>
+<dt>Differentiable vs continuous</dt><dd>Differentiable ⇒ continuous; not conversely (|x| at 0).</dd>
+<dt>Where is |x − a| not differentiable?</dt><dd>At x = a (corner).</dd>
+<dt>Second-derivative test</dt><dd>f'(c) = 0 and f''(c) &gt; 0: minimum; f''(c) &lt; 0: maximum; f'' = 0: inconclusive.</dd>
+<dt>Global extremum on [a, b]: candidates</dt><dd>Critical points inside plus both endpoints.</dd>
+<dt>Two-variable test with r = f<sub>xx</sub>, s = f<sub>xy</sub>, t = f<sub>yy</sub></dt><dd>rt − s² &gt; 0: extremum (r &gt; 0 min, r &lt; 0 max); &lt; 0: saddle.</dd>
+<dt>Rolle's theorem</dt><dd>Continuous on [a,b], differentiable on (a,b), f(a) = f(b) ⇒ f'(c) = 0 for some c in (a,b).</dd>
+<dt>Lagrange mean value theorem</dt><dd>f'(c) = (f(b) − f(a))/(b − a) for some c in (a, b).</dd>
+<dt>MVT point c for a quadratic on [a, b]</dt><dd>The midpoint (a + b)/2.</dd>
+</dl>
+<h2>Integration</h2>
+<dl>
+<dt>Integration by parts and the order for choosing u</dt><dd>∫u dv = uv − ∫v du; ILATE.</dd>
+<dt>∫<sub>−a</sub><sup>a</sup> f for odd / even f</dt><dd>0 / 2∫<sub>0</sub><sup>a</sup> f.</dd>
+<dt>King's rule</dt><dd>∫<sub>0</sub><sup>a</sup> f(x) dx = ∫<sub>0</sub><sup>a</sup> f(a − x) dx.</dd>
+<dt>∫<sub>0</sub><sup>π/2</sup> sin x/(sin x + cos x) dx (and similar symmetric forms)</dt><dd>π/4 (half the interval length).</dd>
+<dt>∫<sub>0</sub><sup>∞</sup> x<sup>n</sup> e<sup>−x</sup> dx</dt><dd>n!</dd>
+<dt>∫<sub>0</sub><sup>∞</sup> e<sup>−ax</sup> dx</dt><dd>1/a.</dd>
+<dt>∫<sub>0</sub><sup>π/2</sup> sin²x dx</dt><dd>π/4.</dd>
+<dt>∫<sub>1</sub><sup>∞</sup> x<sup>−p</sup> converges iff… ; ∫<sub>0</sub><sup>1</sup> x<sup>−p</sup> converges iff…</dt><dd>p &gt; 1; p &lt; 1.</dd>
+<dt>∫ 1/(1 + x²) dx</dt><dd>tan<sup>−1</sup> x.</dd>
+</dl>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

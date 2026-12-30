@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>01 · General Aptitude</title></head>
+<body>
+<p><a href="index.html">Readings</a> | <a href="../remember/01_general_aptitude.html">Remember sheet</a> | <a href="../questions/01_general_aptitude.html">Important questions</a> | next: <a href="02_discrete_mathematics.html">02 Discrete Mathematics</a></p>
+<hr>
+<h1>01 · General Aptitude (15 marks)</h1>
+<p><i>Weight: 15 marks, fixed (10 questions). Difficulty: easy–medium. Prerequisites: school maths. Strategy: aim for 13–15 of 15; these are the cheapest marks in the paper.</i></p>
+
+<h2>Syllabus</h2>
+<ul>
+<li><b>Verbal</b>: basic grammar (tenses, articles, prepositions, subject–verb agreement, modifiers), vocabulary (words, idioms, phrases in context), reading comprehension, narrative sequencing.</li>
+<li><b>Quantitative</b>: data interpretation (tables, bar and pie charts), ratios, percentages, powers, exponents, logarithms, permutations and combinations, series, mensuration and geometry, elementary statistics and probability.</li>
+<li><b>Analytical</b>: deduction and induction, analogy, numerical relations and reasoning.</li>
+<li><b>Spatial</b>: transformations of shapes (translation, rotation, scaling, mirroring), assembling and grouping, paper folding and cutting, 2D and 3D patterns.</li>
+</ul>
+
+<h2>1. Percentages: always ask "percent of what?"</h2>
+<p>A percentage is a fraction with 100 as the denominator: 20% = 20/100 = 0.2. Every percentage problem secretly asks: <b>what is the base</b> (the 100%)?</p>
+<p><b>Pause and predict:</b> a shirt's price rises by 20%, then falls by 20%. Is it back to the original?</p>
+<p>No. Start at 100. +20% of 100 gives 120. −20% of <b>120</b> (the new base) is 24, giving 96. Net change −4%.
+<b>Successive changes multiply</b>: 1.2 × 0.8 = 0.96. The general shortcut for successive changes a% and b%: net = a + b + ab/100 (with signs). Here 20 − 20 − 400/100 = −4%.</p>
+<ul>
+<li>"A is 25% more than B" means A = 1.25B, so B is 20% less than A (because 0.25/1.25 = 0.2). Increase and decrease percentages are not symmetric because the base changes.</li>
+<li>Percentage change = (new − old)/old × 100. The base is always the <b>old</b> value.</li>
+<li>Percentage points vs percent: interest going from 10% to 12% is a rise of 2 <i>percentage points</i>, or 20% <i>percent</i>.</li>
+</ul>
+
+<h2>2. Ratios, proportion and averages</h2>
+<p>A ratio 3 : 5 means "3 parts to 5 parts". Total parts = 8. If ₹400 is split 3 : 5, one part is ₹50, so the shares are ₹150 and ₹250. <b>Always convert ratios into "parts".</b></p>
+<p><b>Averages</b>: average = sum / count. So <b>sum = average × count</b>, which solves most average problems.
+Example: the average of 10 numbers is 20. One number is removed and the average becomes 19. Which number was removed? Sum before = 200, sum after = 9 × 19 = 171, so it was 29.</p>
+<p><b>Average speed trap</b>: driving equal distances at 40 km/h and 60 km/h does <i>not</i> average 50. Time matters, not distance. For equal distances, the average speed is the <b>harmonic mean</b> 2ab/(a + b) = 2·40·60/100 = 48 km/h. (Intuition: you spend more time at the slower speed, so the average leans towards it.)</p>
+<p><b>Weighted average / mixtures</b>: mixing 2 litres at 10% sugar with 3 litres at 20% gives (2·10 + 3·20)/5 = 16%.</p>
+
+<h2>3. Time and work, and time, speed and distance</h2>
+<p><b>Work</b>: think in <i>rates</i>. If A finishes a job in 12 days, A's rate is 1/12 of the job per day. Rates add when people work together: A (12 days) + B (18 days): 1/12 + 1/18 = 5/36 per day, so together they need 36/5 = 7.2 days.
+Pipes filling and emptying a tank are the same, with emptying pipes contributing negative rates.</p>
+<p><b>Speed</b>: distance = speed × time. Relative speed: two objects moving towards each other close the gap at (a + b); in the same direction at |a − b|. A train passing a pole covers its own length; passing a platform covers train + platform length.
+Unit conversion: 1 km/h = 5/18 m/s (so 36 km/h = 10 m/s).</p>
+
+<h2>4. Powers, exponents and logarithms</h2>
+<p>A logarithm answers "what power?": log<sub>2</sub> 8 = 3 because 2<sup>3</sup> = 8. The rules all come from the exponent rules:</p>
+<ul>
+<li>log(ab) = log a + log b (multiplying numbers adds exponents)</li>
+<li>log(a/b) = log a − log b; log(a<sup>k</sup>) = k log a</li>
+<li>change of base: log<sub>b</sub> a = log a / log b (any common base)</li>
+<li>a<sup>log<sub>a</sub> x</sup> = x; and a<sup>log b</sup> = b<sup>log a</sup> (same base on both sides), a trick that appears in algorithm analysis too</li>
+</ul>
+<p>Comparisons like "which is larger, 2<sup>300</sup> or 3<sup>200</sup>?" are solved by writing both with the same exponent: 2<sup>300</sup> = (2<sup>3</sup>)<sup>100</sup> = 8<sup>100</sup> and 3<sup>200</sup> = 9<sup>100</sup>, so 3<sup>200</sup> is larger.</p>
+
+<h2>5. Counting and probability (also used in Discrete Maths)</h2>
+<ul>
+<li><b>Multiplication principle</b>: 3 shirts and 4 trousers give 3 × 4 = 12 outfits.</li>
+<li><b>Permutations</b> (order matters): arranging r of n distinct items: n!/(n − r)!.</li>
+<li><b>Combinations</b> (order doesn't matter): choosing r of n: C(n, r) = n!/(r!(n − r)!). A committee is a combination; a ranking is a permutation.</li>
+<li><b>Probability</b> (equally likely outcomes) = favourable / total. Two dice: 36 outcomes, sum 7 in 6 ways, so 1/6.</li>
+<li>"At least one" is easiest as 1 − P(none). Probability of at least one six in 4 rolls = 1 − (5/6)<sup>4</sup> ≈ 0.518.</li>
+</ul>
+<p>The full treatment is in <a href="02_discrete_mathematics.html">Discrete Maths</a> and <a href="05_probability_statistics.html">Probability</a>.</p>
+
+<h2>6. Series and number patterns</h2>
+<p>Try these in order: differences (and differences of differences), ratios, squares/cubes nearby, alternating patterns, primes.
+2, 6, 12, 20, 30, ? has differences 4, 6, 8, 10, so the next difference is 12 and the answer is 42 (it's n(n+1)).
+Arithmetic progression sum = n/2 × (first + last). Geometric: a(r<sup>n</sup> − 1)/(r − 1).</p>
+
+<h2>7. Geometry and mensuration you need</h2>
+<ul>
+<li>Triangle area ½ × base × height; right triangle: a² + b² = c² (3-4-5, 5-12-13, 8-15-17 are common).</li>
+<li>Circle: area πr², circumference 2πr. Sector area (θ/360)·πr².</li>
+<li>Cube of side a: volume a³, surface 6a², space diagonal a√3. Cuboid surface 2(lb + bh + hl). Cylinder volume πr²h, sphere (4/3)πr³, cone (1/3)πr²h.</li>
+<li>Sum of interior angles of an n-gon: (n − 2) × 180°.</li>
+<li><b>Painted cube</b>: an n×n×n painted cube cut into unit cubes: 3 faces painted = 8 (corners), 2 faces = 12(n − 2) (edges), 1 face = 6(n − 2)² (face centres), 0 faces = (n − 2)³ (inside).</li>
+</ul>
+
+<h2>8. Clocks and calendars</h2>
+<ul>
+<li>The minute hand moves 6° per minute; the hour hand 0.5° per minute (30° per hour). Angle at h:m = |30h − 5.5m| (take 360 minus it if over 180). At 3:40: |90 − 220| = 130°.</li>
+<li>Odd days: a normal year is 52 weeks + 1 day, a leap year + 2 days. Leap year: divisible by 4, except centuries, which must be divisible by 400 (2000 yes, 1900 no).</li>
+</ul>
+
+<h2>9. Logical reasoning</h2>
+<h3>Syllogisms: draw circles</h3>
+<p>"All A are B. Some B are C. Therefore some A are C?" Draw A inside B, and C overlapping B somewhere. Can C avoid A? Yes, it can overlap only the part of B outside A. So the conclusion <b>doesn't necessarily follow</b>.
+A conclusion is valid only if it's true in <b>every</b> possible drawing. Try to draw a counterexample; if you can't, it follows.</p>
+<h3>Deduction vs induction</h3>
+<p>Deduction: from general rules to a certain conclusion. Induction: from examples to a probable generalisation. GATE "which can be inferred" questions want only what is <b>necessarily</b> supported by the passage, not what is plausible or what you know from outside.</p>
+<h3>Arrangements and puzzles</h3>
+<p>Seating, ordering and "who lives on which floor" puzzles: draw a grid, place the most constrained items first (the ones with fixed positions), and use "cannot" clues to eliminate.</p>
+
+<h2>10. Verbal ability</h2>
+<ul>
+<li><b>Subject–verb agreement</b>: "Neither the students nor the teacher <b>was</b> present." With either/or and neither/nor, the verb agrees with the nearer subject. "The quality of the mangoes <b>was</b> poor": the subject is "quality", not "mangoes".</li>
+<li><b>Articles</b>: "an" before a vowel <i>sound</i> (an hour, a university, an MBA).</li>
+<li><b>Tenses</b>: "I have been working here <b>since</b> 2020 / <b>for</b> five years"; "If I <b>had known</b>, I <b>would have</b> come."</li>
+<li><b>Vocabulary in context</b>: read the whole sentence; the right word must fit both meaning and tone. Eliminate options that are grammatically wrong first.</li>
+<li><b>Reading comprehension</b>: answer from the passage only. Watch for extreme words in options (always, never, only, all), which are usually wrong.</li>
+<li><b>Sentence ordering</b>: find the opening sentence (introduces the topic, no pronoun referring back), then link pronouns and connectors (however, therefore, this) to what they refer to.</li>
+</ul>
+
+<h2>11. Spatial reasoning</h2>
+<ul>
+<li><b>Paper folding</b>: each fold doubles the layers. Fold a square in half twice and punch one hole: 4 holes when unfolded, placed symmetrically about the fold lines. Unfold step by step, mirroring the holes across each fold line in reverse order.</li>
+<li><b>Mirror images</b> flip left and right; <b>rotation</b> keeps "handedness". A shape and its mirror image can't be rotated into each other (like left and right hands).</li>
+<li><b>Dice / cube nets</b>: in a net, faces separated by exactly one face in a straight line are opposite each other.</li>
+</ul>
+
+<h2>Traps GATE uses in aptitude</h2>
+<ul>
+<li>Percent change with a changed base (+20% then −20%).</li>
+<li>Average speed is not the plain average of speeds.</li>
+<li>Units: km/h vs m/s, minutes vs hours, lakh vs million.</li>
+<li>Inference questions: choosing something true in the real world but not stated in the passage.</li>
+<li>"At least" vs "exactly" in counting.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<ol>
+<li>A price falls 10% and then rises 10%. Net change?
+<details><summary>answer</summary>0.9 × 1.1 = 0.99, so −1%.</details></li>
+<li>A can do a job in 10 days, B in 15. They work together for 3 days, then A leaves. How long does B take to finish?
+<details><summary>answer</summary>Together: 1/10 + 1/15 = 1/6 per day; 3 days do 1/2. B alone does 1/15 per day, so 1/2 ÷ 1/15 = 7.5 more days.</details></li>
+<li>Angle between the hands at 9:15?
+<details><summary>answer</summary>|30·9 − 5.5·15| = |270 − 82.5| = 187.5°, so the smaller angle is 360 − 187.5 = 172.5°.</details></li>
+</ol>
+
+<h2>Now do</h2>
+<ul>
+<li>Learn the <a href="../remember/01_general_aptitude.html">GA Remember sheet</a>.</li>
+<li>Solve the <a href="../questions/01_general_aptitude.html">important questions</a>, then the GA section of every paper in your PYQ booklet (GA questions are quick: do 10 a day).</li>
+</ul>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

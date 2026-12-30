@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PYQ tracker: log your booklet practice</title></head>
+<body>
+<p><a href="../index.html">gate-ful home</a> | <a href="../start/exam_and_strategy.html">How to use the PYQ booklet</a> | <a href="flashcards.html">Flashcards</a> | <a href="../progress.html">My progress</a></p>
+<hr>
+<h1>PYQ tracker</h1>
+<p>Log every previous-year question you solve from your booklet. The tracker shows your accuracy per subject, keeps an <b>error log</b> of questions to re-solve, and counts your mistake types so you know what to fix. Entries are saved with your page marks (backed up and synced the same way). Logging takes 10 seconds per question; it's worth it.</p>
+
+<h2>Log a question</h2>
+<form id="f">
+<p>
+<label>Year: <input name="y" type="number" min="1990" max="2030" size="5" required></label>
+&nbsp; <label>Set / paper: <input name="set" size="6" placeholder="e.g. set 1"></label>
+&nbsp; <label>Q no: <input name="n" size="4" required></label>
+&nbsp; <label>Subject: <select name="sub" id="sub" required></select></label>
+</p>
+<p><label>Topic: <input name="topic" size="30" placeholder="e.g. cache mapping"></label>
+&nbsp; <label>Time taken (minutes): <input name="t" type="number" min="0" max="60" step="0.5" size="4"></label></p>
+<p>Result:
+<label><input type="radio" name="r" value="correct" required> correct</label>
+<label><input type="radio" name="r" value="wrong"> wrong</label>
+<label><input type="radio" name="r" value="guessed"> guessed (right or wrong)</label>
+<label><input type="radio" name="r" value="skipped"> couldn't attempt</label>
+</p>
+<p id="whyrow"><label>Why it went wrong: <select name="m">
+<option value="">(choose)</option>
+<option value="concept">concept gap (didn't know the idea)</option>
+<option value="calculation">calculation slip</option>
+<option value="misread">misread the question</option>
+<option value="trap">trap or edge case</option>
+<option value="time">too slow</option>
+</select></label></p>
+<p><label>Note (what to remember next time): <input name="note" size="60"></label></p>
+<p><button type="submit">Add to log</button> <span id="msg"></span></p>
+</form>
+
+<h2>Accuracy by subject</h2>
+<div id="bysub"></div>
+
+<h2>Mistake types</h2>
+<div id="bytype"></div>
+
+<h2>Error log: re-solve these</h2>
+<p>Every wrong, guessed or skipped question stays here until you re-solve it correctly without help. Re-solve them a week later; only then mark them done.</p>
+<div id="errors"></div>
+
+<h2>Mock tests</h2>
+<form id="mf">
+<p><label>Mock name: <input name="name" size="25" required placeholder="e.g. full mock 3"></label>
+&nbsp; <label>Score (out of 100): <input name="score" type="number" step="0.01" min="-33" max="100" size="6" required></label>
+&nbsp; <label>Attempted marks: <input name="att" type="number" step="1" min="0" max="100" size="5"></label>
+&nbsp; <button type="submit">Add mock</button></p>
+</form>
+<div id="mocks"></div>
+
+<h2>All entries</h2>
+<p><label>Show: <select id="show"><option value="50">latest 50</option><option value="all">all</option></select></label>
+&nbsp; <button type="button" id="csv">Copy everything as CSV</button></p>
+<p><textarea id="csvbox" rows="4" cols="90" hidden></textarea></p>
+<div id="all"></div>
+
+<script>
+window.addEventListener("load", function () {
+  "use strict";
+  var PT = window.PT, $ = function (id) { return document.getElementById(id); };
+  var SUBJECTS = ["General Aptitude", "Discrete Mathematics", "Linear Algebra", "Calculus", "Probability and Statistics",
+    "Digital Logic", "Computer Organization", "C and Data Structures", "Algorithms", "Theory of Computation",
+    "Compiler Design", "Operating Systems", "Databases", "Computer Networks"];
+  var TYPES = { concept: "concept gap", calculation: "calculation slip", misread: "misread", trap: "trap / edge case", time: "too slow" };
+  if (!PT) { $("msg").textContent = "The progress tracker didn't load, so entries can't be saved."; return; }
+  SUBJECTS.forEach(function (s) { var o = document.createElement("option"); o.textContent = s; $("sub").appendChild(o); });
+  var f = $("f");
+  function F(form, name) { return form.elements.namedItem(name); }
+  try { var last = JSON.parse(localStorage.getItem("gate-ful:pyq:last") || "{}"); if (last.y) F(f, "y").value = last.y; if (last.set) F(f, "set").value = last.set; if (last.sub) F(f, "sub").value = last.sub; } catch (e) {}
+
+  function el(tag, text) { var e = document.createElement(tag); if (text != null) e.textContent = text; return e; }
+  function btn(label, fn) { var b = el("button", label); b.type = "button"; b.addEventListener("click", fn); return b; }
+  function table(head) {
+    var t = el("table"); t.setAttribute("border", "1"); t.setAttribute("cellpadding", "4");
+    var tr = el("tr"); head.forEach(function (h) { tr.appendChild(el("th", h)); }); t.appendChild(tr); return t;
+  }
+  function row(t, cells) { var tr = el("tr"); cells.forEach(function (c) { var td = el("td"); if (c && c.nodeType) td.appendChild(c); else td.textContent = c == null ? "" : String(c); tr.appendChild(td); }); t.appendChild(tr); return tr; }
+  function day(t) { return new Date(t).toLocaleDateString(); }
+  function entries(s) { return Object.keys(s.pyq).map(function (k) { var e = s.pyq[k]; e.id = k; return e; }); }
+  function qlabel(e) { return e.y + (e.set ? " " + e.set : "") + " Q" + e.n; }
+
+  function whyVisible() { var r = f.querySelector('input[name="r"]:checked'); $("whyrow").hidden = !r || r.value === "correct"; }
+  Array.prototype.forEach.call(f.querySelectorAll('input[name="r"]'), function (x) { x.addEventListener("change", whyVisible); });
+  whyVisible();
+
+  f.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var r = f.querySelector('input[name="r"]:checked').value;
+    var e = { k: "q", y: +F(f, "y").value, set: F(f, "set").value.trim(), n: F(f, "n").value.trim(), sub: F(f, "sub").value, topic: F(f, "topic").value.trim(),
+      r: r, m: r === "correct" ? "" : F(f, "m").value, t: F(f, "t").value ? +F(f, "t").value : null, note: F(f, "note").value.trim(), at: Date.now() };
+    var id = "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    PT.update(function (s) { s.pyq[id] = e; });
+    localStorage.setItem("gate-ful:pyq:last", JSON.stringify({ y: e.y, set: e.set, sub: e.sub }));
+    $("msg").textContent = "Added " + qlabel(e) + ".";
+    F(f, "n").value = ""; F(f, "topic").value = ""; F(f, "t").value = ""; F(f, "note").value = ""; F(f, "m").value = "";
+    Array.prototype.forEach.call(f.querySelectorAll('input[name="r"]'), function (x) { x.checked = false; });
+    whyVisible(); F(f, "n").focus();
+  });
+  $("mf").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var m = $("mf"), e = { k: "mock", name: F(m, "name").value.trim(), score: +F(m, "score").value, att: F(m, "att").value ? +F(m, "att").value : null, at: Date.now() };
+    PT.update(function (s) { s.pyq["m" + Date.now().toString(36)] = e; });
+    m.reset();
+  });
+  $("show").addEventListener("change", function () { render(PT.load()); });
+  $("csv").addEventListener("click", function () {
+    var rows = [["year", "set", "q", "subject", "topic", "result", "mistake", "minutes", "fixed", "note", "date"]];
+    entries(PT.load()).filter(function (e) { return e.k === "q"; }).sort(function (a, b) { return a.at - b.at; }).forEach(function (e) {
+      rows.push([e.y, e.set, e.n, e.sub, e.topic, e.r, e.m, e.t, e.fixed ? "yes" : "", e.note, day(e.at)]);
+    });
+    var box = $("csvbox"); box.hidden = false;
+    box.value = rows.map(function (r) { return r.map(function (v) { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(","); }).join("\n");
+    box.select();
+  });
+
+  function render(s) {
+    var all = entries(s), qs = all.filter(function (e) { return e.k === "q"; }), mocks = all.filter(function (e) { return e.k === "mock"; });
+    /* by subject */
+    var t = table(["Subject", "Attempted", "Correct", "Accuracy", "", "Avg minutes", "Open errors"]), tot = { a: 0, c: 0 };
+    SUBJECTS.forEach(function (sub) {
+      var list = qs.filter(function (e) { return e.sub === sub; });
+      if (!list.length) return;
+      var c = list.filter(function (e) { return e.r === "correct"; }).length, timed = list.filter(function (e) { return e.t != null; });
+      var open = list.filter(function (e) { return e.r !== "correct" && !e.fixed; }).length;
+      var pr = el("progress"); pr.max = list.length; pr.value = c;
+      row(t, [sub, list.length, c, Math.round(100 * c / list.length) + "%", pr,
+        timed.length ? (timed.reduce(function (x, e) { return x + e.t; }, 0) / timed.length).toFixed(1) : "", open]);
+      tot.a += list.length; tot.c += c;
+    });
+    $("bysub").textContent = "";
+    if (qs.length) {
+      row(t, ["All subjects", tot.a, tot.c, Math.round(100 * tot.c / tot.a) + "%", "", "", ""]);
+      $("bysub").appendChild(t);
+      $("bysub").appendChild(el("p", "Aim for 80%+ accuracy in a subject before moving on to timed mocks. Your weakest subjects (lowest accuracy) are where the next study hour pays most."));
+    } else $("bysub").appendChild(el("p", "No questions logged yet."));
+    /* mistake types */
+    var counts = {}; qs.forEach(function (e) { if (e.r !== "correct" && e.m) counts[e.m] = (counts[e.m] || 0) + 1; });
+    $("bytype").textContent = "";
+    var keys = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
+    if (keys.length) {
+      var tt = table(["Mistake type", "Count"]); keys.forEach(function (k) { row(tt, [TYPES[k] || k, counts[k]]); });
+      $("bytype").appendChild(tt);
+      $("bytype").appendChild(el("p", "Concept gaps: re-read the reading and add a fact to your notes. Calculation slips and misreads: slow down and write steps. Too slow: more timed practice and the two-pass method."));
+    } else $("bytype").appendChild(el("p", "Nothing yet. When you log a wrong answer, choose why it went wrong."));
+    /* error log */
+    var errs = qs.filter(function (e) { return e.r !== "correct" && !e.fixed; }).sort(function (a, b) { return a.at - b.at; });
+    $("errors").textContent = "";
+    if (errs.length) {
+      var te = table(["Question", "Subject", "Topic", "Result", "Why", "Note", "Logged", ""]);
+      errs.forEach(function (e) {
+        var actions = el("span");
+        actions.appendChild(btn("Re-solved correctly", function () { PT.update(function (s) { s.pyq[e.id].fixed = Date.now(); }); }));
+        row(te, [qlabel(e), e.sub, e.topic, e.r, TYPES[e.m] || "", e.note, day(e.at), actions]);
+      });
+      $("errors").appendChild(te);
+    } else $("errors").appendChild(el("p", "Empty: nothing to re-solve."));
+    /* mocks */
+    $("mocks").textContent = "";
+    if (mocks.length) {
+      mocks.sort(function (a, b) { return a.at - b.at; });
+      var tm = table(["Mock", "Date", "Score", "Attempted", "Accuracy of attempted", ""]);
+      mocks.forEach(function (m) {
+        row(tm, [m.name, day(m.at), m.score, m.att == null ? "" : m.att, m.att ? Math.round(100 * m.score / m.att) + "%" : "",
+          btn("Delete", function () { if (confirm("Delete mock " + m.name + "?")) PT.update(function (s) { delete s.pyq[m.id]; }); })]);
+      });
+      $("mocks").appendChild(tm);
+      var best = Math.max.apply(null, mocks.map(function (m) { return m.score; }));
+      $("mocks").appendChild(el("p", mocks.length + " mocks · best " + best + " · latest " + mocks[mocks.length - 1].score + "."));
+    } else $("mocks").appendChild(el("p", "No mocks yet. Log every full-length mock to see your trend."));
+    /* all entries */
+    $("all").textContent = "";
+    var sorted = qs.slice().sort(function (a, b) { return b.at - a.at; });
+    if ($("show").value !== "all") sorted = sorted.slice(0, 50);
+    if (sorted.length) {
+      var ta = table(["Question", "Subject", "Topic", "Result", "Why", "Min", "Note", "Logged", ""]);
+      sorted.forEach(function (e) {
+        row(ta, [qlabel(e), e.sub, e.topic, e.r + (e.fixed ? " (re-solved)" : ""), TYPES[e.m] || "", e.t == null ? "" : e.t, e.note, day(e.at),
+          btn("Delete", function () { if (confirm("Delete " + qlabel(e) + "?")) PT.update(function (s) { delete s.pyq[e.id]; }); })]);
+      });
+      $("all").appendChild(ta);
+    }
+  }
+  PT.onChange(render);
+  render(PT.load());
+});
+</script>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

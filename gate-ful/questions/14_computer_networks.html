@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Questions: Computer Networks</title></head>
+<body>
+<p><a href="index.html">Questions</a> | <a href="../readings/14_computer_networks.html">Reading</a> | <a href="../remember/14_computer_networks.html">Remember sheet</a></p>
+<hr>
+<h1>Important questions: Computer Networks</h1>
+<p>Subnet, CRC, window, congestion and fragmentation answers were computed in code.</p>
+
+<h3 id="q1" data-mark>Q1 · MCQ · 1 mark · Network address</h3>
+<p>The network address of the host 172.16.45.200/20 is:</p>
+<ol type="A"><li>172.16.0.0</li><li>172.16.32.0</li><li>172.16.45.0</li><li>172.16.40.0</li></ol>
+<details><summary>Answer and solution</summary><p><b>B.</b> 45 = 0010 1101; the /20 mask keeps the top 4 bits of the third byte: 0010 0000 = 32.</p></details>
+
+<h3 id="q2" data-mark>Q2 · NAT · 1 mark · Hosts</h3>
+<p>How many usable host addresses are in a /20 network?</p>
+<details><summary>Answer and solution</summary><p><b>4094.</b> 2¹² − 2.</p></details>
+
+<h3 id="q3" data-mark>Q3 · MCQ · 1 mark · Broadcast</h3>
+<p>The broadcast address of the subnet containing 192.168.10.77/26 is:</p>
+<ol type="A"><li>192.168.10.63</li><li>192.168.10.127</li><li>192.168.10.255</li><li>192.168.10.95</li></ol>
+<details><summary>Answer and solution</summary><p><b>B.</b> /26 blocks are 0–63, 64–127, …; 77 is in 64–127.</p></details>
+
+<h3 id="q4" data-mark>Q4 · NAT · 2 marks · CRC</h3>
+<p>Message 1101011011, generator 10011. What 4-bit CRC is appended to the message?</p>
+<details><summary>Answer and solution</summary><p><b>1110.</b> Append 0000 and divide mod 2 by 10011; the remainder is 1110. Transmitted frame: 11010110111110.</p></details>
+
+<h3 id="q5" data-mark>Q5 · NAT · 2 marks · Stop-and-wait</h3>
+<p>1000-byte frames are sent over a 1 Mbps link with 20 ms one-way propagation delay using stop-and-wait (ignore ACK transmission time). Link efficiency in percent? (1 decimal place)</p>
+<details><summary>Answer and solution</summary><p><b>16.7.</b> T<sub>t</sub> = 8 ms, a = 2.5, 1/(1 + 5).</p></details>
+
+<h3 id="q6" data-mark>Q6 · NAT · 2 marks · Window size</h3>
+<p>In Q5, what is the minimum sliding window size (in frames) for 100% utilisation?</p>
+<details><summary>Answer and solution</summary><p><b>6.</b> 1 + 2a.</p></details>
+
+<h3 id="q7" data-mark>Q7 · NAT · 2 marks · Sequence bits</h3>
+<p>A 1 Gbps link has 10 ms one-way propagation delay; frames are 1000 bytes. Minimum number of sequence number bits for a sender window that keeps the link fully used?</p>
+<details><summary>Answer and solution</summary><p><b>12.</b> T<sub>t</sub> = 8 µs, a = 1250, window = 2501 frames; ⌈log₂ 2501⌉ = 12.</p></details>
+
+<h3 id="q8" data-mark>Q8 · MCQ · 1 mark · Window limits</h3>
+<p>With 3-bit sequence numbers, the maximum sender windows for Go-Back-N and Selective Repeat are:</p>
+<ol type="A"><li>8 and 8</li><li>7 and 4</li><li>7 and 7</li><li>8 and 4</li></ol>
+<details><summary>Answer and solution</summary><p><b>B.</b></p></details>
+
+<h3 id="q9" data-mark>Q9 · NAT · 2 marks · CSMA/CD</h3>
+<p>A CSMA/CD network runs at 10 Mbps over a 2 km cable with signal speed 2 × 10⁸ m/s. Minimum frame size in bits?</p>
+<details><summary>Answer and solution</summary><p><b>200.</b> T<sub>p</sub> = 10 µs; 2 × 10 µs × 10⁷ bits/s.</p></details>
+
+<h3 id="q10" data-mark>Q10 · NAT · 2 marks · Fragmentation</h3>
+<p>A 4000-byte IP datagram (20-byte header) must cross a link with MTU 1500 bytes. What is the fragment offset field of the last fragment?</p>
+<details><summary>Answer and solution</summary><p><b>370.</b> Data per fragment 1480 (a multiple of 8). Data offsets 0, 1480, 2960 bytes → 0, 185, 370 in 8-byte units. The last fragment carries 1020 data bytes (1040 total, MF = 0).</p></details>
+
+<h3 id="q11" data-mark>Q11 · NAT · 2 marks · TCP congestion</h3>
+<p>TCP starts with cwnd = 1 MSS and ssthresh = 16 MSS, and no losses occur. What is cwnd (in MSS) at the start of the 8th RTT?</p>
+<details><summary>Answer and solution</summary><p><b>19.</b> RTTs 1–8: 1, 2, 4, 8, 16, 17, 18, 19.</p></details>
+
+<h3 id="q12" data-mark>Q12 · NAT · 2 marks · Timeout</h3>
+<p>cwnd is 20 MSS when a timeout occurs. What are the new ssthresh and cwnd? Enter ssthresh + cwnd.</p>
+<details><summary>Answer and solution</summary><p><b>11.</b> ssthresh = 10, cwnd = 1.</p></details>
+
+<h3 id="q13" data-mark>Q13 · NAT · 1 mark · Subnets</h3>
+<p>How many /26 subnets fit in 200.10.0.0/22?</p>
+<details><summary>Answer and solution</summary><p><b>16.</b> 2<sup>26−22</sup>.</p></details>
+
+<h3 id="q14" data-mark>Q14 · MSQ · 1 mark · Protocols</h3>
+<p>Which use UDP by default?</p>
+<ol type="A"><li>DNS queries</li><li>DHCP</li><li>SMTP</li><li>HTTP/1.1</li></ol>
+<details><summary>Answer and solution</summary><p><b>A, B.</b></p></details>
+
+<h3 id="q15" data-mark>Q15 · NAT · 1 mark · Hamming code</h3>
+<p>Minimum number of parity bits needed for a Hamming code to correct single-bit errors in 7 data bits?</p>
+<details><summary>Answer and solution</summary><p><b>4.</b> 2⁴ = 16 ≥ 7 + 4 + 1.</p></details>
+
+<h3 id="q16" data-mark>Q16 · MCQ · 1 mark · Routing</h3>
+<p>The count-to-infinity problem occurs in:</p>
+<ol type="A"><li>link state routing</li><li>distance vector routing</li><li>flooding</li><li>static routing</li></ol>
+<details><summary>Answer and solution</summary><p><b>B.</b></p></details>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>

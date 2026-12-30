@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Remember: Digital Logic</title></head>
+<body>
+<p><a href="index.html">Remember sheets</a> | <a href="../readings/06_digital_logic.html">Reading</a> | <a href="../questions/06_digital_logic.html">Questions</a> | <a href="../practice/flashcards.html">Flashcards</a></p>
+<hr>
+<h1>Remember: Digital Logic</h1>
+<h2>Numbers</h2>
+<dl>
+<dt>Range of n-bit 2's complement</dt><dd>−2<sup>n−1</sup> to 2<sup>n−1</sup> − 1.</dd>
+<dt>Range of n-bit sign-magnitude / 1's complement</dt><dd>−(2<sup>n−1</sup> − 1) to 2<sup>n−1</sup> − 1 (two zeros).</dd>
+<dt>Weight of the MSB in 2's complement</dt><dd>−2<sup>n−1</sup>.</dd>
+<dt>Signed overflow condition</dt><dd>Operands of the same sign give a result of the other sign (carry into MSB ≠ carry out).</dd>
+<dt>Sign extension</dt><dd>Copy the sign bit into the new high bits.</dd>
+<dt>Binary to Gray</dt><dd>g = b XOR (b &gt;&gt; 1).</dd>
+<dt>IEEE single: field sizes and bias</dt><dd>1 sign, 8 exponent, 23 fraction; bias 127.</dd>
+<dt>IEEE double: field sizes and bias</dt><dd>1, 11, 52; bias 1023.</dd>
+<dt>IEEE normal value</dt><dd>(−1)<sup>s</sup> × 1.M × 2<sup>E − bias</sup>.</dd>
+<dt>IEEE denormal value (single)</dt><dd>(−1)<sup>s</sup> × 0.M × 2<sup>−126</sup> (exponent field 0).</dd>
+<dt>IEEE: exponent all 1s</dt><dd>M = 0: ±∞; M ≠ 0: NaN.</dd>
+<dt>−12.5 in IEEE single (hex)</dt><dd>C1480000.</dd>
+<dt>Smallest positive normal / denormal (single)</dt><dd>2<sup>−126</sup> / 2<sup>−149</sup>.</dd>
+</dl>
+<h2>Boolean algebra</h2>
+<dl>
+<dt>Absorption</dt><dd>x + xy = x; x(x + y) = x; x + x'y = x + y.</dd>
+<dt>Consensus theorem</dt><dd>xy + x'z + yz = xy + x'z.</dd>
+<dt>Number of Boolean functions of n variables</dt><dd>2<sup>2<sup>n</sup></sup>.</dd>
+<dt>Number of self-dual functions of n variables</dt><dd>2<sup>2<sup>n−1</sup></sup>.</dd>
+<dt>Functionally complete sets</dt><dd>{NAND}, {NOR}, {AND, NOT}, {OR, NOT}, {XOR, AND, 1}, {→, 0}. Not {AND, OR}.</dd>
+<dt>x ⊕ x, x ⊕ 0, x ⊕ 1</dt><dd>0, x, x'.</dd>
+<dt>K-map group sizes and order</dt><dd>Powers of 2, Gray order 00 01 11 10, wrap-around allowed.</dd>
+<dt>Essential prime implicant</dt><dd>A prime implicant covering some minterm that no other PI covers.</dd>
+</dl>
+<h2>Circuits</h2>
+<dl>
+<dt>Full adder sum and carry</dt><dd>a ⊕ b ⊕ c; ab + c(a ⊕ b) (majority).</dd>
+<dt>Carry look-ahead: generate, propagate, carry</dt><dd>g = ab, p = a ⊕ b, c<sub>i+1</sub> = g<sub>i</sub> + p<sub>i</sub>c<sub>i</sub>.</dd>
+<dt>A 2<sup>n</sup>:1 MUX can implement…</dt><dd>any function of n variables (n + 1 with a literal on the data inputs).</dd>
+<dt>Number of k:1 MUXes to build an N:1 MUX</dt><dd>N/k + N/k² + … + 1 (8:1 from 2:1 = 7; 64:1 from 4:1 = 21).</dd>
+<dt>Decoder-based implementation of any function</dt><dd>n-to-2<sup>n</sup> decoder + OR of the minterm outputs.</dd>
+<dt>Characteristic equations SR, JK, D, T</dt><dd>S + R'Q; JQ' + K'Q; D; T ⊕ Q.</dd>
+<dt>JK excitation (0→0, 0→1, 1→0, 1→1)</dt><dd>0X, 1X, X1, X0.</dd>
+<dt>Flip-flops for a mod-N counter</dt><dd>⌈log₂ N⌉.</dd>
+<dt>States of a ring / Johnson counter with n flip-flops</dt><dd>n / 2n.</dd>
+<dt>Max clock frequency of an n-bit ripple counter (FF delay t)</dt><dd>about 1/(n·t).</dd>
+<dt>Moore vs Mealy</dt><dd>Moore: output from state only. Mealy: from state + input.</dd>
+<dt>Latch vs flip-flop</dt><dd>Level-triggered vs edge-triggered.</dd>
+</dl>
+<!-- progress-tracker -->
+<script src="../progress_data.js"></script>
+<script src="../progress.js"></script>
+<!-- /progress-tracker -->
+</body>
+</html>
